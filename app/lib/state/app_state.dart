@@ -1,0 +1,118 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../data/repository.dart';
+import '../models/models.dart';
+
+/// App-wide state: the signed-in user, their profile and favorites, and the
+/// cached list of places. Screen-specific data (trips, bookings…) is loaded by
+/// each screen directly from [Repository].
+class AppState extends ChangeNotifier {
+  AppState(this.repo) {
+    _authSub = repo.authChanges.listen((data) {
+      if (data.event == AuthChangeEvent.signedIn ||
+          data.event == AuthChangeEvent.signedOut ||
+          data.event == AuthChangeEvent.userUpdated ||
+          data.event == AuthChangeEvent.initialSession) {
+        _loadUserData();
+      }
+    });
+    loadPlaces();
+  }
+
+  final Repository repo;
+  StreamSubscription<AuthState>? _authSub;
+
+  List<Place> places = [];
+  bool placesLoading = true;
+  String? placesError;
+
+  Profile? profile;
+  Set<String> favorites = {};
+  List<Membership> memberships = [];
+
+  bool get signedIn => repo.currentUser != null;
+
+  Place? placeById(String id) {
+    for (final p in places) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  Future<void> loadPlaces() async {
+    placesLoading = true;
+    placesError = null;
+    notifyListeners();
+    try {
+      places = await repo.places();
+    } catch (e) {
+      placesError = friendlyError(e);
+    }
+    placesLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> _loadUserData() async {
+    if (!signedIn) {
+      profile = null;
+      favorites = {};
+      memberships = [];
+      notifyListeners();
+      return;
+    }
+    try {
+      final results = await Future.wait([repo.myProfile(), repo.favorites(), repo.myMemberships()]);
+      profile = results[0] as Profile?;
+      favorites = results[1] as Set<String>;
+      memberships = results[2] as List<Membership>;
+    } catch (_) {
+      // keep whatever we had; screens show their own errors
+    }
+    notifyListeners();
+  }
+
+  /// Refresh points/name after an action that changes them.
+  Future<void> refreshProfile() async {
+    if (!signedIn) return;
+    try {
+      profile = await repo.myProfile();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// Optimistic toggle; rolls back if the request fails. Throws for the UI to report.
+  Future<bool> toggleFavorite(String placeId) async {
+    final wasFav = favorites.contains(placeId);
+    favorites = {...favorites}..toggle(placeId);
+    notifyListeners();
+    try {
+      wasFav ? await repo.removeFavorite(placeId) : await repo.addFavorite(placeId);
+      return !wasFav;
+    } catch (e) {
+      favorites = {...favorites}..toggle(placeId);
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  /// Re-reads the places so ratings reflect a newly posted review.
+  Future<void> refreshPlaces() async {
+    try {
+      places = await repo.places();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+}
+
+extension on Set<String> {
+  void toggle(String v) => contains(v) ? remove(v) : add(v);
+}
