@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>يلا نطلع - استكشف</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: #000000; color: #FFFFFF; font-family: 'Readex Pro', sans-serif; overflow: hidden">
+<div style="padding: 28px 20px 100px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; line-height: 1.1">وين نطلع؟</h1>
+<a href="Account.dc.html" style="height: 44px; padding: 0 14px; border-radius: 22px; background: #1F1F1F; border: 1px solid #333333; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3BD67F" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v8M9 10.5h6"></path></svg>120 نقطة</a>
+</div>
+<label style="display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 18px; background: #141414; border: 1px solid #333333; border-radius: 27px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<input placeholder="مطاعم، كافيهات، أماكن ترفيه..." aria-label="بحث" style="border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; flex-grow: 1; color: #FFFFFF">
+</label>
+<a href="Map.dc.html" style="display: flex; align-items: center; gap: 14px">
+<div style="width: 64px; height: 64px; border-radius: 10px; border: 1px solid #444444; background: #232838; background-image: repeating-linear-gradient(35deg, transparent 0 10px, #2F3547 10px 12px), repeating-linear-gradient(-55deg, transparent 0 14px, #2F3547 14px 16px); display: flex; align-items: center; justify-content: center"><div style="width: 16px; height: 16px; border-radius: 8px; background: #4C8DFF; border: 3px solid #ffffff"></div></div>
+<div style="flex-grow: 1; display: flex; flex-direction: column">
+<span style="font-size: 16px; font-weight: 700">استكشف قربك</span>
+<span style="font-size: 13px; color: #B3B3B3">فعّل الموقع حتى نعرض الأقرب لك</span>
+</div>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>
+</a>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; color: #B3B3B3">اختيار الناس 2026</span>
+<span style="font-size: 20px; font-weight: 700">أماكن لازم تجربها</span>
+</div>
+<div style="display: flex; gap: 14px; overflow: hidden; margin-top: -8px">
+<sc-for list="{{places}}" as="p" hint-placeholder-count="2">
+<a href="Place.dc.html" style="width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="{{p.img}}">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="m21 16-5-5-8 8"></path></svg>
+<span style="position: absolute; top: 12px; left: 12px; width: 40px; height: 40px; border-radius: 20px; background: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"></path></svg></span>
+<span style="position: absolute; bottom: 12px; right: 12px; background: #3BD67F; color: #000000; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 10px">الأفضل 2026</span>
+</div>
+<span style="font-size: 16px; font-weight: 700; line-height: 1.35">{{p.name}}</span>
+<div style="display: flex; align-items: center; gap: 6px; font-size: 13px">
+<span style="font-weight: 700">{{p.rating}}</span>
+<svg width="70" height="13" viewBox="0 0 70 13" aria-hidden="true"><g fill="#3BD67F"><circle cx="6.5" cy="6.5" r="6"></circle><circle cx="20.5" cy="6.5" r="6"></circle><circle cx="34.5" cy="6.5" r="6"></circle><circle cx="48.5" cy="6.5" r="6"></circle><circle cx="62.5" cy="6.5" r="6"></circle></g></svg>
+<span style="color: #B3B3B3">({{p.count}})</span>
+</div>
+</a>
+</sc-for>
+</div>
+</div>
+<nav aria-label="التنقل" style="position: absolute; left: 14px; right: 14px; bottom: 14px; height: 66px; border-radius: 33px; background: #1F1F1F; border: 1px solid #333333; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 0 6px; box-sizing: border-box; font-size: 11px">
+<a href="Main.dc.html" style="height: 54px; border-radius: 27px; background: #3A3A3A; color: #FFFFFF; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>استكشف</a>
+<a href="Map.dc.html" style="height: 54px; border-radius: 27px; color: #E6E6E6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"></path></svg>الخريطة</a>
+<a href="Trips.dc.html" style="height: 54px; border-radius: 27px; color: #E6E6E6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"></path></svg>طلعاتي</a>
+<a href="Review.dc.html" style="height: 54px; border-radius: 27px; color: #E6E6E6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>قيّم</a>
+<a href="Account.dc.html" style="height: 54px; border-radius: 27px; color: #E6E6E6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="10" r="3"></circle><path d="M6.5 18.5a6 6 0 0 1 11 0"></path></svg>حسابي</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mood: 'عائلي' }; }
+  renderVals() {
+    const base = 'height: 38px; padding: 0 16px; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; ';
+    const moods = ['عائلي', 'شباب', 'رومانسي', 'شغل', 'سهرة'].map((label) => ({
+      label,
+      pick: () => this.setState({ mood: label }),
+      style: base + (this.state.mood === label ? 'background: #FFFFFF; color: #000000; border: 1px solid #FFFFFF' : 'background: #0B2A16; color: #FFFFFF; border: 1px solid #2E7D4F')
+    }));
+    const img = (c) => 'position: relative; height: 290px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: ' + c;
+    const places = [
+      { name: 'مشويات على الفحم — الكرادة', rating: '4.9', count: '1,240', img: img('#B5654A') },
+      { name: 'كافيه على دجلة — الجادرية', rating: '4.8', count: '860', img: img('#3E7C8C') }
+    ];
+    return { moods, places };
+  }
+}
+</script>
+</body>
+</html>
