@@ -127,11 +127,11 @@ class _PlaceScreenState extends State<PlaceScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(Gap.pad, 18, Gap.pad, 24),
                 children: [
-                  Text(place.name, style: T.title),
+                  Text(place.name, style: Txt.title),
                   const SizedBox(height: 4),
                   Text(
                     [place.typeLabel, place.area, place.price, if (place.openUntil != null) 'مفتوح حتى ${place.openUntil}'].join(' · '),
-                    style: T.small,
+                    style: Txt.small,
                   ),
                   const SizedBox(height: 4),
                   Row(
@@ -139,7 +139,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                       const Icon(Icons.star, size: 16, color: AppColors.gold),
                       const SizedBox(width: 4),
                       Text(place.rating.toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text(' · ${formatCount(place.reviewCount)} تقييم', style: T.small),
+                      Text(' · ${formatCount(place.reviewCount)} تقييم', style: Txt.small),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -315,11 +315,11 @@ class _ReviewCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text('★' * review.rating, style: const TextStyle(color: AppColors.gold, fontSize: 12)),
               const Spacer(),
-              Text(relativeDay(review.createdAt, DateTime.now()), style: T.xs),
+              Text(relativeDay(review.createdAt, DateTime.now()), style: Txt.xs),
             ],
           ),
           const SizedBox(height: 6),
-          Text(review.body, style: T.body),
+          Text(review.body, style: Txt.body),
           if (review.photoPath != null) ...[
             const SizedBox(height: 8),
             ClipRRect(

@@ -40,7 +40,7 @@ Future<T?> showAppSheet<T>(BuildContext context, {required String title, require
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(title, style: T.h3),
+            Text(title, style: Txt.h3),
             const SizedBox(height: 16),
             builder(ctx),
           ],
@@ -192,8 +192,8 @@ class ChipsRow extends StatelessWidget {
 }
 
 /// Square colour thumbnail used in list rows.
-class Thumb extends StatelessWidget {
-  const Thumb({super.key, required this.color, this.size = 64});
+class PlaceThumb extends StatelessWidget {
+  const PlaceThumb({super.key, required this.color, this.size = 64});
 
   final Color color;
   final double size;
@@ -228,9 +228,9 @@ class ListRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: T.strong),
-                  if (subtitle != null) Text(subtitle!, style: T.smallSoft),
-                  if (extra != null) Text(extra!, style: T.small),
+                  Text(title, style: Txt.strong),
+                  if (subtitle != null) Text(subtitle!, style: Txt.smallSoft),
+                  if (extra != null) Text(extra!, style: Txt.small),
                 ],
               ),
             ),
@@ -252,7 +252,7 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: Text(text, style: T.h3)),
+        Expanded(child: Text(text, style: Txt.h3)),
         if (action != null) action!,
       ],
     );
@@ -266,7 +266,7 @@ class EmptyNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Text(text, style: T.small),
+        child: Text(text, style: Txt.small),
       );
 }
 
@@ -282,7 +282,7 @@ class ErrorRetry extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(
         children: [
-          Text(message, style: T.small, textAlign: TextAlign.center),
+          Text(message, style: Txt.small, textAlign: TextAlign.center),
           const SizedBox(height: 12),
           OutlinedButton(onPressed: onRetry, child: const Text('جرّب مرة ثانية')),
         ],
@@ -308,7 +308,7 @@ class SignInPrompt extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(message, style: T.body),
+          Text(message, style: Txt.body),
           const SizedBox(height: 12),
           FilledButton(onPressed: () => context.push('/auth'), child: const Text('سجّل دخول')),
         ],

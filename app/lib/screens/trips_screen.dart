@@ -87,7 +87,7 @@ class _TripsScreenState extends State<TripsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(Gap.pad, 40, Gap.pad, 200),
             children: [
-              const Text('طلعاتي', style: T.xl),
+              const Text('طلعاتي', style: Txt.xl),
               const SizedBox(height: 24),
               if (!app.signedIn)
                 const SignInPrompt(message: 'سجّل دخول حتى تخطط طلعاتك وتحفظ أماكنك المفضلة.')
@@ -148,7 +148,7 @@ class _TripsBody extends StatelessWidget {
         ),
         for (final l in data.lists)
           ListRow(
-            leading: Thumb(color: app.placeById(l.placeIds.isEmpty ? '' : l.placeIds.first)?.color ?? AppColors.surface3),
+            leading: PlaceThumb(color: app.placeById(l.placeIds.isEmpty ? '' : l.placeIds.first)?.color ?? AppColors.surface3),
             title: l.name,
             extra: countLabel(l.placeIds.length),
             onTap: () => _showPlaces(context, l.name, l.placeIds.map(app.placeById).whereType<Place>().toList()),
@@ -182,7 +182,7 @@ class _TripsBody extends StatelessWidget {
               final first = t.placeIds.isEmpty ? null : app.placeById(t.placeIds.first);
               final done = first == null || data.reviewedPlaceIds.contains(first.id);
               return ListRow(
-                leading: Thumb(color: first?.color ?? AppColors.surface3),
+                leading: PlaceThumb(color: first?.color ?? AppColors.surface3),
                 title: t.title,
                 extra: '${formatDate(t.date, withDay: false)} · ${done ? 'قيّمت المكان ✓' : 'قيّم المكان وخذ ${Points.review} نقطة'}',
                 onTap: first == null
@@ -213,7 +213,7 @@ class _TripsBody extends StatelessWidget {
         children: [
           for (final p in places)
             ListRow(
-              leading: Thumb(color: p.color, size: 48),
+              leading: PlaceThumb(color: p.color, size: 48),
               title: p.name,
               extra: '${p.typeLabel} · ${p.area}',
               onTap: () {
@@ -237,7 +237,7 @@ class _TripRow extends StatelessWidget {
     final app = context.watch<AppState>();
     final places = trip.placeIds.map(app.placeById).whereType<Place>().toList();
     return ListRow(
-      leading: Thumb(color: places.isEmpty ? AppColors.surface3 : places.first.color),
+      leading: PlaceThumb(color: places.isEmpty ? AppColors.surface3 : places.first.color),
       title: trip.title,
       subtitle: '${formatDate(trip.date)} · ${countLabel(places.length)}',
       extra: places.map((p) => p.name).join(' ← '),
@@ -306,7 +306,7 @@ class _OrderedPlacePicker extends StatelessWidget {
                           ),
                   ),
                   title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  trailing: Text(p.area, style: T.xs),
+                  trailing: Text(p.area, style: Txt.xs),
                 ),
               ),
             );

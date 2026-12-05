@@ -44,9 +44,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(Gap.pad, 40, Gap.pad, 120),
         children: [
-          const Text('قيّم', style: T.xl),
+          const Text('قيّم', style: Txt.xl),
           const SizedBox(height: 16),
-          const Text('شاركنا تجربتك', style: T.h3),
+          const Text('شاركنا تجربتك', style: Txt.h3),
           const SizedBox(height: 16),
           _BigButton(icon: Icons.edit_outlined, label: 'اكتب تقييم', white: true, onTap: _write),
           const SizedBox(height: 12),
@@ -109,7 +109,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Text('قيّم $monthlyGoal أماكن هالشهر ($progress/$monthlyGoal)', style: T.strong),
+                        Text('قيّم $monthlyGoal أماكن هالشهر ($progress/$monthlyGoal)', style: Txt.strong),
                         const Text('واربح خصم 15% بأماكن مختارة', style: TextStyle(fontSize: 13)),
                       ],
                     ),
@@ -179,7 +179,7 @@ class _AchievementRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(a.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                Text(a.sub, style: T.small),
+                Text(a.sub, style: Txt.small),
               ],
             ),
           ),

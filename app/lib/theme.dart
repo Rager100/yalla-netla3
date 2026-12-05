@@ -101,7 +101,7 @@ ThemeData buildTheme() {
 }
 
 /// Shorthand text styles used across screens.
-class T {
+class Txt {
   static const xl = TextStyle(fontSize: 40, fontWeight: FontWeight.w700, height: 1.1);
   static const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w700);
   static const h2 = TextStyle(fontSize: 20, fontWeight: FontWeight.w700);

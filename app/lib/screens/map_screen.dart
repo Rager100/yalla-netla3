@@ -83,7 +83,7 @@ class _MapScreenState extends State<MapScreen> {
                 const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-                  child: Text(_filter == _Filter.saved ? 'محفوظاتك' : 'قريب منك هسة', style: T.h2),
+                  child: Text(_filter == _Filter.saved ? 'محفوظاتك' : 'قريب منك هسة', style: Txt.h2),
                 ),
                 const SizedBox(height: 12),
                 if (visible.isEmpty)
@@ -218,7 +218,7 @@ class _IllustratedMap extends StatelessWidget {
           child: Column(
             children: [
               Text(p.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text(p.typeLabel, style: T.xs),
+              Text(p.typeLabel, style: Txt.xs),
             ],
           ),
         ),

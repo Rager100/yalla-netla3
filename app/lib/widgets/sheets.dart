@@ -294,7 +294,7 @@ class _BookingFormState extends State<_BookingForm> {
               onPressed: _people > 1 ? () => setState(() => _people--) : null,
               icon: const Icon(Icons.remove),
             ),
-            SizedBox(width: 40, child: Text('$_people', textAlign: TextAlign.center, style: T.h3)),
+            SizedBox(width: 40, child: Text('$_people', textAlign: TextAlign.center, style: Txt.h3)),
             IconButton.outlined(
               tooltip: 'أكثر',
               onPressed: _people < 20 ? () => setState(() => _people++) : null,
@@ -316,7 +316,7 @@ class _BookingFormState extends State<_BookingForm> {
               : const Text('أكّد الحجز'),
         ),
         const SizedBox(height: 8),
-        const Text('المطعم يأكد الحجز ويوصلك إشعار.', style: T.small, textAlign: TextAlign.center),
+        const Text('المطعم يأكد الحجز ويوصلك إشعار.', style: Txt.small, textAlign: TextAlign.center),
       ],
     );
   }
@@ -338,7 +338,7 @@ class _PickerTile extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         leading: Icon(icon, color: AppColors.accent),
-        title: Text(label, style: T.small),
+        title: Text(label, style: Txt.small),
         subtitle: Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
         trailing: const Icon(Icons.chevron_left),
       ),

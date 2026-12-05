@@ -44,7 +44,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
               child: Row(
                 children: [
-                  const Expanded(child: Text('وين نطلع؟', style: T.xl)),
+                  const Expanded(child: Text('وين نطلع؟', style: Txt.xl)),
                   _PointsPill(points: app.profile?.points),
                 ],
               ),
@@ -102,8 +102,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('اختيار الناس 2026', style: T.small),
-                    Text('أماكن لازم تجربها', style: T.h2),
+                    Text('اختيار الناس 2026', style: Txt.small),
+                    Text('أماكن لازم تجربها', style: Txt.h2),
                   ],
                 ),
               ),
@@ -218,7 +218,7 @@ class _FeatureCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text('${place.name} — ${place.area}', style: T.strong, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text('${place.name} — ${place.area}', style: Txt.strong, maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 4),
             Row(
               children: [
@@ -226,7 +226,7 @@ class _FeatureCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 RatingDots(value: place.rating),
                 const SizedBox(width: 4),
-                Text('(${formatCount(place.reviewCount)})', style: T.small),
+                Text('(${formatCount(place.reviewCount)})', style: Txt.small),
               ],
             ),
           ],
@@ -274,11 +274,11 @@ class _Results extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(results.isEmpty ? 'ماكو نتائج، جرّب كلمة ثانية' : '${results.length} نتيجة', style: T.h2),
+          Text(results.isEmpty ? 'ماكو نتائج، جرّب كلمة ثانية' : '${results.length} نتيجة', style: Txt.h2),
           const SizedBox(height: 14),
           for (final p in results) ...[
             ListRow(
-              leading: Thumb(color: p.color),
+              leading: PlaceThumb(color: p.color),
               title: p.name,
               subtitle: '${p.typeLabel} · ${p.area} · ${p.price}',
               trailing: Row(

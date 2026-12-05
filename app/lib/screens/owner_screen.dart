@@ -84,8 +84,8 @@ class _OwnerScreenState extends State<OwnerScreen> {
                     ]),
                   if (place != null) ...[
                     const SizedBox(height: 12),
-                    Text(place.name, style: T.title),
-                    Text('${place.rating.toStringAsFixed(1)} ★ · ${formatCount(place.reviewCount)} تقييم · مفتوح حتى ${place.openUntil ?? '—'}', style: T.small),
+                    Text(place.name, style: Txt.title),
+                    Text('${place.rating.toStringAsFixed(1)} ★ · ${formatCount(place.reviewCount)} تقييم · مفتوح حتى ${place.openUntil ?? '—'}', style: Txt.small),
                   ],
                   const SizedBox(height: 20),
                   const SectionTitle('الحجوزات الجاية'),
@@ -179,13 +179,13 @@ class _BookingCard extends StatelessWidget {
             children: [
               Avatar(name: guest),
               const SizedBox(width: 8),
-              Expanded(child: Text(guest, style: T.strong)),
-              Text(b.status.label, style: T.small),
+              Expanded(child: Text(guest, style: Txt.strong)),
+              Text(b.status.label, style: Txt.small),
             ],
           ),
           const SizedBox(height: 6),
-          Text('${formatDate(b.date)} · ${b.time} · ${b.people} أشخاص', style: T.smallSoft),
-          if (b.note != null) Text('ملاحظة: ${b.note}', style: T.small),
+          Text('${formatDate(b.date)} · ${b.time} · ${b.people} أشخاص', style: Txt.smallSoft),
+          if (b.note != null) Text('ملاحظة: ${b.note}', style: Txt.small),
           if (b.status == BookingStatus.pending) ...[
             const SizedBox(height: 10),
             Row(

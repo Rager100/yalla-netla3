@@ -71,11 +71,11 @@ class _AuthScreenState extends State<AuthScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(Gap.pad, 8, Gap.pad, 24),
             children: [
-              Text(_signUp ? 'حساب جديد' : 'هلا بيك 👋', style: T.xl),
+              Text(_signUp ? 'حساب جديد' : 'هلا بيك 👋', style: Txt.xl),
               const SizedBox(height: 8),
               Text(
                 _signUp ? 'سجّل وابدأ تجمع نقاط من تقييماتك.' : 'سجّل دخول حتى تحفظ أماكنك، تحجز، وتجمع نقاط.',
-                style: T.small,
+                style: Txt.small,
               ),
               const SizedBox(height: 28),
               if (_signUp) ...[

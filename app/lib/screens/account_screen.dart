@@ -24,7 +24,7 @@ class AccountScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(Gap.pad, 40, Gap.pad, 120),
         children: [
-          const Text('حسابي', style: T.xl),
+          const Text('حسابي', style: Txt.xl),
           const SizedBox(height: 18),
           if (!app.signedIn)
             const SignInPrompt(message: 'سجّل دخول حتى تجمع نقاط، تحجز طاولات وتحفظ طلعاتك.')
@@ -108,17 +108,17 @@ class AccountScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text('$points', style: T.xl.copyWith(color: AppColors.accent)),
+              Text('$points', style: Txt.xl.copyWith(color: AppColors.accent)),
               const SizedBox(width: 8),
-              const Text('نقطة', style: T.small),
+              const Text('نقطة', style: Txt.small),
             ],
           ),
           if (next != null) ...[
             const SizedBox(height: 6),
-            Text('باقيلك ${next.min - points} نقطة حتى توصل لمستوى «${next.title}».', style: T.smallSoft),
+            Text('باقيلك ${next.min - points} نقطة حتى توصل لمستوى «${next.title}».', style: Txt.smallSoft),
           ],
           const SizedBox(height: 16),
-          const Text('آخر الحركات', style: T.strong),
+          const Text('آخر الحركات', style: Txt.strong),
           const SizedBox(height: 8),
           FutureBuilder<List<PointsEntry>>(
             future: history,
@@ -170,12 +170,12 @@ class AccountScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(l.title, style: T.strong),
-                        Text(l.perk, style: T.smallSoft),
+                        Text(l.title, style: Txt.strong),
+                        Text(l.perk, style: Txt.smallSoft),
                       ],
                     ),
                   ),
-                  Text('${l.min}+ نقطة', style: T.xs),
+                  Text('${l.min}+ نقطة', style: Txt.xs),
                 ],
               ),
             ),
@@ -214,10 +214,10 @@ class _ProfileCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p?.displayName ?? '...', style: T.h3),
+                    Text(p?.displayName ?? '...', style: Txt.h3),
                     Text(
                       p == null ? '' : 'انضم ${p.createdAt.year} · ${p.points} نقطة · ${level.title}',
-                      style: T.smallSoft,
+                      style: Txt.smallSoft,
                     ),
                   ],
                 ),
@@ -300,8 +300,8 @@ class _MyBookingsState extends State<_MyBookings> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(b.placeName ?? '', style: T.strong),
-                          Text('${formatDate(b.date)} · ${b.time} · ${b.people} أشخاص', style: T.smallSoft),
+                          Text(b.placeName ?? '', style: Txt.strong),
+                          Text('${formatDate(b.date)} · ${b.time} · ${b.people} أشخاص', style: Txt.smallSoft),
                           Text(b.status.label, style: TextStyle(fontSize: 12, color: _statusColor(b.status))),
                         ],
                       ),
@@ -341,7 +341,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(text, style: T.h3));
+      Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(text, style: Txt.h3));
 }
 
 class _Row extends StatelessWidget {
