@@ -27,6 +27,7 @@ export default function Account() {
   const { state, cancelBooking, setNotifications, setUserName, reset } = useStore();
   const [panel, setPanel] = useState<Panel>(null);
   const [name, setName] = useState(state.userName);
+  const [confirmReset, setConfirmReset] = useState(false);
   const level = [...PERKS].reverse().find((p) => state.points >= p.min) ?? PERKS[0];
   const next = PERKS.find((p) => p.min > state.points);
   const close = () => setPanel(null);
@@ -161,18 +162,28 @@ export default function Account() {
 
       <Sheet open={panel === 'prefs'} title="التفضيلات" onClose={close}>
         <p className="small soft">اللغة: العربية · المدينة: بغداد</p>
-        <button
-          type="button"
-          className="btn outline"
-          onClick={() => {
-            if (confirm('متأكد؟ راح تنمسح كل بياناتك المحلية.')) {
-              reset();
-              close();
-            }
-          }}
-        >
-          امسح بياناتي من هذا الجهاز
-        </button>
+        {confirmReset ? (
+          <div className="row">
+            <button
+              type="button"
+              className="btn outline grow"
+              onClick={() => {
+                reset();
+                setConfirmReset(false);
+                close();
+              }}
+            >
+              أكيد، امسح
+            </button>
+            <button type="button" className="btn grow" onClick={() => setConfirmReset(false)}>
+              لا
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="btn outline" onClick={() => setConfirmReset(true)}>
+            امسح بياناتي من هذا الجهاز
+          </button>
+        )}
       </Sheet>
 
       <Sheet open={panel === 'support'} title="الدعم" onClose={close}>

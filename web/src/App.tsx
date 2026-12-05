@@ -1,4 +1,7 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
+
+// Single-file builds run inside sandboxed viewers where URL paths don't work.
+const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : BrowserRouter;
 import { AppStoreProvider } from './store/AppStore';
 import Account from './screens/Account';
 import Explore from './screens/Explore';
@@ -10,7 +13,7 @@ import Trips from './screens/Trips';
 export default function App() {
   return (
     <AppStoreProvider>
-      <BrowserRouter>
+      <Router>
         <div className="app-frame">
           <Routes>
             <Route path="/" element={<Explore />} />
@@ -22,7 +25,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
-      </BrowserRouter>
+      </Router>
     </AppStoreProvider>
   );
 }
