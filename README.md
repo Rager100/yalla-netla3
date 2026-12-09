@@ -49,6 +49,20 @@ flutter analyze && flutter test
 
 كل push على GitHub يشغّل الفحص والاختبارات ويبني **APK** تنزله من صفحة الـ Actions (artifact اسمه `yalla-netla3-apk`).
 
+## رفع نسخة iOS على TestFlight
+
+أكو workflow جاهز (`.github/workflows/testflight.yml`) يبني التطبيق على Mac بـ GitHub ويرفعه لـ TestFlight. تحتاج تسوي هالشي مرة وحدة:
+
+1. **حساب Apple Developer** مدفوع (99$ بالسنة) — developer.apple.com.
+2. **سجّل التطبيق بـ App Store Connect:** Apps ← + ← New App، واختار Bundle ID (مثلاً `app.yallanetla3.ios`). إذا ما موجود بالقائمة سجّله أول من developer.apple.com ← Identifiers.
+3. **سوّي مفتاح API:** App Store Connect ← Users and Access ← Integrations ← App Store Connect API ← + بصلاحية **Admin**. نزّل ملف `AuthKey_XXXX.p8` (ينزل مرة وحدة بس) وسجّل الـ Key ID والـ Issuer ID.
+4. **بـ GitHub:** Settings ← Secrets and variables ← Actions:
+   - Secrets: `APPLE_TEAM_ID`، `APP_STORE_CONNECT_KEY_ID`، `APP_STORE_CONNECT_ISSUER_ID`، `APP_STORE_CONNECT_KEY` (الصق محتوى ملف الـ .p8 كامل)
+   - Variables: `IOS_BUNDLE_ID` (نفس اللي بالخطوة 2)
+5. **شغّله:** تبويب Actions ← TestFlight ← Run workflow. بعد ما يخلص بـ 15–30 دقيقة تقريباً، Apple تعالج النسخة وتظهر بـ TestFlight.
+
+كل تشغيل ياخذ رقم build جديد تلقائياً.
+
 ## الشاشات
 
 | الشاشة | شنو بيها |
