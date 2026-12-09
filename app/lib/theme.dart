@@ -1,35 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Design tokens from the mockup: black canvas, neutral greys, one green accent.
+/// Design tokens (v2). Warm near-black canvas (easier on OLED than pure
+/// black), layered warm neutrals, green brand accent for actions & rewards,
+/// an appetising "ember" for featured food, and one hue per category.
+/// Every text pair below measures at least 4.5:1.
 class AppColors {
-  static const bg = Color(0xFF000000);
-  static const surface1 = Color(0xFF141414);
-  static const surface2 = Color(0xFF1F1F1F);
-  static const surface3 = Color(0xFF2A2A2A);
-  static const surfaceActive = Color(0xFF3A3A3A);
-  static const border = Color(0xFF333333);
-  static const borderStrong = Color(0xFF444444);
+  static const bg = Color(0xFF0C0C0B);
+  static const surface1 = Color(0xFF161514);
+  static const surface2 = Color(0xFF1E1D1B);
+  static const surface3 = Color(0xFF2A2826);
+  static const surfaceActive = Color(0xFF34322F);
+  static const border = Color(0xFF2E2C29);
+  static const borderStrong = Color(0xFF45423E);
 
-  static const text = Color(0xFFFFFFFF);
-  static const textSoft = Color(0xFFE6E6E6);
-  static const textMuted = Color(0xFFB3B3B3);
+  static const text = Color(0xFFF7F5F2);
+  static const textSoft = Color(0xFFE3DFD9);
+  static const textMuted = Color(0xFFA8A29A);
 
   static const accent = Color(0xFF3BD67F);
-  static const accentDeep = Color(0xFF0B2A16);
-  static const accentLine = Color(0xFF2E7D4F);
-  static const heart = Color(0xFFC2410C);
-  static const gold = Color(0xFFE8A33D);
+  static const accentDeep = Color(0xFF0E2A19);
+  static const accentLine = Color(0xFF3FA668);
+  static const ember = Color(0xFFFF9A5C);
+  static const heart = Color(0xFFFF6B6B);
+  static const heartOnLight = Color(0xFFD63340);
+  static const gold = Color(0xFFF5B23D);
   static const danger = Color(0xFFFF6B6B);
   static const me = Color(0xFF4C8DFF);
   static const mapBase = Color(0xFF2A2E3D);
   static const mapLine = Color(0xFF353A4C);
   static const river = Color(0xFF1E3550);
+
+  // Category tiles: fill / icon
+  static const catFood = Color(0xFF2A160B);
+  static const catFoodInk = Color(0xFFFF9A5C);
+  static const catCafe = Color(0xFF0D2328);
+  static const catCafeInk = Color(0xFF5CC8D6);
+  static const catFun = Color(0xFF1D1730);
+  static const catFunInk = Color(0xFFA995FF);
 }
 
 class Gap {
   static const pad = 20.0;
-  static const radius = 14.0;
+  static const radius = 16.0;
 }
 
 ThemeData buildTheme() {
@@ -102,13 +115,13 @@ ThemeData buildTheme() {
 
 /// Shorthand text styles used across screens.
 class Txt {
-  static const xl = TextStyle(fontSize: 40, fontWeight: FontWeight.w700, height: 1.1);
+  static const xl = TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1);
   static const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w700);
   static const h2 = TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
   static const h3 = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
   static const strong = TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.35);
   static const body = TextStyle(fontSize: 14, height: 1.6);
-  static const small = TextStyle(fontSize: 13, color: AppColors.textMuted);
-  static const smallSoft = TextStyle(fontSize: 13, color: AppColors.textSoft);
-  static const xs = TextStyle(fontSize: 11, color: AppColors.textMuted);
+  static const small = TextStyle(fontSize: 14, color: AppColors.textMuted);
+  static const smallSoft = TextStyle(fontSize: 14, color: AppColors.textSoft);
+  static const xs = TextStyle(fontSize: 12, color: AppColors.textMuted);
 }

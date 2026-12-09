@@ -156,8 +156,8 @@ class PillChip extends StatelessWidget {
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             alignment: Alignment.center,
             child: Text(
               label,
@@ -179,7 +179,7 @@ class ChipsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 40,
+      height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: padding),
@@ -340,8 +340,8 @@ class DotRatingPicker extends StatelessWidget {
                 radius: 24,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 120),
-                  width: 40,
-                  height: 40,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: n <= value ? AppColors.accent : Colors.transparent,
@@ -377,6 +377,34 @@ class Avatar extends StatelessWidget {
           fontWeight: FontWeight.w700,
           color: filled ? Colors.black : AppColors.accent,
         ),
+      ),
+    );
+  }
+}
+
+/// Star + number (+ optional count). Meaning never depends on colour alone.
+class RatingLabel extends StatelessWidget {
+  const RatingLabel({super.key, required this.value, this.count});
+
+  final double value;
+  final String? count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'التقييم ${value.toStringAsFixed(1)} من 5${count == null ? '' : '، $count تقييم'}',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star_rounded, size: 16, color: AppColors.gold),
+          const SizedBox(width: 3),
+          Text(value.toStringAsFixed(1), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          if (count != null) ...[
+            const SizedBox(width: 4),
+            Text('($count)', style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+          ],
+        ],
       ),
     );
   }

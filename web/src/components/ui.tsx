@@ -141,3 +141,16 @@ export function StarPicker({ value, onChange }: { value: number; onChange: (v: n
     </div>
   );
 }
+
+/** Star + number (+ optional review count). Meaning never relies on colour alone. */
+export function Rating({ value, count }: { value: number; count?: string }) {
+  return (
+    <span className="rating" aria-label={`التقييم ${value} من 5${count ? `، ${count} تقييم` : ''}`}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" />
+      </svg>
+      <span aria-hidden="true">{value.toFixed(1)}</span>
+      {count && <span className="count" aria-hidden="true">({count})</span>}
+    </span>
+  );
+}

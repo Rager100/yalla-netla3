@@ -78,12 +78,13 @@ class NavShell extends StatelessWidget {
 
   final StatefulNavigationShell shell;
 
+  // (outline icon, filled icon for the active tab, label)
   static const _items = [
-    (Icons.search, 'استكشف'),
-    (Icons.map_outlined, 'الخريطة'),
-    (Icons.favorite_border, 'طلعاتي'),
-    (Icons.chat_bubble_outline, 'قيّم'),
-    (Icons.account_circle_outlined, 'حسابي'),
+    (Icons.search, Icons.search, 'استكشف'),
+    (Icons.map_outlined, Icons.map, 'الخريطة'),
+    (Icons.favorite_border, Icons.favorite, 'طلعاتي'),
+    (Icons.chat_bubble_outline, Icons.chat_bubble, 'قيّم'),
+    (Icons.account_circle_outlined, Icons.account_circle, 'حسابي'),
   ];
 
   @override
@@ -106,8 +107,8 @@ class NavShell extends StatelessWidget {
               for (var i = 0; i < _items.length; i++)
                 Expanded(
                   child: _NavItem(
-                    icon: _items[i].$1,
-                    label: _items[i].$2,
+                    icon: shell.currentIndex == i ? _items[i].$2 : _items[i].$1,
+                    label: _items[i].$3,
                     active: shell.currentIndex == i,
                     onTap: () => shell.goBranch(i, initialLocation: i == shell.currentIndex),
                   ),
@@ -146,12 +147,12 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 22, color: active ? Colors.white : AppColors.textSoft),
+              Icon(icon, size: 24, color: active ? AppColors.accent : AppColors.textSoft),
               const SizedBox(height: 2),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: active ? FontWeight.w700 : FontWeight.w400,
                   color: active ? Colors.white : AppColors.textSoft,
                 ),
