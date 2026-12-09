@@ -95,6 +95,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
             ),
             const SizedBox(height: 16),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: Gap.pad),
+              child: _NextTripCard(),
+            ),
+            const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
               child: Row(
@@ -456,6 +461,85 @@ class _Results extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Hadid-style hero: accent card with dark ink showing the next planned trip.
+class _NextTripCard extends StatefulWidget {
+  const _NextTripCard();
+
+  @override
+  State<_NextTripCard> createState() => _NextTripCardState();
+}
+
+class _NextTripCardState extends State<_NextTripCard> {
+  Future<List<Trip>>? _trips;
+  bool? _wasSignedIn;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final signedIn = context.watch<AppState>().signedIn;
+    if (_wasSignedIn != signedIn) {
+      _wasSignedIn = signedIn;
+      _trips = signedIn ? repoOf(context).trips() : Future.value(const <Trip>[]);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    return FutureBuilder<List<Trip>>(
+      future: _trips,
+      builder: (context, snap) {
+        final today = dateOnly(DateTime.now());
+        final upcoming = (snap.data ?? const <Trip>[]).where((t) => !t.date.isBefore(today)).toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
+        final next = upcoming.isEmpty ? null : upcoming.first;
+        final kicker = next == null ? 'ما عندك طلعة جاية' : 'طلعتك الجاية · ${formatDate(next.date)}';
+        final title = next == null ? 'خطط طلعتك الجاية' : next.title;
+        final sub = next == null
+            ? 'اختار أماكن بالترتيب وخلّي الخطة جاهزة'
+            : next.placeIds.map(app.placeById).whereType<Place>().map((p) => p.name).join(' ← ');
+        return Semantics(
+          button: true,
+          label: '$kicker، $title',
+          excludeSemantics: true,
+          child: Material(
+            color: AppColors.accent,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => context.go('/trips'),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(kicker, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.bg)),
+                          Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.25, color: AppColors.bg)),
+                          Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: AppColors.bg)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: const BoxDecoration(color: AppColors.bg, shape: BoxShape.circle),
+                      child: const Icon(Icons.chevron_left, color: AppColors.accent),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

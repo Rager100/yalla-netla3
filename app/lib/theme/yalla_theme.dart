@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Design tokens (v2). Warm near-black canvas (easier on OLED than pure
+/// Design tokens (v3 — same family as Hadid: cool dark greys, Cairo 800 headings).
+/// Previously v2: Warm near-black canvas (easier on OLED than pure
 /// black), layered warm neutrals, green brand accent for actions & rewards,
 /// an appetising "ember" for featured food, and one hue per category.
 /// Every text pair below measures at least 4.5:1.
 class AppColors {
-  static const bg = Color(0xFF0C0C0B);
-  static const surface1 = Color(0xFF161514);
-  static const surface2 = Color(0xFF1E1D1B);
-  static const surface3 = Color(0xFF2A2826);
-  static const surfaceActive = Color(0xFF34322F);
-  static const border = Color(0xFF2E2C29);
-  static const borderStrong = Color(0xFF45423E);
+  static const bg = Color(0xFF0E1013);
+  static const surface1 = Color(0xFF15181D);
+  static const surface2 = Color(0xFF1A1D23);
+  static const surface3 = Color(0xFF23272E);
+  static const surfaceActive = Color(0xFF2B2F37);
+  static const border = Color(0xFF23272E);
+  static const borderStrong = Color(0xFF3A3F49);
 
-  static const text = Color(0xFFF7F5F2);
-  static const textSoft = Color(0xFFE3DFD9);
-  static const textMuted = Color(0xFFA8A29A);
+  static const text = Color(0xFFF2F3F5);
+  static const textSoft = Color(0xFFD5D8DD);
+  static const textMuted = Color(0xFF9BA1AB);
 
   static const accent = Color(0xFF3BD67F);
   static const accentDeep = Color(0xFF0E2A19);
@@ -56,7 +57,7 @@ ThemeData buildTheme() {
     error: AppColors.danger,
   );
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, scaffoldBackgroundColor: AppColors.bg);
-  final text = GoogleFonts.readexProTextTheme(base.textTheme).apply(bodyColor: AppColors.text, displayColor: AppColors.text);
+  final text = GoogleFonts.cairoTextTheme(base.textTheme).apply(bodyColor: AppColors.text, displayColor: AppColors.text);
 
   OutlineInputBorder border(Color c) =>
       OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c));
@@ -115,9 +116,9 @@ ThemeData buildTheme() {
 
 /// Shorthand text styles used across screens.
 class Txt {
-  static const xl = TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1);
-  static const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w700);
-  static const h2 = TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
+  static const xl = TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1);
+  static const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w800);
+  static const h2 = TextStyle(fontSize: 20, fontWeight: FontWeight.w800);
   static const h3 = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
   static const strong = TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.35);
   static const body = TextStyle(fontSize: 14, height: 1.6);

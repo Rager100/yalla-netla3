@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORY_ICON, CoinIcon, ChevronLeft, CloseIcon, HeartIcon, SearchIcon } from '../components/Icons';
 import { BottomNav, Chip, PhotoPlaceholder, Rating } from '../components/ui';
-import { CATEGORIES, MOODS, PLACES } from '../data/places';
+import { CATEGORIES, MOODS, PLACES, getPlace } from '../data/places';
 import type { Category, Mood } from '../data/types';
-import { combinedRating, countLabel, filterPlaces, formatCount } from '../lib/logic';
+import { combinedRating, countLabel, filterPlaces, formatCount, formatDate } from '../lib/logic';
 import { useStore } from '../store/AppStore';
 
 const CAT_CLASS: Record<Category, string> = { مطاعم: 'cat-food', كافيهات: 'cat-cafe', ترفيه: 'cat-fun' };
@@ -34,6 +34,8 @@ export default function Explore() {
     [state.myReviews],
   );
   const filtering = query.trim() !== '' || mood !== null || category !== null;
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const nextTrip = [...state.trips].filter((t) => t.date >= todayIso).sort((a, b) => a.date.localeCompare(b.date))[0];
 
   const clearFilters = () => {
     setQuery('');
@@ -67,6 +69,32 @@ export default function Explore() {
             aria-label="بحث"
           />
         </label>
+
+        {nextTrip ? (
+          <Link to="/trips" className="hero-card">
+            <div className="grow col">
+              <span className="kicker">طلعتك الجاية · {formatDate(nextTrip.date)}</span>
+              <span className="big">{nextTrip.title}</span>
+              <span className="sub">
+                {nextTrip.stops.map((s) => getPlace(s.placeId)?.name).filter(Boolean).join(' ← ')}
+              </span>
+            </div>
+            <span className="go" aria-hidden="true">
+              <ChevronLeft size={20} />
+            </span>
+          </Link>
+        ) : (
+          <Link to="/trips" className="hero-card">
+            <div className="grow col">
+              <span className="kicker">ما عندك طلعة جاية</span>
+              <span className="big">خطط طلعتك الجاية</span>
+              <span className="sub">اختار أماكن بالترتيب وشارك الخطة</span>
+            </div>
+            <span className="go" aria-hidden="true">
+              <ChevronLeft size={20} />
+            </span>
+          </Link>
+        )}
 
         <div className="cat-grid" role="group" aria-label="الأقسام">
           {CATEGORIES.map((c) => {

@@ -92,28 +92,29 @@ class NavShell extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       body: shell,
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-        child: Container(
-          height: 66,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: BoxDecoration(
-            color: AppColors.surface2.withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(33),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            children: [
-              for (var i = 0; i < _items.length; i++)
-                Expanded(
-                  child: _NavItem(
-                    icon: shell.currentIndex == i ? _items[i].$2 : _items[i].$1,
-                    label: _items[i].$3,
-                    active: shell.currentIndex == i,
-                    onTap: () => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+      // Flat bar with a top hairline, as in Hadid.
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.bg,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 72,
+            child: Row(
+              children: [
+                for (var i = 0; i < _items.length; i++)
+                  Expanded(
+                    child: _NavItem(
+                      icon: shell.currentIndex == i ? _items[i].$2 : _items[i].$1,
+                      label: _items[i].$3,
+                      active: shell.currentIndex == i,
+                      onTap: () => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -141,20 +142,20 @@ class _NavItem extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           height: 54,
           decoration: BoxDecoration(
-            color: active ? AppColors.surfaceActive : Colors.transparent,
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(27),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 24, color: active ? AppColors.accent : AppColors.textSoft),
+              Icon(icon, size: 24, color: active ? AppColors.accent : AppColors.textMuted),
               const SizedBox(height: 2),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-                  color: active ? Colors.white : AppColors.textSoft,
+                  color: active ? AppColors.accent : AppColors.textMuted,
                 ),
               ),
             ],

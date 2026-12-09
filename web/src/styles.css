@@ -1,21 +1,21 @@
 /* ==========================================================================
-   يلا نطلع — design tokens (v2)
+   يلا نطلع — design tokens (v3, Hadid family)
    Warm near-black canvas (easier on OLED than pure black), layered warm
    neutrals, green brand accent for actions & rewards, an appetising "ember"
    for featured food, one hue per category. All text pairs ≥ 4.5:1.
    ========================================================================== */
 :root {
-  --bg: #0c0c0b;
-  --surface-1: #161514;
-  --surface-2: #1e1d1b;
-  --surface-3: #2a2826;
-  --surface-active: #34322f;
-  --border: #2e2c29;
-  --border-strong: #45423e;
+  --bg: #0e1013;
+  --surface-1: #15181d;
+  --surface-2: #1a1d23;
+  --surface-3: #23272e;
+  --surface-active: #2b2f37;
+  --border: #23272e;
+  --border-strong: #3a3f49;
 
-  --text: #f7f5f2;
-  --text-soft: #e3dfd9;
-  --text-muted: #a8a29a;
+  --text: #f2f3f5;
+  --text-soft: #d5d8dd;
+  --text-muted: #9ba1ab;
 
   --accent: #3bd67f;
   --accent-ink: #000000;
@@ -45,10 +45,10 @@
   --r-pill: 999px;
 
   --pad: 20px;
-  --nav-h: 66px;
+  --nav-h: 72px;
   --safe-b: env(safe-area-inset-bottom, 0px);
 
-  --font: 'Readex Pro', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  --font: 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
   color-scheme: dark;
 }
 
@@ -66,9 +66,10 @@ body,
 
 body {
   margin: 0;
-  background: #050505;
+  background: #08090b;
   color: var(--text);
   font-family: var(--font);
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -126,7 +127,7 @@ p {
   body {
     display: grid;
     place-items: center;
-    background: radial-gradient(circle at 30% 20%, #0f2a1b, #050505 60%);
+    background: radial-gradient(circle at 30% 20%, #0f2a1b, #08090b 60%);
   }
   #root {
     height: auto;
@@ -177,17 +178,17 @@ p {
 .title-xl {
   margin: 0;
   font-size: 34px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.1;
 }
 .title-md {
   margin: 0;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 800;
 }
 .h2 {
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 800;
 }
 .h3 {
   font-size: 18px;
@@ -254,18 +255,16 @@ p {
 /* ---------- Bottom navigation ---------- */
 .bottom-nav {
   position: absolute;
-  inset-inline: 14px;
-  bottom: calc(14px + var(--safe-b));
-  height: var(--nav-h);
-  border-radius: 33px;
-  background: rgba(31, 31, 31, 0.92);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border);
+  inset-inline: 0;
+  bottom: 0;
+  height: calc(var(--nav-h) + var(--safe-b));
+  padding: 0 4px var(--safe-b);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  padding: 0 6px;
-  font-size: 11px;
+  font-size: 12px;
   z-index: 20;
 }
 .nav-item {
@@ -280,8 +279,7 @@ p {
   transition: background 0.15s;
 }
 .nav-item.active {
-  background: var(--surface-active);
-  color: var(--text);
+  color: var(--accent);
   font-weight: 700;
 }
 
@@ -1221,7 +1219,7 @@ p {
 .title-lg {
   margin: 0;
   font-size: 34px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.15;
   text-wrap: balance;
 }
@@ -1377,4 +1375,23 @@ p {
 /* Children of a scrolling column must never shrink to fit */
 .screen-body > * {
   flex-shrink: 0;
+}
+
+/* Hadid-style hero card: accent fill, dark ink */
+.hero-card {
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero-card .kicker { font-size: 13px; font-weight: 700; }
+.hero-card .big { font-size: 22px; font-weight: 800; line-height: 1.25; }
+.hero-card .sub { font-size: 13px; }
+.hero-card .go {
+  width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+  background: var(--bg); color: var(--accent);
+  display: grid; place-items: center;
 }
