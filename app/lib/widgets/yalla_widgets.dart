@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../data/repository.dart';
-import '../models/models.dart';
-import '../state/app_state.dart';
-import '../theme.dart';
+import 'package:yalla_netla3/services/supabase_service.dart';
+import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/yalla_theme.dart';
 
 void toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)

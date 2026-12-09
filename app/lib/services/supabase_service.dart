@@ -2,9 +2,9 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config.dart';
-import '../logic/logic.dart';
-import '../models/models.dart';
+import 'package:yalla_netla3/config.dart';
+import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/models/models.dart';
 
 /// Every Supabase call the app makes lives here, so screens never touch
 /// table names or query syntax directly.

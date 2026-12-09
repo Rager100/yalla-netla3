@@ -3,13 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../data/repository.dart';
-import '../logic/logic.dart';
-import '../models/models.dart';
-import '../state/app_state.dart';
-import '../theme.dart';
-import '../widgets/common.dart';
-import '../widgets/sheets.dart';
+import 'package:yalla_netla3/services/supabase_service.dart';
+import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 
 class PlaceScreen extends StatefulWidget {
   const PlaceScreen({super.key, required this.placeId});

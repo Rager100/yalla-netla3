@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../theme.dart';
-import '../widgets/common.dart';
+import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});

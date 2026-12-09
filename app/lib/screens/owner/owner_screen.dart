@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/repository.dart';
-import '../logic/logic.dart';
-import '../models/models.dart';
-import '../state/app_state.dart';
-import '../theme.dart';
-import '../widgets/common.dart';
+import 'package:yalla_netla3/services/supabase_service.dart';
+import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
 /// Venue dashboard for restaurant/cafe staff (rows in `place_members`):
 /// incoming bookings to confirm or decline, and basic venue details.

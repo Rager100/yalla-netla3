@@ -4,18 +4,18 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'config.dart';
-import 'data/repository.dart';
-import 'screens/account_screen.dart';
-import 'screens/auth_screen.dart';
-import 'screens/explore_screen.dart';
-import 'screens/map_screen.dart';
-import 'screens/owner_screen.dart';
-import 'screens/place_screen.dart';
-import 'screens/review_screen.dart';
-import 'screens/trips_screen.dart';
-import 'state/app_state.dart';
-import 'theme.dart';
+import 'package:yalla_netla3/config.dart';
+import 'package:yalla_netla3/services/supabase_service.dart';
+import 'package:yalla_netla3/screens/user/account_screen.dart';
+import 'package:yalla_netla3/screens/auth/auth_screen.dart';
+import 'package:yalla_netla3/screens/user/explore_screen.dart';
+import 'package:yalla_netla3/screens/user/map_screen.dart';
+import 'package:yalla_netla3/screens/owner/owner_screen.dart';
+import 'package:yalla_netla3/screens/user/place_screen.dart';
+import 'package:yalla_netla3/screens/user/review_screen.dart';
+import 'package:yalla_netla3/screens/user/trips_screen.dart';
+import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/yalla_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

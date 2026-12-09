@@ -1,6 +1,6 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yalla_netla3/logic/logic.dart';
+import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/models/models.dart';
 
 Place _place(String id, {String name = 'مكان', PlaceCategory cat = PlaceCategory.cafe, List<Mood> moods = const [], List<String> tags = const []}) =>

@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../data/repository.dart';
-import '../models/models.dart';
+import 'package:yalla_netla3/services/supabase_service.dart';
+import 'package:yalla_netla3/models/models.dart';
 
 /// App-wide state: the signed-in user, their profile and favorites, and the
 /// cached list of places. Screen-specific data (trips, bookings…) is loaded by

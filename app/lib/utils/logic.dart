@@ -1,4 +1,4 @@
-import '../models/models.dart';
+import 'package:yalla_netla3/models/models.dart';
 
 /// Points rules. They mirror the `reviews_after_insert` trigger in Supabase,
 /// which is the source of truth; these are only for showing previews in the UI.
