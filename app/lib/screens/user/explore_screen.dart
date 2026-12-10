@@ -231,7 +231,7 @@ class _MapTeaser extends StatelessWidget {
           children: [
             MiniMap(places: places, height: 180),
             PositionedDirectional(
-              end: 12,
+              start: 12,
               bottom: 12,
               child: Container(
                 height: 40,

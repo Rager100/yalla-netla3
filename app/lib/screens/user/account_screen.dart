@@ -80,7 +80,7 @@ class AccountScreen extends StatelessWidget {
               leading: const TileIcon(CupertinoIcons.bell_fill, Color(0xFFFF3B30)),
               title: const Text('الإشعارات'),
               trailing: CupertinoSwitch(
-                value: profile?.notifications ?? true,
+                value: profile?.notifications ?? false,
                 activeTrackColor: AppColors.accent,
                 onChanged: profile == null
                     ? null
