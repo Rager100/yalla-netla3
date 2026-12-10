@@ -1,0 +1,48 @@
+// Screenshots of the Flutter web build at iPhone size, for design review in CI.
+// Usage: node screenshots.mjs <base-url> <output-dir>
+// (run from a folder where `npm i playwright` was done)
+import { chromium, devices } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const base = process.argv[2] ?? 'http://localhost:8080';
+const out = process.argv[3] ?? 'screenshots';
+mkdirSync(out, { recursive: true });
+
+// [file name, route, wait ms after load, scroll steps (px) to capture after the first shot]
+const shots = [
+  ['01-home', '/', 9000, [700, 1400, 2100]],
+  ['02-search-restaurants', '/search?cat=restaurant', 6000, []],
+  ['03-map', '/map', 10000, []],
+  ['04-place', '/place/grill-karrada', 8000, [650, 1300]],
+  ['05-place-cafe', '/place/tigris-cafe', 8000, []],
+  ['06-trips', '/trips', 6000, []],
+  ['07-review', '/review', 6000, []],
+  ['08-account', '/account', 6000, [600]],
+  ['09-auth', '/auth', 6000, []],
+];
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ ...devices['iPhone 13'], locale: 'ar-IQ' });
+const page = await context.newPage();
+page.on('pageerror', (e) => console.log('pageerror:', e.message));
+
+for (const [name, route, wait, scrolls] of shots) {
+  try {
+    await page.goto(`${base}/#${route}`, { waitUntil: 'load', timeout: 60000 });
+    await page.waitForTimeout(wait);
+    await page.screenshot({ path: `${out}/${name}.png` });
+    let total = 0;
+    for (const [i, y] of scrolls.entries()) {
+      await page.mouse.move(195, 420);
+      await page.mouse.wheel(0, y - total);
+      total = y;
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: `${out}/${name}-${i + 2}.png` });
+    }
+    console.log('ok', name);
+  } catch (e) {
+    console.log('failed', name, e.message);
+  }
+}
+
+await browser.close();

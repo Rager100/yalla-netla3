@@ -36,6 +36,22 @@ jobs:
         run: flutter build apk --release
       - name: Build web
         run: flutter build web --release
+      # Design review: the real app at iPhone size, with live data.
+      - name: iPhone screenshots
+        continue-on-error: true
+        run: |
+          python3 -m http.server 8080 --directory build/web >/dev/null 2>&1 &
+          mkdir -p "$RUNNER_TEMP/shots" && cd "$RUNNER_TEMP/shots"
+          cp "$GITHUB_WORKSPACE/app/tool/screenshots.mjs" .
+          npm init -y >/dev/null && npm i playwright >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node screenshots.mjs http://localhost:8080 "$GITHUB_WORKSPACE/app/build/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screenshots
+          path: app/build/screenshots
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: yalla-netla3-apk
