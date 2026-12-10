@@ -515,8 +515,8 @@ class _PastTripRow extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(17)),
-                  child: const Text(
-                    'قيّم +${Points.review}',
+                  child: Text(
+                    'قيّم ${plusPoints(Points.review)}',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.black),
                   ),
                 ),

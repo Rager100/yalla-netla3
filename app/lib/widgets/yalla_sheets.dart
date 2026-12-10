@@ -396,7 +396,7 @@ class _ReviewFormState extends State<_ReviewForm> {
         const SizedBox(height: 20),
         FilledButton(
           onPressed: _valid && !_busy ? _submit : null,
-          child: _busyOr(_busy, 'انشر التقييم · +$preview نقطة'),
+          child: _busyOr(_busy, 'انشر التقييم · ${plusPoints(preview)} نقطة'),
         ),
         const SizedBox(height: 10),
         const Text('تقييمك ينشر باسمك ويشوفه صاحب المكان.', style: Txt.footnote, textAlign: TextAlign.center),
@@ -425,7 +425,7 @@ class _MediaTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tappable(
-      label: picked ? '$pickedLabel، دوس حتى تشيلها' : '$label، +$points نقطة',
+      label: picked ? '$pickedLabel، دوس حتى تشيلها' : '$label، ${plusPoints(points)} نقطة',
       selected: picked,
       onTap: onTap,
       child: AnimatedContainer(
@@ -443,7 +443,7 @@ class _MediaTile extends StatelessWidget {
             const SizedBox(height: 4),
             Text(picked ? pickedLabel : label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             Text(
-              picked ? 'دوس حتى تشيلها' : '+$points نقطة',
+              picked ? 'دوس حتى تشيلها' : '${plusPoints(points)} نقطة',
               style: TextStyle(fontSize: 12, color: picked ? AppColors.secondary : AppColors.accentInk, fontWeight: FontWeight.w600),
             ),
           ],

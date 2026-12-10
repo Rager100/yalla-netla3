@@ -196,7 +196,7 @@ class AccountScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '+${e.amount}',
+                            plusPoints(e.amount),
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.accentInk),
                           ),
                         ],

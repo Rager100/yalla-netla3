@@ -194,7 +194,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     runSpacing: 8,
                     children: [
                       for (final t in place.tags) _Tag(t),
-                      for (final m in place.moods) _Tag('مناسب لـ${m.label}', icon: CupertinoIcons.person_2_fill),
+                      for (final m in place.moods) _Tag('يناسب ${m.audience}', icon: CupertinoIcons.person_2_fill),
                     ],
                   ),
                   const SizedBox(height: 20),

@@ -578,8 +578,10 @@ class LargeTitlePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final refresh = onRefresh;
-    return ColoredBox(
-      color: background,
+    // CupertinoPageScaffold lets the bar stay invisible until content scrolls
+    // under it (as on iOS) and scrolls to the top when the status bar is tapped.
+    return CupertinoPageScaffold(
+      backgroundColor: background,
       child: CustomScrollView(
         slivers: [
           CupertinoSliverNavigationBar(
@@ -800,8 +802,12 @@ class YallaMark extends StatelessWidget {
   final Color arrow;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: _MarkPainter(pin, arrow));
+  Widget build(BuildContext context) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: CustomPaint(size: Size.square(size), painter: _MarkPainter(pin, arrow)),
+      );
 }
 
 class _MarkPainter extends CustomPainter {
@@ -811,7 +817,7 @@ class _MarkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width / 64;
+    final s = size.shortestSide / 64;
     final path = Path()
       ..moveTo(32 * s, 4 * s)
       ..cubicTo(19.3 * s, 4 * s, 9 * s, 14.1 * s, 9 * s, 26.6 * s)

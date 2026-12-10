@@ -298,7 +298,9 @@ class _NextTripCardState extends State<_NextTripCard> {
         final next = upcoming.isEmpty ? null : upcoming.first;
         final stops = next == null ? const <Place>[] : next.placeIds.map(app.placeById).whereType<Place>().toList();
         final cover = stops.isNotEmpty ? stops.first : widget.fallback;
-        final photos = cover?.photos ?? const <String>[];
+        final all = cover?.photos ?? const <String>[];
+        // With no trip, show another photo than the one in the carousel below.
+        final photos = next == null && all.length > 1 ? all.sublist(1) : all;
 
         final kicker = next == null ? 'طلعة جديدة' : 'طلعتك الجاية · ${_when(next.date)}';
         final title = next == null ? 'خطط طلعتك الجاية' : next.title;

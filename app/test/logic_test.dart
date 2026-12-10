@@ -221,5 +221,9 @@ void main() {
     test('weekday names', () {
       expect(weekdayName(DateTime(2026, 12, 11)), 'الجمعة');
     });
+
+    test('points keep their plus sign in front inside Arabic text', () {
+      expect(plusPoints(20), '\u2066+20\u2069');
+    });
   });
 }

@@ -87,7 +87,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                         title: Text(a.title),
                         subtitle: Text(a.sub),
                         trailing: Text(
-                          '+${a.points}',
+                          plusPoints(a.points),
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.accentInk),
                         ),
                       ),
@@ -197,7 +197,7 @@ class _PointsChip extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.grouped, borderRadius: BorderRadius.circular(12)),
       child: Column(
         children: [
-          Text('+$points', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+          Text(plusPoints(points), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
           Text(label, style: Txt.footnote),
         ],
       ),

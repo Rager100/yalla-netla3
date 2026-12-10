@@ -184,7 +184,8 @@ class _MapScreenState extends State<MapScreen> {
                   Marker(point: me, width: 40, height: 40, child: const Center(child: MeDot())),
                 ]),
               MarkerLayer(markers: [
-                for (final p in visible)
+                // Selected pin last, so it sits on top of nearby pins.
+                for (final p in [...visible.where((p) => p.id != selected?.id), ...visible.where((p) => p.id == selected?.id)])
                   Marker(
                     point: latLngOf(p)!,
                     width: 56,

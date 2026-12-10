@@ -24,14 +24,17 @@ enum PlaceCategory {
 }
 
 enum Mood {
-  family('عائلي'),
-  youth('شباب'),
-  romantic('رومانسي'),
-  work('شغل'),
-  night('سهرة');
+  family('عائلي', 'العائلات'),
+  youth('شباب', 'الشباب'),
+  romantic('رومانسي', 'الأزواج'),
+  work('شغل', 'الشغل والدراسة'),
+  night('سهرة', 'السهرات');
 
-  const Mood(this.label);
+  const Mood(this.label, this.audience);
   final String label;
+
+  /// Who or what the place suits: "يناسب العائلات".
+  final String audience;
 
   static Mood? tryParse(String v) {
     for (final m in Mood.values) {

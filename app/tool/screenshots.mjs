@@ -10,10 +10,10 @@ mkdirSync(out, { recursive: true });
 
 // [file name, route, wait ms after load, scroll steps (px) to capture after the first shot]
 const shots = [
-  ['01-home', '/', 9000, [700, 1400, 2100]],
+  ['01-home', '/', 9000, [650, 1300, 1950, 2600, 3250]],
   ['02-search-restaurants', '/search?cat=restaurant', 6000, []],
   ['03-map', '/map', 10000, []],
-  ['04-place', '/place/grill-karrada', 8000, [650, 1300]],
+  ['04-place', '/place/grill-karrada', 8000, [650, 1300, 1950]],
   ['05-place-cafe', '/place/tigris-cafe', 8000, []],
   ['06-trips', '/trips', 6000, []],
   ['07-review', '/review', 6000, []],
@@ -21,8 +21,11 @@ const shots = [
   ['09-auth', '/auth', 6000, []],
 ];
 
+const device = devices['iPhone 13'];
+// Flutter web divides wheel deltas by the pixel ratio; scale them back up.
+const dpr = device.deviceScaleFactor;
 const browser = await chromium.launch();
-const context = await browser.newContext({ ...devices['iPhone 13'], locale: 'ar-IQ' });
+const context = await browser.newContext({ ...device, locale: 'ar-IQ' });
 const page = await context.newPage();
 page.on('pageerror', (e) => console.log('pageerror:', e.message));
 
@@ -34,7 +37,7 @@ for (const [name, route, wait, scrolls] of shots) {
     let total = 0;
     for (const [i, y] of scrolls.entries()) {
       await page.mouse.move(195, 420);
-      await page.mouse.wheel(0, y - total);
+      await page.mouse.wheel(0, (y - total) * dpr);
       total = y;
       await page.waitForTimeout(2500);
       await page.screenshot({ path: `${out}/${name}-${i + 2}.png` });

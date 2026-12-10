@@ -129,6 +129,9 @@ String formatCount(int n) {
 String isoDate(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+/// "+20" that keeps its sign in front inside right-to-left text.
+String plusPoints(int n) => '\u2066+$n\u2069';
+
 /// "الجمعة" for a date.
 String weekdayName(DateTime d) => _days[d.weekday - 1];
 
