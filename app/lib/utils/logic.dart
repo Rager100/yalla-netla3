@@ -128,3 +128,38 @@ String formatCount(int n) {
 /// Postgres date literal (yyyy-mm-dd) for a local date.
 String isoDate(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// "الجمعة" for a date.
+String weekdayName(DateTime d) => _days[d.weekday - 1];
+
+/// "20:30" → "8:30 م", "09:00" → "9:00 ص".
+String formatTime12(String hhmm) {
+  final parts = hhmm.split(':');
+  if (parts.length < 2) return hhmm;
+  final h = int.tryParse(parts[0]);
+  final m = parts[1].padLeft(2, '0').substring(0, 2);
+  if (h == null) return hhmm;
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  return '$h12:$m ${h < 12 ? 'ص' : 'م'}';
+}
+
+/// 1-based rank of [p] among places of the same category, best rated first,
+/// and how many places that category has: (rank, total).
+(int, int) categoryRank(List<Place> all, Place p) {
+  final same = all.where((x) => x.category == p.category).toList()
+    ..sort((a, b) {
+      final r = b.rating.compareTo(a.rating);
+      return r != 0 ? r : b.reviewCount.compareTo(a.reviewCount);
+    });
+  final i = same.indexWhere((x) => x.id == p.id);
+  return (i < 0 ? same.length + 1 : i + 1, same.length);
+}
+
+/// Unsplash photos are resized by their CDN; other URLs are returned unchanged.
+String sizedPhoto(String url, double logicalWidth, double devicePixelRatio) {
+  if (!url.contains('images.unsplash.com')) return url;
+  final px = logicalWidth * devicePixelRatio;
+  // Bucket the size so one picture is not downloaded at many widths.
+  final w = px <= 400 ? 400 : (px <= 800 ? 800 : 1200);
+  return '$url${url.contains('?') ? '&' : '?'}w=$w&q=75&auto=format&fit=crop';
+}

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prepare the iOS project for building/uploading from Xcode on a Mac.
-# Usage (from the app/ folder):  bash tool/setup_ios.sh
+# Usage (from the app/ folder):  bash tool/setup_ios.sh [bundle-id]
 set -e
 cd "$(dirname "$0")/.."
 BUNDLE_ID="${1:-app.yallanetla3.ios}"
@@ -12,15 +12,44 @@ rm -f test/widget_test.dart
 # Bundle ID registered in App Store Connect
 sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = app\.yallanetla3\.yallaNetla3/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID/g" ios/Runner.xcodeproj/project.pbxproj
 
-# Name under the icon + permission texts Apple requires for photo/video upload
+# Name under the icon + the permission texts Apple requires
 P=ios/Runner/Info.plist
 pb() { /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$P" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$1 $3" "$P"; }
 pb CFBundleDisplayName string "يلا نطلع"
 pb NSPhotoLibraryUsageDescription string "حتى ترفع صور وفيديو بتقييماتك."
 pb NSCameraUsageDescription string "حتى تصوّر المكان وترفعه ويا تقييمك."
 pb NSMicrophoneUsageDescription string "لتسجيل صوت الفيديو اللي ترفعه ويا تقييمك."
+pb NSLocationWhenInUseUsageDescription string "حتى نوريك موقعك والأماكن القريبة منك على الخريطة."
 pb ITSAppUsesNonExemptEncryption bool false
+pb FlutterDeepLinkingEnabled bool true
 
-(cd ios && pod install)
+# Links like yallanetla3://app/place/<id> open that place
+if ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$P" >/dev/null 2>&1; then
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$P"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$P"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string $BUNDLE_ID" "$P"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$P"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string yallanetla3" "$P"
+fi
+
+# App icon: draw it once at 1024 px, then fill every size the icon set lists.
+# The App Store rejects icons with an alpha channel, so flatten through JPEG.
+ICONSET=ios/Runner/Assets.xcassets/AppIcon.appiconset
+if [ -d "$ICONSET" ]; then
+  TMP=$(mktemp -d)
+  swift tool/make_icon.swift "$TMP/icon.png" 1024
+  sips -s format jpeg "$TMP/icon.png" --out "$TMP/icon.jpg" >/dev/null
+  for f in "$ICONSET"/*.png; do
+    px=$(sips -g pixelWidth "$f" | awk '/pixelWidth/ {print $2}')
+    sips -s format png -z "$px" "$px" "$TMP/icon.jpg" --out "$f" >/dev/null
+  done
+  rm -rf "$TMP"
+fi
+
+# CocoaPods only when the project still uses it (Swift Package Manager needs nothing here)
+if [ -f ios/Podfile ] && command -v pod >/dev/null 2>&1; then
+  (cd ios && pod install)
+fi
+
 echo ""
 echo "✓ جاهز. افتح: open ios/Runner.xcworkspace"

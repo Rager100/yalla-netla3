@@ -163,5 +163,63 @@ void main() {
       expect(b.status, BookingStatus.confirmed);
       expect(b.placeName, 'مطعم الشام');
     });
+
+    test('Place photos: gallery first, else the cover', () {
+      final base = {
+        'id': 'p',
+        'name': 'مكان',
+        'area': 'المنصور',
+        'category': 'cafe',
+        'type_label': 'كافيه',
+      };
+      expect(Place.fromJson({...base, 'gallery': ['a', 'b'], 'cover_url': 'c'}).photos, ['a', 'b']);
+      expect(Place.fromJson({...base, 'cover_url': 'c'}).photos, ['c']);
+      expect(Place.fromJson(base).photos, isEmpty);
+      expect(Place.fromJson({...base, 'lat': 33.3, 'lng': 44.4}).hasLocation, isTrue);
+      expect(Place.fromJson(base).hasLocation, isFalse);
+    });
+  });
+
+  group('place page helpers', () {
+    test('12-hour times with Arabic AM/PM', () {
+      expect(formatTime12('20:30'), '8:30 م');
+      expect(formatTime12('09:00'), '9:00 ص');
+      expect(formatTime12('12:00'), '12:00 م');
+      expect(formatTime12('00:15'), '12:15 ص');
+    });
+
+    test('rank within the category, best rated first', () {
+      Place rated(String id, double r, {PlaceCategory cat = PlaceCategory.cafe}) => Place(
+            id: id,
+            name: id,
+            area: 'الكرادة',
+            category: cat,
+            typeLabel: 'كافيه',
+            priceLevel: 2,
+            rating: r,
+            reviewCount: 10,
+            color: const Color(0xFF333333),
+          );
+      final a = rated('a', 4.2);
+      final b = rated('b', 4.8);
+      final c = rated('c', 4.5);
+      final grill = rated('grill', 5.0, cat: PlaceCategory.restaurant);
+      final all = [a, b, c, grill];
+      expect(categoryRank(all, b), (1, 3));
+      expect(categoryRank(all, a), (3, 3));
+      expect(categoryRank(all, grill), (1, 1));
+    });
+
+    test('Unsplash photos are resized, other URLs untouched', () {
+      const u = 'https://images.unsplash.com/photo-1';
+      expect(sizedPhoto(u, 100, 3), '$u?w=400&q=75&auto=format&fit=crop');
+      expect(sizedPhoto(u, 390, 2), '$u?w=800&q=75&auto=format&fit=crop');
+      expect(sizedPhoto(u, 390, 3), '$u?w=1200&q=75&auto=format&fit=crop');
+      expect(sizedPhoto('https://example.com/a.jpg', 390, 3), 'https://example.com/a.jpg');
+    });
+
+    test('weekday names', () {
+      expect(weekdayName(DateTime(2026, 12, 11)), 'الجمعة');
+    });
   });
 }

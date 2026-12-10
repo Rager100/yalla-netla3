@@ -1,240 +1,186 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/widgets/yalla_map.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
-class ExploreScreen extends StatefulWidget {
-  const ExploreScreen({super.key});
-
-  @override
-  State<ExploreScreen> createState() => _ExploreScreenState();
+int _byRating(Place a, Place b) {
+  final r = b.rating.compareTo(a.rating);
+  return r != 0 ? r : b.reviewCount.compareTo(a.reviewCount);
 }
 
-class _ExploreScreenState extends State<ExploreScreen> {
-  final _search = TextEditingController();
-  Mood? _mood;
-  PlaceCategory? _category;
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  String _greeting() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'صباح الخير';
-    if (h < 17) return 'هلا بيك';
-    return 'مساء الخير';
-  }
-
-  void _clearFilters() => setState(() {
-        _search.clear();
-        _mood = null;
-        _category = null;
-      });
+/// Home: search, categories, the next trip, then photo-led sections.
+class ExploreScreen extends StatelessWidget {
+  const ExploreScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final query = _search.text;
-    final filtering = query.trim().isNotEmpty || _mood != null || _category != null;
-    final results = filterPlaces(app.places, query: query, mood: _mood, category: _category);
-    final featured = app.places.where((p) => p.featured).toList();
-    final topRated = (app.places.where((p) => !p.featured).toList()..sort((a, b) => b.rating.compareTo(a.rating))).take(4).toList();
-    final name = app.profile?.displayName;
+    final places = app.places;
+    final ranked = [...places]..sort(_byRating);
+    final featured = places.where((p) => p.featured).toList();
+    final restaurants = ranked.where((p) => p.category == PlaceCategory.restaurant).toList();
+    final cafes = ranked.where((p) => p.category == PlaceCategory.cafe).toList();
+    final night = ranked.where((p) => p.moods.contains(Mood.night)).toList();
 
-    return SafeArea(
-      bottom: false,
-      child: RefreshIndicator(
-        onRefresh: app.loadPlaces,
-        child: ListView(
-          padding: const EdgeInsets.only(top: 24, bottom: 120),
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name == null ? _greeting() : '${_greeting()}، $name', style: Txt.small),
-                        const SizedBox(height: 2),
-                        const Text('وين نطلع اليوم؟', style: Txt.xl),
-                      ],
-                    ),
-                  ),
-                  _PointsPill(points: app.profile?.points),
-                ],
-              ),
+    return LargeTitlePage(
+      title: 'وين نطلع؟',
+      trailing: _PointsPill(points: app.profile?.points),
+      onRefresh: app.loadPlaces,
+      children: [
+        const SizedBox(height: 4),
+        const _SearchPill(),
+        const SizedBox(height: 14),
+        const _Categories(),
+        const SizedBox(height: 20),
+        if (app.placesLoading && places.isEmpty)
+          const Padding(padding: EdgeInsets.all(60), child: Center(child: CupertinoActivityIndicator(radius: 14)))
+        else if (app.placesError != null && places.isEmpty)
+          ErrorRetry(message: app.placesError!, onRetry: app.loadPlaces)
+        else ...[
+          _NextTripCard(fallback: featured.isNotEmpty ? featured.first : (ranked.isEmpty ? null : ranked.first)),
+          if (featured.isNotEmpty) ...[
+            const SizedBox(height: 30),
+            const SectionHeader('الأفضل ببغداد', subtitle: 'اختيار الناس 2026'),
+            const SizedBox(height: 12),
+            PlaceCarousel(places: featured, cardWidth: 280, imageHeight: 200, badge: 'الأفضل 2026'),
+          ],
+          const SizedBox(height: 22),
+          const SectionHeader('شنو مزاجك اليوم؟'),
+          const SizedBox(height: 10),
+          ChipsRow(children: [
+            for (final m in Mood.values)
+              PillChip(label: m.label, active: false, onTap: () => context.push('/search?mood=${m.name}')),
+          ]),
+          if (restaurants.isNotEmpty) ...[
+            const SizedBox(height: 30),
+            SectionHeader(
+              'مطاعم لازم تجربها',
+              action: 'شوف الكل',
+              onAction: () => context.push('/search?cat=restaurant'),
             ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-              child: TextField(
-                controller: _search,
-                onChanged: (_) => setState(() {}),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: 'مطاعم، كافيهات، أماكن ترفيه...',
-                  prefixIcon: const Icon(Icons.search, color: AppColors.textSoft),
-                  suffixIcon: query.isEmpty
-                      ? null
-                      : IconButton(tooltip: 'امسح البحث', icon: const Icon(Icons.close), onPressed: () => setState(_search.clear)),
-                  fillColor: AppColors.surface1,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: const BorderSide(color: AppColors.border)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: const BorderSide(color: AppColors.border)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: const BorderSide(color: AppColors.accentLine, width: 1.5)),
-                ),
-              ),
+            const SizedBox(height: 12),
+            PlaceCarousel(places: restaurants),
+          ],
+          const SizedBox(height: 26),
+          const SectionHeader('استكشف على الخريطة', subtitle: 'كل الأماكن قربك'),
+          const SizedBox(height: 12),
+          _MapTeaser(places: places),
+          if (cafes.isNotEmpty) ...[
+            const SizedBox(height: 30),
+            SectionHeader(
+              'كافيهات للقعدة والشغل',
+              action: 'شوف الكل',
+              onAction: () => context.push('/search?cat=cafe'),
             ),
-            const SizedBox(height: 16),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: Gap.pad),
-              child: _NextTripCard(),
+            const SizedBox(height: 12),
+            PlaceCarousel(places: cafes),
+          ],
+          if (night.isNotEmpty) ...[
+            const SizedBox(height: 30),
+            SectionHeader(
+              'سهرة الويكند',
+              action: 'شوف الكل',
+              onAction: () => context.push('/search?mood=night'),
             ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-              child: Row(
-                children: [
-                  for (final c in PlaceCategory.values) ...[
-                    if (c != PlaceCategory.values.first) const SizedBox(width: 10),
-                    Expanded(
-                      child: _CategoryTile(
-                        category: c,
-                        count: app.places.where((p) => p.category == c).length,
-                        active: _category == c,
-                        onTap: () => setState(() => _category = _category == c ? null : c),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            ChipsRow(children: [
-              for (final m in Mood.values)
-                PillChip(label: m.label, active: _mood == m, onTap: () => setState(() => _mood = _mood == m ? null : m)),
-            ]),
-            const SizedBox(height: 24),
-            if (app.placesLoading && app.places.isEmpty)
-              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-            else if (app.placesError != null && app.places.isEmpty)
-              ErrorRetry(message: app.placesError!, onRetry: app.loadPlaces)
-            else if (filtering)
-              _Results(results: results, onClear: _clearFilters)
-            else ...[
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: Gap.pad),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('اختيار الناس 2026', style: Txt.small),
-                    Text('أماكن لازم تجربها', style: Txt.h2),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 330,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-                  itemCount: featured.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 14),
-                  itemBuilder: (_, i) => _FeatureCard(place: featured[i]),
-                ),
-              ),
-              const SizedBox(height: 28),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-                child: SectionTitle(
-                  'الأعلى تقييماً',
-                  action: TextButton(onPressed: () => context.go('/map'), child: const Text('شوف الكل')),
-                ),
-              ),
-              const SizedBox(height: 6),
-              for (var i = 0; i < topRated.length; i++)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Gap.pad, 0, Gap.pad, 12),
-                  child: _RankRow(rank: i + 1, place: topRated[i]),
-                ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-                child: ListRow(
-                  leading: const _MiniMap(),
-                  title: 'استكشف قربك',
-                  extra: 'شوف كل الأماكن على الخريطة',
-                  trailing: const Icon(Icons.chevron_left),
-                  onTap: () => context.go('/map'),
+            const SizedBox(height: 12),
+            PlaceCarousel(places: night),
+          ],
+          if (ranked.isNotEmpty) ...[
+            const SizedBox(height: 26),
+            SectionHeader('الأعلى تقييماً', action: 'شوف الكل', onAction: () => context.push('/search')),
+            const SizedBox(height: 6),
+            for (var i = 0; i < ranked.length && i < 5; i++) PlaceRow(place: ranked[i], rank: i + 1),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _SearchPill extends StatelessWidget {
+  const _SearchPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
+      child: Tappable(
+        label: 'ابحث عن مطاعم وكافيهات وأماكن',
+        onTap: () => context.push('/search'),
+        child: Container(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: AppColors.border),
+            boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 3))],
+          ),
+          child: const Row(
+            children: [
+              Icon(CupertinoIcons.search, size: 21),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'مطاعم، كافيهات، مناطق…',
+                  style: TextStyle(fontSize: 16, color: AppColors.secondary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.category, required this.count, required this.active, required this.onTap});
-
-  final PlaceCategory category;
-  final int count;
-  final bool active;
-  final VoidCallback onTap;
-
-  (Color, Color) get _colors => switch (category) {
-        PlaceCategory.restaurant => (AppColors.catFood, AppColors.catFoodInk),
-        PlaceCategory.cafe => (AppColors.catCafe, AppColors.catCafeInk),
-        PlaceCategory.entertainment => (AppColors.catFun, AppColors.catFunInk),
-      };
+class _Categories extends StatelessWidget {
+  const _Categories();
 
   @override
   Widget build(BuildContext context) {
-    final (fill, ink) = _colors;
-    return Semantics(
-      button: true,
-      selected: active,
-      label: '${category.label}، ${countLabel(count)}',
-      excludeSemantics: true,
-      child: Material(
-        color: fill,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Gap.radius),
-          side: BorderSide(color: active ? ink : Colors.transparent, width: 1.5),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Gap.radius),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 96),
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(category.icon, color: ink, size: 22),
-                ),
-                const SizedBox(height: 10),
-                Text(category.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                Text(countLabel(count), style: Txt.xs),
-              ],
+    Widget tile(IconData icon, Color ink, String label, VoidCallback onTap) => Expanded(
+          child: Tappable(
+            label: label,
+            onTap: onTap,
+            child: Container(
+              height: 80,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(Gap.radius),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 26, color: ink),
+                  const SizedBox(height: 6),
+                  Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                ],
+              ),
             ),
           ),
-        ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
+      child: Row(
+        children: [
+          for (final c in PlaceCategory.values) ...[
+            tile(c.icon, categoryColors(c).$2, c.label, () => context.push('/search?cat=${c.name}')),
+            const SizedBox(width: 8),
+          ],
+          tile(CupertinoIcons.location_fill, AppColors.me, 'قريب مني', () => context.go('/map')),
+        ],
       ),
     );
   }
@@ -246,228 +192,74 @@ class _PointsPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: points == null ? 'اجمع نقاط' : 'رصيدك $points نقطة',
-      excludeSemantics: true,
-      child: Material(
-        color: AppColors.surface2,
-        shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: () => context.go('/account'),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.toll_outlined, size: 18, color: AppColors.accent),
-                  const SizedBox(width: 6),
-                  Text(points == null ? 'نقاطي' : '$points', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniMap extends StatelessWidget {
-  const _MiniMap();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 64,
-      height: 64,
-      decoration: BoxDecoration(
-        color: const Color(0xFF232838),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderStrong),
-      ),
-      alignment: Alignment.center,
+    final p = points;
+    return Tappable(
+      label: p == null ? 'اجمع نقاط' : 'رصيدك ${formatCount(p)} نقطة',
+      onTap: () => context.go('/account'),
       child: Container(
-        width: 16,
-        height: 16,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.me, border: Border.all(color: Colors.white, width: 3)),
-      ),
-    );
-  }
-}
-
-/// Featured card: details sit on the photo over a dark scrim so they stay readable.
-class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({required this.place});
-  final Place place;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final fav = app.favorites.contains(place.id);
-    return SizedBox(
-      width: 260,
-      child: Semantics(
-        button: true,
-        label: '${place.name}، ${place.typeLabel}، ${place.area}، التقييم ${place.rating.toStringAsFixed(1)}',
-        child: InkWell(
-          onTap: () => context.push('/place/${place.id}'),
-          borderRadius: BorderRadius.circular(20),
-          child: PlacePhoto(
-            place: place,
-            radius: 20,
-            children: [
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    stops: [0, 0.45, 0.7],
-                    colors: [Color(0xD9000000), Color(0x59000000), Colors.transparent],
-                  ),
-                ),
-              ),
-              PositionedDirectional(
-                top: 14,
-                start: 14,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: AppColors.ember, borderRadius: BorderRadius.circular(10)),
-                  child: const Text('الأفضل 2026', style: TextStyle(color: Colors.black, fontSize: 12, fontWeight: FontWeight.w700)),
-                ),
-              ),
-              PositionedDirectional(top: 8, end: 8, child: _FavButton(place: place, active: fav)),
-              PositionedDirectional(
-                start: 14,
-                end: 14,
-                bottom: 14,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(place.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 2),
-                    Text('${place.typeLabel} · ${place.area} · ${place.price}', style: Txt.smallSoft.copyWith(fontSize: 13)),
-                    const SizedBox(height: 4),
-                    RatingLabel(value: place.rating, count: formatCount(place.reviewCount)),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(CupertinoIcons.star_circle_fill, size: 17, color: AppColors.accentInk),
+            const SizedBox(width: 5),
+            Text(
+              p == null ? 'نقاطي' : formatCount(p),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.accentInk),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _FavButton extends StatelessWidget {
-  const _FavButton({required this.place, required this.active});
-  final Place place;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: const CircleBorder(),
-      child: IconButton(
-        tooltip: active ? 'شيل ${place.name} من المفضلة' : 'أضف ${place.name} للمفضلة',
-        isSelected: active,
-        icon: Icon(active ? Icons.favorite : Icons.favorite_border, color: active ? AppColors.heartOnLight : Colors.black),
-        onPressed: () async {
-          if (!await requireSignIn(context) || !context.mounted) return;
-          try {
-            await context.read<AppState>().toggleFavorite(place.id);
-          } catch (e) {
-            if (context.mounted) toastError(context, e);
-          }
-        },
-      ),
-    );
-  }
-}
-
-class _RankRow extends StatelessWidget {
-  const _RankRow({required this.rank, required this.place});
-  final int rank;
-  final Place place;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => context.push('/place/${place.id}'),
-      borderRadius: BorderRadius.circular(14),
-      child: Row(
-        children: [
-          ExcludeSemantics(
-            child: SizedBox(
-              width: 24,
-              child: Text('$rank', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Container(width: 72, height: 72, decoration: BoxDecoration(color: place.color, borderRadius: BorderRadius.circular(14))),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(place.name, style: Txt.strong),
-                Text('${place.typeLabel} · ${place.area} · ${place.price}', style: Txt.small),
-                const SizedBox(height: 2),
-                RatingLabel(value: place.rating),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Results extends StatelessWidget {
-  const _Results({required this.results, required this.onClear});
-  final List<Place> results;
-  final VoidCallback onClear;
+class _MapTeaser extends StatelessWidget {
+  const _MapTeaser({required this.places});
+  final List<Place> places;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: SectionTitle(
-              results.isEmpty ? 'ماكو نتائج' : '${results.length} نتيجة',
-              action: TextButton.icon(onPressed: onClear, icon: const Icon(Icons.close, size: 18), label: const Text('امسح الفلاتر')),
+      child: Tappable(
+        label: 'افتح الخريطة',
+        onTap: () => context.go('/map'),
+        child: Stack(
+          children: [
+            MiniMap(places: places, height: 180),
+            PositionedDirectional(
+              end: 12,
+              bottom: 12,
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(20)),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(CupertinoIcons.map_fill, size: 16, color: Colors.white),
+                    SizedBox(width: 6),
+                    Text('افتح الخريطة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                  ],
+                ),
+              ),
             ),
-          ),
-          if (results.isEmpty) const EmptyNote('جرّب كلمة ثانية أو شيل أحد الفلاتر.'),
-          const SizedBox(height: 8),
-          for (final p in results) ...[
-            ListRow(
-              leading: PlaceThumb(color: p.color),
-              title: p.name,
-              subtitle: '${p.typeLabel} · ${p.area} · ${p.price}',
-              trailing: RatingLabel(value: p.rating),
-              onTap: () => context.push('/place/${p.id}'),
-            ),
-            const SizedBox(height: 10),
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Hadid-style hero: accent card with dark ink showing the next planned trip.
+/// Photo hero for the next planned trip (or an invitation to plan one).
 class _NextTripCard extends StatefulWidget {
-  const _NextTripCard();
+  const _NextTripCard({required this.fallback});
+
+  /// Whose photo to show when there is no trip.
+  final Place? fallback;
 
   @override
   State<_NextTripCard> createState() => _NextTripCardState();
@@ -483,8 +275,15 @@ class _NextTripCardState extends State<_NextTripCard> {
     final signedIn = context.watch<AppState>().signedIn;
     if (_wasSignedIn != signedIn) {
       _wasSignedIn = signedIn;
-      _trips = signedIn ? repoOf(context).trips() : Future.value(const <Trip>[]);
+      _trips = signedIn ? repoOf(context).trips().catchError((_) => const <Trip>[]) : Future.value(const <Trip>[]);
     }
+  }
+
+  String _when(DateTime d) {
+    final days = dateOnly(d).difference(dateOnly(DateTime.now())).inDays;
+    if (days == 0) return 'اليوم';
+    if (days == 1) return 'باچر';
+    return formatDate(d);
   }
 
   @override
@@ -497,41 +296,78 @@ class _NextTripCardState extends State<_NextTripCard> {
         final upcoming = (snap.data ?? const <Trip>[]).where((t) => !t.date.isBefore(today)).toList()
           ..sort((a, b) => a.date.compareTo(b.date));
         final next = upcoming.isEmpty ? null : upcoming.first;
-        final kicker = next == null ? 'ما عندك طلعة جاية' : 'طلعتك الجاية · ${formatDate(next.date)}';
+        final stops = next == null ? const <Place>[] : next.placeIds.map(app.placeById).whereType<Place>().toList();
+        final cover = stops.isNotEmpty ? stops.first : widget.fallback;
+        final photos = cover?.photos ?? const <String>[];
+
+        final kicker = next == null ? 'طلعة جديدة' : 'طلعتك الجاية · ${_when(next.date)}';
         final title = next == null ? 'خطط طلعتك الجاية' : next.title;
-        final sub = next == null
-            ? 'اختار أماكن بالترتيب وخلّي الخطة جاهزة'
-            : next.placeIds.map(app.placeById).whereType<Place>().map((p) => p.name).join(' ← ');
-        return Semantics(
-          button: true,
-          label: '$kicker، $title',
-          excludeSemantics: true,
-          child: Material(
-            color: AppColors.accent,
-            borderRadius: BorderRadius.circular(20),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => context.go('/trips'),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
+        final sub = next == null ? 'اختار أماكن بالترتيب وخلّي الخطة جاهزة' : stops.map((p) => p.name).join('، ');
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
+          child: Tappable(
+            label: '$kicker، $title',
+            onTap: () => context.go('/trips'),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                height: 190,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Expanded(
+                    PlaceImage(url: photos.isEmpty ? null : photos.first, fallback: cover?.color ?? AppColors.accent),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          stops: [0, 0.6, 1],
+                          colors: [Color(0xD9000000), Color(0x40000000), Color(0x0D000000)],
+                        ),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      top: 12,
+                      end: 12,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        child: const Icon(CupertinoIcons.right_chevron, size: 17, color: AppColors.label),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      start: 16,
+                      end: 16,
+                      bottom: 16,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(kicker, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.bg)),
-                          Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.25, color: AppColors.bg)),
-                          Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: AppColors.bg)),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(8)),
+                            child: Text(
+                              kicker,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            sub,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14, color: Color(0xE6FFFFFF)),
+                          ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(color: AppColors.bg, shape: BoxShape.circle),
-                      child: const Icon(Icons.chevron_left, color: AppColors.accent),
                     ),
                   ],
                 ),

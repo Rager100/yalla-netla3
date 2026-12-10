@@ -30,8 +30,8 @@ jobs:
         run: |
           flutter create . --platforms=android,web --project-name yalla_netla3 --org app.yallanetla3
           rm -f test/widget_test.dart
-          # release builds need network access
-          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          # release builds need network access; "my location" on the map needs location
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' android/app/src/main/AndroidManifest.xml
       - name: Build APK
         run: flutter build apk --release
       - name: Build web

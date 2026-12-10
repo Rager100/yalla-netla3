@@ -1,0 +1,128 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+
+/// Full-screen search: text, category and mood filters, results best-rated first.
+class SearchScreen extends StatefulWidget {
+  const SearchScreen({super.key, this.initialQuery = '', this.initialCategory, this.initialMood});
+
+  final String initialQuery;
+  final PlaceCategory? initialCategory;
+  final Mood? initialMood;
+
+  @override
+  State<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends State<SearchScreen> {
+  late final _query = TextEditingController(text: widget.initialQuery);
+  late PlaceCategory? _category = widget.initialCategory;
+  late Mood? _mood = widget.initialMood;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
+  String _header(int n) {
+    final c = _category;
+    if (_query.text.trim().isEmpty && _mood == null && c != null) {
+      return '$n ${c == PlaceCategory.entertainment ? 'أماكن ترفيه' : c.label} ببغداد';
+    }
+    if (_query.text.trim().isEmpty && _mood == null && c == null) return 'كل الأماكن';
+    return n == 0 ? 'ماكو نتائج' : '$n نتيجة';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final results = filterPlaces(app.places, query: _query.text, mood: _mood, category: _category)
+      ..sort((a, b) {
+        final r = b.rating.compareTo(a.rating);
+        return r != 0 ? r : b.reviewCount.compareTo(a.reviewCount);
+      });
+    final autofocus = widget.initialQuery.isEmpty && widget.initialCategory == null && widget.initialMood == null;
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(Gap.pad, 8, 4, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CupertinoSearchTextField(
+                      controller: _query,
+                      autofocus: autofocus,
+                      placeholder: 'مطاعم، كافيهات، مناطق…',
+                      style: const TextStyle(fontSize: 17, color: AppColors.label),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                  CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    onPressed: _close,
+                    child: const Text('إلغاء', style: TextStyle(fontSize: 17, color: AppColors.label)),
+                  ),
+                ],
+              ),
+            ),
+            ChipsRow(children: [
+              for (final c in PlaceCategory.values)
+                PillChip(
+                  label: c.label,
+                  icon: c.icon,
+                  active: _category == c,
+                  onTap: () => setState(() => _category = _category == c ? null : c),
+                ),
+              for (final m in Mood.values)
+                PillChip(label: m.label, active: _mood == m, onTap: () => setState(() => _mood = _mood == m ? null : m)),
+            ]),
+            const SizedBox(height: 8),
+            const Divider(height: 0.5),
+            Expanded(
+              child: app.placesLoading && app.places.isEmpty
+                  ? const Center(child: CupertinoActivityIndicator(radius: 14))
+                  : ListView(
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: EdgeInsets.only(top: 12, bottom: 24 + MediaQuery.paddingOf(context).bottom),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(_header(results.length), style: Txt.title3),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        if (results.isEmpty)
+                          const EmptyNote('جرّب كلمة ثانية أو شيل أحد الفلاتر.', icon: CupertinoIcons.search)
+                        else
+                          for (final p in results) PlaceRow(place: p),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -55,19 +55,9 @@ jobs:
           echo "KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" >> "$GITHUB_ENV"
 
       - name: Generate iOS project
-        run: |
-          flutter pub get
-          flutter create . --platforms=ios --project-name yalla_netla3 --org app.yallanetla3
-          rm -f test/widget_test.dart
-          # bundle id from the repository variable (RunnerTests keeps its suffix)
-          sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = app\.yallanetla3\.yallaNetla3/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID/g" ios/Runner.xcodeproj/project.pbxproj
-          P=ios/Runner/Info.plist
-          pb() { /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$P" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$1 $3" "$P"; }
-          pb CFBundleDisplayName string "يلا نطلع"
-          pb NSPhotoLibraryUsageDescription string "حتى ترفع صور وفيديو بتقييماتك."
-          pb NSCameraUsageDescription string "حتى تصوّر المكان وترفعه ويا تقييمك."
-          pb NSMicrophoneUsageDescription string "لتسجيل صوت الفيديو اللي ترفعه ويا تقييمك."
-          pb ITSAppUsesNonExemptEncryption bool false
+        # Same setup as on a Mac: bundle id, display name, permission texts
+        # (photos, camera, microphone, location), deep links and the app icon.
+        run: bash tool/setup_ios.sh "$BUNDLE_ID"
 
       - name: Build Flutter (no signing yet)
         run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}

@@ -1,16 +1,24 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/utils/logic.dart';
+
+// ─────────────────────────────────────────────────────────────── helpers
 
 void toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message, textAlign: TextAlign.center)));
+    ..showSnackBar(SnackBar(
+      content: Text(message, textAlign: TextAlign.center),
+      duration: const Duration(milliseconds: 2400),
+    ));
 }
 
 void toastError(BuildContext context, Object error) => toast(context, friendlyError(error));
@@ -26,7 +34,14 @@ Future<bool> requireSignIn(BuildContext context) async {
   return context.read<AppState>().signedIn;
 }
 
-/// Standard modal bottom sheet that moves above the keyboard.
+/// (tint, ink) for a category.
+(Color, Color) categoryColors(PlaceCategory c) => switch (c) {
+      PlaceCategory.restaurant => (AppColors.catFood, AppColors.catFoodInk),
+      PlaceCategory.cafe => (AppColors.catCafe, AppColors.catCafeInk),
+      PlaceCategory.entertainment => (AppColors.catFun, AppColors.catFunInk),
+    };
+
+/// iOS-style sheet: grabber, a title row with a close button, scrollable body.
 Future<T?> showAppSheet<T>(BuildContext context, {required String title, required WidgetBuilder builder}) {
   return showModalBottomSheet<T>(
     context: context,
@@ -40,8 +55,13 @@ Future<T?> showAppSheet<T>(BuildContext context, {required String title, require
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(title, style: Txt.h3),
-            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(child: Text(title, style: Txt.title3)),
+                CloseCircleButton(onTap: () => Navigator.of(ctx).maybePop()),
+              ],
+            ),
+            const SizedBox(height: 12),
             builder(ctx),
           ],
         ),
@@ -50,82 +70,206 @@ Future<T?> showAppSheet<T>(BuildContext context, {required String title, require
   );
 }
 
-/// Coloured block standing in for a photo until real images exist.
-class PlacePhoto extends StatelessWidget {
-  const PlacePhoto({super.key, required this.place, this.height, this.radius = Gap.radius, this.iconSize = 40, this.children = const []});
+/// iOS action sheet asking to confirm a destructive action. True when confirmed.
+Future<bool> confirmDestructive(BuildContext context, {required String title, required String action, String? message}) async {
+  final m = message;
+  final yes = await showCupertinoModalPopup<bool>(
+    context: context,
+    builder: (ctx) => CupertinoActionSheet(
+      title: Text(title),
+      message: m == null ? null : Text(m),
+      actions: [
+        CupertinoActionSheetAction(
+          isDestructiveAction: true,
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(action),
+        ),
+      ],
+      cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+    ),
+  );
+  return yes == true;
+}
 
-  final Place place;
-  final double? height;
-  final double radius;
-  final double iconSize;
-  final List<Widget> children;
+// ─────────────────────────────────────────────────────────────── primitives
+
+/// iOS press feedback: the child dims while pressed. No Material ripple.
+class Tappable extends StatefulWidget {
+  const Tappable({super.key, required this.child, this.onTap, this.label, this.selected});
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? label;
+  final bool? selected;
+
+  @override
+  State<Tappable> createState() => _TappableState();
+}
+
+class _TappableState extends State<Tappable> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (_down != v && mounted) setState(() => _down = v);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: SizedBox(
-        height: height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: place.color),
-            if (place.coverUrl != null)
-              Image.network(place.coverUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())
-            else
-              Center(child: Icon(Icons.image_outlined, size: iconSize, color: Colors.white70)),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.center,
-                  colors: [Color(0x59000000), Colors.transparent],
-                ),
-              ),
-            ),
-            ...children,
-          ],
+    final enabled = widget.onTap != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      selected: widget.selected,
+      label: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => _set(true) : null,
+        onTapUp: enabled ? (_) => _set(false) : null,
+        onTapCancel: enabled ? () => _set(false) : null,
+        onTap: widget.onTap,
+        child: AnimatedOpacity(
+          opacity: _down ? 0.55 : 1,
+          duration: Duration(milliseconds: _down ? 60 : 180),
+          child: widget.child,
         ),
       ),
     );
   }
 }
 
-/// Five green dots, partially filled for fractional ratings (fills from the reading start).
-class RatingDots extends StatelessWidget {
-  const RatingDots({super.key, required this.value, this.size = 12});
+class CloseCircleButton extends StatelessWidget {
+  const CloseCircleButton({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tappable(
+      label: 'إغلاق',
+      onTap: onTap,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(
+          child: Container(
+            width: 30,
+            height: 30,
+            decoration: const BoxDecoration(color: AppColors.fill, shape: BoxShape.circle),
+            child: const Icon(CupertinoIcons.xmark, size: 15, color: AppColors.secondary),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White round button floating over photos or the map.
+class RoundIconButton extends StatelessWidget {
+  const RoundIconButton({super.key, required this.icon, required this.label, required this.onTap, this.color, this.size = 38});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final Color? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tappable(
+      label: label,
+      onTap: onTap,
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: Container(
+            width: size,
+            height: size,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 2))],
+            ),
+            child: Icon(icon, size: size * 0.5, color: color ?? AppColors.label),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Network photo with a tinted placeholder and a short fade-in.
+class PlaceImage extends StatelessWidget {
+  const PlaceImage({super.key, required this.url, this.fallback = AppColors.fill, this.width, this.height, this.radius = 0});
+
+  final String? url;
+  final Color fallback;
+  final double? width;
+  final double? height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = ColoredBox(color: Color.alphaBlend(fallback.withValues(alpha: 0.30), AppColors.fill));
+    final u = url;
+    final Widget child = u == null
+        ? placeholder
+        : LayoutBuilder(builder: (context, c) {
+            final w = width ?? (c.maxWidth.isFinite ? c.maxWidth : 400);
+            return Image.network(
+              sizedPhoto(u, w, MediaQuery.devicePixelRatioOf(context)),
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+              frameBuilder: (context, img, frame, sync) => sync
+                  ? img
+                  : Stack(fit: StackFit.expand, children: [
+                      placeholder,
+                      AnimatedOpacity(
+                        opacity: frame == null ? 0 : 1,
+                        duration: const Duration(milliseconds: 250),
+                        child: img,
+                      ),
+                    ]),
+              errorBuilder: (_, __, ___) => placeholder,
+            );
+          });
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(width: width, height: height, child: child),
+    );
+  }
+}
+
+/// Five stars, partially filled, filling from the reading start.
+class Stars extends StatelessWidget {
+  const Stars({super.key, required this.value, this.size = 13});
 
   final double value;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: '${value.toStringAsFixed(1)} من 5',
+    return ExcludeSemantics(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < 5; i++)
             Padding(
-              padding: const EdgeInsetsDirectional.only(end: 2),
+              padding: EdgeInsetsDirectional.only(end: i == 4 ? 0 : 1.5),
               child: SizedBox(
                 width: size,
                 height: size,
                 child: Stack(
-                  fit: StackFit.expand,
                   children: [
-                    ClipOval(
+                    Icon(CupertinoIcons.star_fill, size: size, color: AppColors.starEmpty),
+                    ClipRect(
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: FractionallySizedBox(
-                          widthFactor: (value - i).clamp(0, 1).toDouble(),
-                          heightFactor: 1,
-                          child: const ColoredBox(color: AppColors.accent),
-                        ),
+                        widthFactor: (value - i).clamp(0.0, 1.0),
+                        child: Icon(CupertinoIcons.star_fill, size: size, color: AppColors.star),
                       ),
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.accent, width: 1.5)),
                     ),
                   ],
                 ),
@@ -137,31 +281,74 @@ class RatingDots extends StatelessWidget {
   }
 }
 
-class PillChip extends StatelessWidget {
-  const PillChip({super.key, required this.label, required this.active, required this.onTap});
+/// "4.9 ★★★★★ (1,240)" — the number is always shown, colour is never the only cue.
+class RatingRow extends StatelessWidget {
+  const RatingRow({super.key, required this.value, this.count, this.size = 13});
 
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
+  final double value;
+  final int? count;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
+    final n = count;
     return Semantics(
-      button: true,
-      selected: active,
-      child: Material(
-        color: active ? Colors.white : AppColors.accentDeep,
-        shape: StadiumBorder(side: BorderSide(color: active ? Colors.white : AppColors.accentLine)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
+      label: 'التقييم ${value.toStringAsFixed(1)} من 5${n == null ? '' : '، ${formatCount(n)} تقييم'}',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(value.toStringAsFixed(1), style: TextStyle(fontSize: size, fontWeight: FontWeight.w700)),
+          const SizedBox(width: 5),
+          Stars(value: value, size: size),
+          if (n != null) ...[
+            const SizedBox(width: 5),
+            Text('(${formatCount(n)})', style: TextStyle(fontSize: size, color: AppColors.secondary)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Save / unsave a place. Asks guests to sign in first.
+class HeartButton extends StatelessWidget {
+  const HeartButton({super.key, required this.place, this.size = 34});
+
+  final Place place;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final fav = context.watch<AppState>().favorites.contains(place.id);
+    return Tappable(
+      label: fav ? 'شيل ${place.name} من المحفوظات' : 'احفظ ${place.name}',
+      selected: fav,
+      onTap: () async {
+        HapticFeedback.lightImpact();
+        if (!await requireSignIn(context) || !context.mounted) return;
+        try {
+          await context.read<AppState>().toggleFavorite(place.id);
+        } catch (e) {
+          if (context.mounted) toastError(context, e);
+        }
+      },
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
           child: Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: active ? Colors.black : Colors.white),
+            width: size,
+            height: size,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 2))],
+            ),
+            child: Icon(
+              fav ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+              size: size * 0.52,
+              color: fav ? AppColors.heart : AppColors.label,
             ),
           ),
         ),
@@ -170,11 +357,295 @@ class PillChip extends StatelessWidget {
   }
 }
 
-class ChipsRow extends StatelessWidget {
-  const ChipsRow({super.key, required this.children, this.padding = Gap.pad});
+class AwardBadge extends StatelessWidget {
+  const AwardBadge(this.text, {super.key});
+  final String text;
 
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(CupertinoIcons.rosette, size: 13, color: Colors.black),
+          const SizedBox(width: 4),
+          Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black)),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────── place cards
+
+/// Photo card for horizontal carousels.
+class PlaceCard extends StatelessWidget {
+  const PlaceCard({super.key, required this.place, this.width = 220, this.imageHeight = 165, this.badge});
+
+  final Place place;
+  final double width;
+  final double imageHeight;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = place.photos;
+    final b = badge;
+    return SizedBox(
+      width: width,
+      child: Tappable(
+        label: '${place.name}، ${place.typeLabel}، ${place.area}، التقييم ${place.rating.toStringAsFixed(1)}',
+        onTap: () => context.push('/place/${place.id}'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: imageHeight,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: PlaceImage(url: photos.isEmpty ? null : photos.first, fallback: place.color, radius: 14),
+                  ),
+                  PositionedDirectional(top: 2, end: 2, child: HeartButton(place: place)),
+                  if (b != null) PositionedDirectional(start: 10, bottom: 10, child: AwardBadge(b)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(place.name, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 2),
+            RatingRow(value: place.rating, count: place.reviewCount),
+            const SizedBox(height: 2),
+            Text(
+              '${place.typeLabel} · ${place.area}',
+              style: Txt.footnote,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Horizontal carousel of [PlaceCard]s.
+class PlaceCarousel extends StatelessWidget {
+  const PlaceCarousel({super.key, required this.places, this.cardWidth = 220, this.imageHeight = 165, this.badge});
+
+  final List<Place> places;
+  final double cardWidth;
+  final double imageHeight;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: imageHeight + 90,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
+        itemCount: places.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 14),
+        itemBuilder: (_, i) => PlaceCard(place: places[i], width: cardWidth, imageHeight: imageHeight, badge: badge),
+      ),
+    );
+  }
+}
+
+/// List row with a square photo (search results, rankings).
+class PlaceRow extends StatelessWidget {
+  const PlaceRow({
+    super.key,
+    required this.place,
+    this.rank,
+    this.onTap,
+    this.padding = const EdgeInsets.symmetric(horizontal: Gap.pad, vertical: 8),
+  });
+
+  final Place place;
+  final int? rank;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = place.photos;
+    final r = rank;
+    return Tappable(
+      label: '${r == null ? '' : 'رقم $r، '}${place.name}، ${place.typeLabel}، ${place.area}',
+      onTap: onTap ?? () => context.push('/place/${place.id}'),
+      child: Padding(
+        padding: padding,
+        child: Row(
+          children: [
+            if (r != null)
+              SizedBox(
+                width: 28,
+                child: Text('$r', textAlign: TextAlign.center, style: Txt.title3.copyWith(color: AppColors.secondary)),
+              ),
+            if (r != null) const SizedBox(width: 6),
+            PlaceImage(url: photos.isEmpty ? null : photos.first, fallback: place.color, width: 86, height: 86, radius: 12),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(place.name, style: Txt.headline, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 3),
+                  RatingRow(value: place.rating, count: place.reviewCount),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${place.typeLabel} · ${place.area} · ${place.price}',
+                    style: Txt.footnote,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────── layout
+
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.title, {super.key, this.subtitle, this.action, this.onAction});
+
+  final String title;
+  final String? subtitle;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = subtitle;
+    final a = action;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (s != null) Text(s, style: Txt.footnote),
+                Text(title, style: Txt.title2),
+              ],
+            ),
+          ),
+          if (a != null)
+            Tappable(
+              onTap: onAction,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  a,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tab root with an iOS large title that collapses while scrolling.
+class LargeTitlePage extends StatelessWidget {
+  const LargeTitlePage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.trailing,
+    this.onRefresh,
+    this.background = AppColors.bg,
+  });
+
+  final String title;
   final List<Widget> children;
-  final double padding;
+  final Widget? trailing;
+  final Future<void> Function()? onRefresh;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    final refresh = onRefresh;
+    return ColoredBox(
+      color: background,
+      child: CustomScrollView(
+        slivers: [
+          CupertinoSliverNavigationBar(
+            largeTitle: Text(title),
+            trailing: trailing,
+            transitionBetweenRoutes: false,
+            backgroundColor: background.withValues(alpha: 0.94),
+            border: const Border(bottom: BorderSide(color: Color(0x4D000000), width: 0.0)),
+          ),
+          if (refresh != null) CupertinoSliverRefreshControl(onRefresh: refresh),
+          SliverPadding(
+            padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
+            sliver: SliverList(delegate: SliverChildListDelegate(children)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Filter pill: outlined, black when selected. 44pt tall hit area.
+class PillChip extends StatelessWidget {
+  const PillChip({super.key, required this.label, required this.active, required this.onTap, this.icon});
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = active ? Colors.white : AppColors.label;
+    final i = icon;
+    return Tappable(
+      selected: active,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: active ? AppColors.label : AppColors.bg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: active ? AppColors.label : AppColors.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (i != null) ...[Icon(i, size: 17, color: fg), const SizedBox(width: 6)],
+              Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: fg)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ChipsRow extends StatelessWidget {
+  const ChipsRow({super.key, required this.children});
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +653,7 @@ class ChipsRow extends StatelessWidget {
       height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: padding),
+        padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
         itemCount: children.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, i) => children[i],
@@ -191,83 +662,24 @@ class ChipsRow extends StatelessWidget {
   }
 }
 
-/// Square colour thumbnail used in list rows.
-class PlaceThumb extends StatelessWidget {
-  const PlaceThumb({super.key, required this.color, this.size = 64});
-
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) =>
-      Container(width: size, height: size, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)));
-}
-
-class ListRow extends StatelessWidget {
-  const ListRow({super.key, required this.leading, required this.title, this.subtitle, this.extra, this.trailing, this.onTap});
-
-  final Widget leading;
-  final String title;
-  final String? subtitle;
-  final String? extra;
-  final Widget? trailing;
-  final VoidCallback? onTap;
+class EmptyNote extends StatelessWidget {
+  const EmptyNote(this.text, {super.key, this.icon});
+  final String text;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            leading,
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: Txt.strong),
-                  if (subtitle != null) Text(subtitle!, style: Txt.smallSoft),
-                  if (extra != null) Text(extra!, style: Txt.small),
-                ],
-              ),
-            ),
-            if (trailing != null) trailing!,
-          ],
-        ),
+    final i = icon;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.pad, vertical: 12),
+      child: Row(
+        children: [
+          if (i != null) ...[Icon(i, size: 20, color: AppColors.secondary), const SizedBox(width: 10)],
+          Expanded(child: Text(text, style: Txt.secondary)),
+        ],
       ),
     );
   }
-}
-
-class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key, this.action});
-
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: Text(text, style: Txt.h3)),
-        if (action != null) action!,
-      ],
-    );
-  }
-}
-
-class EmptyNote extends StatelessWidget {
-  const EmptyNote(this.text, {super.key});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Text(text, style: Txt.small),
-      );
 }
 
 class ErrorRetry extends StatelessWidget {
@@ -279,11 +691,13 @@ class ErrorRetry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
+      padding: const EdgeInsets.symmetric(horizontal: Gap.pad, vertical: 32),
       child: Column(
         children: [
-          Text(message, style: Txt.small, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
+          const Icon(CupertinoIcons.wifi, size: 36, color: AppColors.secondary),
+          const SizedBox(height: 10),
+          Text(message, style: Txt.secondary, textAlign: TextAlign.center),
+          const SizedBox(height: 14),
           OutlinedButton(onPressed: onRetry, child: const Text('جرّب مرة ثانية')),
         ],
       ),
@@ -291,77 +705,39 @@ class ErrorRetry extends StatelessWidget {
   }
 }
 
-/// Prompt shown on personal tabs when nobody is signed in.
+/// Card shown on personal tabs when nobody is signed in.
 class SignInPrompt extends StatelessWidget {
-  const SignInPrompt({super.key, required this.message});
+  const SignInPrompt({super.key, required this.title, required this.message});
+  final String title;
   final String message;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surface2,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(Gap.radius),
-      ),
+      margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(20)),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(message, style: Txt.body),
+          const YallaMark(size: 40),
           const SizedBox(height: 12),
-          FilledButton(onPressed: () => context.push('/auth'), child: const Text('سجّل دخول')),
+          Text(title, style: Txt.title3),
+          const SizedBox(height: 4),
+          Text(message, style: Txt.secondary),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: () => context.push('/auth'), child: const Text('سجّل دخول أو سوّي حساب')),
         ],
       ),
     );
   }
 }
 
-/// Round 1–5 picker used for writing a review.
-class DotRatingPicker extends StatelessWidget {
-  const DotRatingPicker({super.key, required this.value, required this.onChanged});
-
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var n = 1; n <= 5; n++)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 8),
-            child: Semantics(
-              button: true,
-              selected: value == n,
-              label: '$n من 5',
-              child: InkResponse(
-                onTap: () => onChanged(n),
-                radius: 24,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 120),
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: n <= value ? AppColors.accent : Colors.transparent,
-                    border: Border.all(color: AppColors.accent, width: 2),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class Avatar extends StatelessWidget {
-  const Avatar({super.key, required this.name, this.size = 32, this.filled = false});
+  const Avatar({super.key, required this.name, this.size = 36});
 
   final String name;
   final double size;
-  final bool filled;
 
   @override
   Widget build(BuildContext context) {
@@ -369,43 +745,97 @@ class Avatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: filled ? AppColors.accent : AppColors.border),
+      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.accentTint),
       child: Text(
         name.isEmpty ? '؟' : name.characters.first,
-        style: TextStyle(
-          fontSize: size * 0.4,
-          fontWeight: FontWeight.w700,
-          color: filled ? Colors.black : AppColors.accent,
-        ),
+        style: TextStyle(fontSize: size * 0.42, fontWeight: FontWeight.w700, color: AppColors.accentInk),
       ),
     );
   }
 }
 
-/// Star + number (+ optional count). Meaning never depends on colour alone.
-class RatingLabel extends StatelessWidget {
-  const RatingLabel({super.key, required this.value, this.count});
-
-  final double value;
-  final String? count;
+/// Booking status as a coloured pill; the text is always there, colour is a second cue.
+class StatusPill extends StatelessWidget {
+  const StatusPill({super.key, required this.status});
+  final BookingStatus status;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'التقييم ${value.toStringAsFixed(1)} من 5${count == null ? '' : '، $count تقييم'}',
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.star_rounded, size: 16, color: AppColors.gold),
-          const SizedBox(width: 3),
-          Text(value.toStringAsFixed(1), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-          if (count != null) ...[
-            const SizedBox(width: 4),
-            Text('($count)', style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
-          ],
-        ],
-      ),
+    final (bg, fg) = switch (status) {
+      BookingStatus.pending => (const Color(0xFFFFF4E5), const Color(0xFF9A5B00)),
+      BookingStatus.confirmed => (AppColors.accentTint, AppColors.accentInk),
+      BookingStatus.cancelled => (AppColors.fill, AppColors.secondary),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      child: Text(status.label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
     );
   }
+}
+
+/// iOS Settings-style coloured icon square for list tiles.
+class TileIcon extends StatelessWidget {
+  const TileIcon(this.icon, this.color, {super.key});
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(7)),
+      child: Icon(icon, size: 18, color: Colors.white),
+    );
+  }
+}
+
+/// The brand mark: a pin with an outward arrow ("نطلع").
+class YallaMark extends StatelessWidget {
+  const YallaMark({super.key, this.size = 32, this.pin = AppColors.accent, this.arrow = AppColors.label});
+
+  final double size;
+  final Color pin;
+  final Color arrow;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _MarkPainter(pin, arrow));
+}
+
+class _MarkPainter extends CustomPainter {
+  const _MarkPainter(this.pin, this.arrow);
+  final Color pin;
+  final Color arrow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 64;
+    final path = Path()
+      ..moveTo(32 * s, 4 * s)
+      ..cubicTo(19.3 * s, 4 * s, 9 * s, 14.1 * s, 9 * s, 26.6 * s)
+      ..cubicTo(9 * s, 43.5 * s, 32 * s, 60 * s, 32 * s, 60 * s)
+      ..cubicTo(32 * s, 60 * s, 55 * s, 43.5 * s, 55 * s, 26.6 * s)
+      ..cubicTo(55 * s, 14.1 * s, 44.7 * s, 4 * s, 32 * s, 4 * s)
+      ..close();
+    canvas.drawPath(path, Paint()..color = pin);
+    final stroke = Paint()
+      ..color = arrow
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5 * s
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawLine(Offset(25.5 * s, 33.5 * s), Offset(39 * s, 20 * s), stroke);
+    canvas.drawPath(
+      Path()
+        ..moveTo(30 * s, 20 * s)
+        ..lineTo(39 * s, 20 * s)
+        ..lineTo(39 * s, 29 * s),
+      stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MarkPainter oldDelegate) => oldDelegate.pin != pin || oldDelegate.arrow != arrow;
 }

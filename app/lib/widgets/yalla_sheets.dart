@@ -1,19 +1,157 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import 'package:yalla_netla3/services/supabase_service.dart';
-import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+
+// ─────────────────────────────────────────────────────────────── shared form parts
+
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key, this.top = 18});
+  final String text;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(top: top, bottom: 8),
+        child: Text(text, style: Txt.headline),
+      );
+}
+
+/// Horizontal strip of the next [days] days: "اليوم", "باچر", then weekday names.
+class DayStrip extends StatelessWidget {
+  const DayStrip({super.key, required this.selected, required this.onChanged, this.days = 14});
+
+  final DateTime selected;
+  final ValueChanged<DateTime> onChanged;
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = dateOnly(DateTime.now());
+    final sel = dateOnly(selected);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 72,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: days,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final day = DateTime(today.year, today.month, today.day + i);
+              final active = day == sel;
+              final top = i == 0 ? 'اليوم' : (i == 1 ? 'باچر' : weekdayName(day));
+              final fg = active ? Colors.white : AppColors.label;
+              return Tappable(
+                label: formatDate(day),
+                selected: active,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onChanged(day);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 66,
+                  decoration: BoxDecoration(
+                    color: active ? AppColors.label : AppColors.bg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: active ? AppColors.label : AppColors.border),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(top, style: TextStyle(fontSize: 12, color: active ? Colors.white : AppColors.secondary)),
+                      const SizedBox(height: 2),
+                      Text('${day.day}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: fg)),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(formatDate(sel), style: Txt.footnote),
+      ],
+    );
+  }
+}
+
+/// − value + control.
+class CountStepper extends StatelessWidget {
+  const CountStepper({super.key, required this.value, required this.onChanged, this.min = 1, this.max = 20});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+  final int min;
+  final int max;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button(IconData icon, String label, bool enabled, int next) => Tappable(
+          label: label,
+          onTap: enabled
+              ? () {
+                  HapticFeedback.selectionClick();
+                  onChanged(next);
+                }
+              : null,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: enabled ? AppColors.label : AppColors.border, width: 1.2),
+                ),
+                child: Icon(icon, size: 16, color: enabled ? AppColors.label : AppColors.border),
+              ),
+            ),
+          ),
+        );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        button(CupertinoIcons.minus, 'أقل', value > min, value - 1),
+        SizedBox(
+          width: 44,
+          child: Semantics(
+            liveRegion: true,
+            child: Text('$value', textAlign: TextAlign.center, style: Txt.title3),
+          ),
+        ),
+        button(CupertinoIcons.plus, 'أكثر', value < max, value + 1),
+      ],
+    );
+  }
+}
+
+Widget _busyOr(bool busy, String label) => busy
+    ? const SizedBox(width: 22, height: 22, child: CupertinoActivityIndicator(color: Colors.white))
+    : Text(label);
+
+// ─────────────────────────────────────────────────────────────── review
 
 /// Opens the review form. Returns the points earned, or null if cancelled.
 Future<int?> showReviewSheet(BuildContext context, {String? placeId}) async {
   if (!await requireSignIn(context) || !context.mounted) return null;
   return showAppSheet<int>(context, title: 'اكتب تقييم', builder: (_) => _ReviewForm(initialPlace: placeId));
 }
+
+const _ratingWords = ['', 'ما عجبني', 'مقبول', 'زين', 'كلش زين', 'ممتاز'];
 
 class _ReviewForm extends StatefulWidget {
   const _ReviewForm({this.initialPlace});
@@ -40,18 +178,22 @@ class _ReviewFormState extends State<_ReviewForm> {
   }
 
   Future<void> _pick({required bool video}) async {
-    final picker = ImagePicker();
-    final file = video
-        ? await picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(seconds: 60))
-        : await picker.pickImage(source: ImageSource.gallery, imageQuality: 80, maxWidth: 2000);
-    if (file == null) return;
-    setState(() {
-      if (video) {
-        _video = file;
-      } else {
-        _photo = file;
-      }
-    });
+    try {
+      final picker = ImagePicker();
+      final file = video
+          ? await picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(seconds: 60))
+          : await picker.pickImage(source: ImageSource.gallery, imageQuality: 80, maxWidth: 2000);
+      if (file == null || !mounted) return;
+      setState(() {
+        if (video) {
+          _video = file;
+        } else {
+          _photo = file;
+        }
+      });
+    } catch (_) {
+      if (mounted) toast(context, 'اسمح للتطبيق يوصل للصور من الإعدادات');
+    }
   }
 
   Future<MediaUpload?> _toUpload(XFile? f, {required bool video}) async {
@@ -81,6 +223,7 @@ class _ReviewFormState extends State<_ReviewForm> {
         photo: await _toUpload(_photo, video: false),
         video: await _toUpload(_video, video: true),
       );
+      HapticFeedback.mediumImpact();
       await Future.wait([app.refreshProfile(), app.refreshPlaces()]);
       if (mounted) Navigator.of(context).pop(earned);
     } catch (e) {
@@ -93,47 +236,135 @@ class _ReviewFormState extends State<_ReviewForm> {
 
   @override
   Widget build(BuildContext context) {
-    final places = context.watch<AppState>().places;
+    final all = context.watch<AppState>().places;
+    // The place we came from goes first.
+    final places = [
+      ...all.where((p) => p.id == widget.initialPlace),
+      ...all.where((p) => p.id != widget.initialPlace),
+    ];
     final preview = Points.forReview(photo: _photo != null, video: _video != null);
+    final remaining = 10 - _body.text.trim().length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('المكان', style: TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        DropdownButtonFormField<String>(
-          value: _placeId,
-          hint: const Text('اختار المكان'),
-          isExpanded: true,
-          dropdownColor: AppColors.surface2,
-          items: [
-            for (final p in places) DropdownMenuItem(value: p.id, child: Text('${p.name} — ${p.area}')),
-          ],
-          onChanged: (v) => setState(() => _placeId = v),
+        const FieldLabel('وين رحت؟', top: 0),
+        SizedBox(
+          height: 108,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: places.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (_, i) {
+              final p = places[i];
+              final on = p.id == _placeId;
+              final photos = p.photos;
+              return Tappable(
+                label: p.name,
+                selected: on,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _placeId = p.id);
+                },
+                child: SizedBox(
+                  width: 76,
+                  child: Column(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: on ? AppColors.label : Colors.transparent, width: 2.5),
+                        ),
+                        child: Stack(
+                          children: [
+                            PlaceImage(
+                              url: photos.isEmpty ? null : photos.first,
+                              fallback: p.color,
+                              width: 62,
+                              height: 62,
+                              radius: 31,
+                            ),
+                            if (on)
+                              const PositionedDirectional(
+                                bottom: 0,
+                                end: 0,
+                                child: CircleAvatar(
+                                  radius: 10,
+                                  backgroundColor: AppColors.label,
+                                  child: Icon(CupertinoIcons.checkmark_alt, size: 13, color: Colors.white),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        p.name,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, height: 1.2, fontWeight: on ? FontWeight.w700 : FontWeight.w400),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
-        const SizedBox(height: 16),
-        const Text('تقييمك', style: TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
-        DotRatingPicker(value: _rating, onChanged: (v) => setState(() => _rating = v)),
-        const SizedBox(height: 16),
-        const Text('شنو عجبك أو ما عجبك؟', style: TextStyle(fontWeight: FontWeight.w600)),
+        const FieldLabel('شلون كانت تجربتك؟'),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var n = 1; n <= 5; n++)
+              Tappable(
+                label: '$n من 5',
+                selected: _rating == n,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _rating = n);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Icon(
+                    n <= _rating ? CupertinoIcons.star_fill : CupertinoIcons.star,
+                    size: 40,
+                    color: n <= _rating ? AppColors.star : AppColors.border,
+                  ),
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: 6),
+        Text(
+          _rating == 0 ? 'دوس على النجوم' : _ratingWords[_rating],
+          textAlign: TextAlign.center,
+          style: _rating == 0 ? Txt.footnote : Txt.headline,
+        ),
+        const FieldLabel('احچيلنا أكثر'),
         TextField(
           controller: _body,
           minLines: 4,
           maxLines: 8,
           maxLength: 2000,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: 'الأكل، الخدمة، الجلسة، الأسعار... (10 أحرف على الأقل)'),
+          decoration: InputDecoration(
+            hintText: 'الأكل، الخدمة، الجلسة، الأسعار…',
+            helperText: remaining > 0 ? 'باقي $remaining أحرف على الأقل' : null,
+          ),
         ),
         const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
-              child: _UploadButton(
-                icon: Icons.image_outlined,
-                label: _photo != null ? 'صورة ✓' : 'صورة +${Points.photo}',
-                active: _photo != null,
+              child: _MediaTile(
+                icon: CupertinoIcons.photo,
+                label: 'أضف صورة',
+                pickedLabel: 'انضافت الصورة',
+                points: Points.photo,
+                picked: _photo != null,
                 onTap: () {
                   if (_photo != null) {
                     setState(() => _photo = null);
@@ -145,10 +376,12 @@ class _ReviewFormState extends State<_ReviewForm> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _UploadButton(
-                icon: Icons.videocam_outlined,
-                label: _video != null ? 'فيديو ✓' : 'فيديو +${Points.video}',
-                active: _video != null,
+              child: _MediaTile(
+                icon: CupertinoIcons.videocam,
+                label: 'أضف فيديو',
+                pickedLabel: 'انضاف الفيديو',
+                points: Points.video,
+                picked: _video != null,
                 onTap: () {
                   if (_video != null) {
                     setState(() => _video = null);
@@ -160,58 +393,75 @@ class _ReviewFormState extends State<_ReviewForm> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         FilledButton(
           onPressed: _valid && !_busy ? _submit : null,
-          child: _busy
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black))
-              : Text('انشر التقييم · +$preview نقطة'),
+          child: _busyOr(_busy, 'انشر التقييم · +$preview نقطة'),
         ),
+        const SizedBox(height: 10),
+        const Text('تقييمك ينشر باسمك ويشوفه صاحب المكان.', style: Txt.footnote, textAlign: TextAlign.center),
       ],
     );
   }
 }
 
-class _UploadButton extends StatelessWidget {
-  const _UploadButton({required this.icon, required this.label, required this.active, required this.onTap});
+class _MediaTile extends StatelessWidget {
+  const _MediaTile({
+    required this.icon,
+    required this.label,
+    required this.pickedLabel,
+    required this.points,
+    required this.picked,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
-  final bool active;
+  final String pickedLabel;
+  final int points;
+  final bool picked;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.accentDeep,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: active ? AppColors.accent : AppColors.accentLine),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: SizedBox(
-          height: 48,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18, color: active ? AppColors.accent : Colors.white),
-              const SizedBox(width: 8),
-              Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: active ? AppColors.accent : Colors.white)),
-            ],
-          ),
+    return Tappable(
+      label: picked ? '$pickedLabel، دوس حتى تشيلها' : '$label، +$points نقطة',
+      selected: picked,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 84,
+        decoration: BoxDecoration(
+          color: picked ? AppColors.accentTint : AppColors.fill,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: picked ? AppColors.accentInk : Colors.transparent, width: 1.2),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(picked ? CupertinoIcons.checkmark_circle_fill : icon, size: 24, color: picked ? AppColors.accentInk : AppColors.label),
+            const SizedBox(height: 4),
+            Text(picked ? pickedLabel : label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            Text(
+              picked ? 'دوس حتى تشيلها' : '+$points نقطة',
+              style: TextStyle(fontSize: 12, color: picked ? AppColors.secondary : AppColors.accentInk, fontWeight: FontWeight.w600),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
+// ─────────────────────────────────────────────────────────────── booking
+
 /// Table booking form. Returns true when a booking was created.
 Future<bool?> showBookingSheet(BuildContext context, Place place) async {
   if (!await requireSignIn(context) || !context.mounted) return null;
-  return showAppSheet<bool>(context, title: 'حجز طاولة — ${place.name}', builder: (_) => _BookingForm(place: place));
+  return showAppSheet<bool>(context, title: 'احجز طاولة', builder: (_) => _BookingForm(place: place));
 }
+
+const _slots = ['12:00', '13:00', '14:00', '15:00', '17:00', '18:00', '19:00', '20:00', '20:30', '21:00', '21:30', '22:00'];
 
 class _BookingForm extends StatefulWidget {
   const _BookingForm({required this.place});
@@ -222,11 +472,20 @@ class _BookingForm extends StatefulWidget {
 }
 
 class _BookingFormState extends State<_BookingForm> {
-  DateTime _date = dateOnly(DateTime.now());
-  TimeOfDay _time = const TimeOfDay(hour: 20, minute: 0);
+  late DateTime _date;
+  String? _time;
   int _people = 2;
   final _note = TextEditingController();
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final today = dateOnly(DateTime.now());
+    // Too late for today? Start from tomorrow.
+    _date = _slots.any((s) => !_isPast(today, s)) ? today : today.add(const Duration(days: 1));
+    _time = _defaultSlot(_date);
+  }
 
   @override
   void dispose() {
@@ -234,18 +493,34 @@ class _BookingFormState extends State<_BookingForm> {
     super.dispose();
   }
 
-  String get _timeText => '${_time.hour.toString().padLeft(2, '0')}:${_time.minute.toString().padLeft(2, '0')}';
+  /// Slots less than 30 minutes away can't be booked.
+  bool _isPast(DateTime day, String slot) {
+    final now = DateTime.now();
+    if (dateOnly(day) != dateOnly(now)) return false;
+    final parts = slot.split(':');
+    final at = DateTime(day.year, day.month, day.day, int.parse(parts[0]), int.parse(parts[1]));
+    return at.isBefore(now.add(const Duration(minutes: 30)));
+  }
+
+  String? _defaultSlot(DateTime day) {
+    final open = _slots.where((s) => !_isPast(day, s)).toList();
+    if (open.isEmpty) return null;
+    return open.contains('20:00') ? '20:00' : open.first;
+  }
 
   Future<void> _submit() async {
+    final time = _time;
+    if (time == null) return;
     setState(() => _busy = true);
     try {
       await repoOf(context).createBooking(
             placeId: widget.place.id,
             date: _date,
-            time: _timeText,
+            time: time,
             people: _people,
             note: _note.text,
           );
+      HapticFeedback.mediumImpact();
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
@@ -257,91 +532,104 @@ class _BookingFormState extends State<_BookingForm> {
 
   @override
   Widget build(BuildContext context) {
+    final p = widget.place;
+    final photos = p.photos;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _PickerTile(
-          icon: Icons.calendar_today_outlined,
-          label: 'اليوم',
-          value: formatDate(_date),
-          onTap: () async {
-            final now = DateTime.now();
-            final d = await showDatePicker(
-              context: context,
-              initialDate: _date,
-              firstDate: dateOnly(now),
-              lastDate: now.add(const Duration(days: 90)),
-            );
-            if (d != null) setState(() => _date = d);
-          },
-        ),
-        const SizedBox(height: 10),
-        _PickerTile(
-          icon: Icons.schedule,
-          label: 'الساعة',
-          value: _timeText,
-          onTap: () async {
-            final t = await showTimePicker(context: context, initialTime: _time);
-            if (t != null) setState(() => _time = t);
-          },
-        ),
-        const SizedBox(height: 16),
         Row(
           children: [
-            const Expanded(child: Text('عدد الأشخاص', style: TextStyle(fontWeight: FontWeight.w600))),
-            IconButton.outlined(
-              tooltip: 'أقل',
-              onPressed: _people > 1 ? () => setState(() => _people--) : null,
-              icon: const Icon(Icons.remove),
-            ),
-            SizedBox(width: 40, child: Text('$_people', textAlign: TextAlign.center, style: Txt.h3)),
-            IconButton.outlined(
-              tooltip: 'أكثر',
-              onPressed: _people < 20 ? () => setState(() => _people++) : null,
-              icon: const Icon(Icons.add),
+            PlaceImage(url: photos.isEmpty ? null : photos.first, fallback: p.color, width: 56, height: 56, radius: 12),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.name, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('${p.typeLabel} · ${p.area}', style: Txt.footnote),
+                ],
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const FieldLabel('اليوم'),
+        DayStrip(
+          selected: _date,
+          onChanged: (d) => setState(() {
+            _date = d;
+            final t = _time;
+            if (t == null || _isPast(d, t)) _time = _defaultSlot(d);
+          }),
+        ),
+        const FieldLabel('الساعة'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final s in _slots)
+              Builder(builder: (context) {
+                final past = _isPast(_date, s);
+                final active = s == _time;
+                return Opacity(
+                  opacity: past ? 0.35 : 1,
+                  child: Tappable(
+                    label: formatTime12(s),
+                    selected: active,
+                    onTap: past
+                        ? null
+                        : () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _time = s);
+                          },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      width: 86,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: active ? AppColors.label : AppColors.bg,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: active ? AppColors.label : AppColors.border),
+                      ),
+                      child: Text(
+                        formatTime12(s),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: active ? Colors.white : AppColors.label,
+                          decoration: past ? TextDecoration.lineThrough : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            const Expanded(child: Text('كم شخص؟', style: Txt.headline)),
+            CountStepper(value: _people, onChanged: (v) => setState(() => _people = v)),
+          ],
+        ),
+        const SizedBox(height: 14),
         TextField(
           controller: _note,
           maxLength: 300,
-          decoration: const InputDecoration(hintText: 'ملاحظة (اختياري): جلسة خارجية، عيد ميلاد...'),
+          decoration: const InputDecoration(hintText: 'ملاحظة (اختياري): جلسة خارجية، عيد ميلاد…'),
         ),
         const SizedBox(height: 8),
         FilledButton(
-          onPressed: _busy ? null : _submit,
-          child: _busy
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black))
-              : const Text('أكّد الحجز'),
+          onPressed: _busy || _time == null ? null : _submit,
+          child: _busyOr(
+            _busy,
+            _time == null ? 'اختار ساعة' : 'أكّد الحجز · ${formatTime12(_time!)}',
+          ),
         ),
-        const SizedBox(height: 8),
-        const Text('المطعم يأكد الحجز ويوصلك إشعار.', style: Txt.small, textAlign: TextAlign.center),
+        const SizedBox(height: 10),
+        const Text('الحجز ببلاش. المكان يأكده ويوصلك إشعار.', style: Txt.footnote, textAlign: TextAlign.center),
       ],
-    );
-  }
-}
-
-class _PickerTile extends StatelessWidget {
-  const _PickerTile({required this.icon, required this.label, required this.value, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppColors.border)),
-      child: ListTile(
-        onTap: onTap,
-        leading: Icon(icon, color: AppColors.accent),
-        title: Text(label, style: Txt.small),
-        subtitle: Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
-        trailing: const Icon(Icons.chevron_left),
-      ),
     );
   }
 }

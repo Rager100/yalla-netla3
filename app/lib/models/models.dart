@@ -1,20 +1,25 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 enum PlaceCategory {
-  restaurant('مطاعم'),
-  cafe('كافيهات'),
-  entertainment('ترفيه');
+  restaurant('مطاعم', 'مطعم'),
+  cafe('كافيهات', 'كافيه'),
+  entertainment('ترفيه', 'مكان ترفيه');
 
-  const PlaceCategory(this.label);
+  const PlaceCategory(this.label, this.singular);
+
+  /// Plural label, used for filters and section titles ("مطاعم").
   final String label;
+  final String singular;
 
   static PlaceCategory parse(String v) =>
       PlaceCategory.values.firstWhere((c) => c.name == v, orElse: () => PlaceCategory.restaurant);
 
+  /// Line icons that sit well next to CupertinoIcons.
   IconData get icon => switch (this) {
-        PlaceCategory.restaurant => Icons.restaurant,
+        PlaceCategory.restaurant => Icons.restaurant_outlined,
         PlaceCategory.cafe => Icons.local_cafe_outlined,
-        PlaceCategory.entertainment => Icons.sports_esports_outlined,
+        PlaceCategory.entertainment => CupertinoIcons.gamecontroller,
       };
 }
 
@@ -57,6 +62,7 @@ class Place {
     required this.color,
     this.openUntil,
     this.coverUrl,
+    this.gallery = const [],
     this.photoCount = 0,
     this.tags = const [],
     this.moods = const [],
@@ -80,6 +86,7 @@ class Place {
   final int reviewCount;
   final Color color;
   final String? coverUrl;
+  final List<String> gallery;
   final int photoCount;
   final List<String> tags;
   final List<Mood> moods;
@@ -93,6 +100,15 @@ class Place {
 
   String get price => r'$' * priceLevel;
 
+  /// Photos to show, cover first.
+  List<String> get photos {
+    if (gallery.isNotEmpty) return gallery;
+    final c = coverUrl;
+    return c == null ? const [] : [c];
+  }
+
+  bool get hasLocation => lat != null && lng != null;
+
   factory Place.fromJson(Map<String, dynamic> j) => Place(
         id: j['id'] as String,
         name: j['name'] as String,
@@ -105,6 +121,7 @@ class Place {
         reviewCount: (j['review_count'] as num?)?.toInt() ?? 0,
         color: parseHexColor(j['color'] as String?),
         coverUrl: j['cover_url'] as String?,
+        gallery: ((j['gallery'] as List?) ?? const []).cast<String>(),
         photoCount: (j['photo_count'] as num?)?.toInt() ?? 0,
         tags: ((j['tags'] as List?) ?? const []).cast<String>(),
         moods: ((j['moods'] as List?) ?? const [])

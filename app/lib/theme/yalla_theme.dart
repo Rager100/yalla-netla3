@@ -1,128 +1,171 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-/// Design tokens (v3 — same family as Hadid: cool dark greys, Cairo 800 headings).
-/// Previously v2: Warm near-black canvas (easier on OLED than pure
-/// black), layered warm neutrals, green brand accent for actions & rewards,
-/// an appetising "ember" for featured food, and one hue per category.
-/// Every text pair below measures at least 4.5:1.
+/// Design tokens v4 — light, iOS-native, photo-first.
+///
+/// White canvas and iOS system greys, black primary actions, the brand green
+/// as a fill (always with black text on it) and a darker green for text/icons
+/// on white. Every text pair below measures at least 4.5:1, icons at least 3:1.
 class AppColors {
-  static const bg = Color(0xFF0E1013);
-  static const surface1 = Color(0xFF15181D);
-  static const surface2 = Color(0xFF1A1D23);
-  static const surface3 = Color(0xFF23272E);
-  static const surfaceActive = Color(0xFF2B2F37);
-  static const border = Color(0xFF23272E);
-  static const borderStrong = Color(0xFF3A3F49);
+  static const bg = Color(0xFFFFFFFF);
+  static const grouped = Color(0xFFF2F2F7); // iOS systemGroupedBackground
+  static const fill = Color(0xFFF2F2F7); // inputs, chips
+  static const fillStrong = Color(0xFFE5E5EA);
+  static const separator = Color(0xFFE5E5EA);
+  static const border = Color(0xFFD1D1D6);
 
-  static const text = Color(0xFFF2F3F5);
-  static const textSoft = Color(0xFFD5D8DD);
-  static const textMuted = Color(0xFF9BA1AB);
+  static const label = Color(0xFF000000);
+  static const secondary = Color(0xFF6C6C70); // 5.2:1 on white
 
-  static const accent = Color(0xFF3BD67F);
-  static const accentDeep = Color(0xFF0E2A19);
-  static const accentLine = Color(0xFF3FA668);
-  static const ember = Color(0xFFFF9A5C);
-  static const heart = Color(0xFFFF6B6B);
-  static const heartOnLight = Color(0xFFD63340);
-  static const gold = Color(0xFFF5B23D);
-  static const danger = Color(0xFFFF6B6B);
-  static const me = Color(0xFF4C8DFF);
-  static const mapBase = Color(0xFF2A2E3D);
-  static const mapLine = Color(0xFF353A4C);
-  static const river = Color(0xFF1E3550);
+  static const accent = Color(0xFF3BD67F); // brand green: fills only
+  static const accentInk = Color(0xFF0B7A3E); // brand green for text on white (5.4:1)
+  static const accentTint = Color(0xFFE8FAF0);
+  static const star = Color(0xFF12A05C);
+  static const starEmpty = Color(0xFFD9D9DE);
+  static const heart = Color(0xFFE5484D);
+  static const danger = Color(0xFFD92D20);
+  static const me = Color(0xFF0A84FF); // iOS blue: "you are here"
+  static const hud = Color(0xFF1C1C1E); // toasts
 
-  // Category tiles: fill / icon
-  static const catFood = Color(0xFF2A160B);
-  static const catFoodInk = Color(0xFFFF9A5C);
-  static const catCafe = Color(0xFF0D2328);
-  static const catCafeInk = Color(0xFF5CC8D6);
-  static const catFun = Color(0xFF1D1730);
-  static const catFunInk = Color(0xFFA995FF);
+  static const catFood = Color(0xFFFFF1E6);
+  static const catFoodInk = Color(0xFFB4460B);
+  static const catCafe = Color(0xFFE5F6F8);
+  static const catCafeInk = Color(0xFF0B6E80);
+  static const catFun = Color(0xFFF1ECFF);
+  static const catFunInk = Color(0xFF6A3FD1);
 }
 
 class Gap {
   static const pad = 20.0;
-  static const radius = 16.0;
+  static const radius = 14.0;
+}
+
+/// iOS-like type scale (system font: SF Arabic on iPhone).
+class Txt {
+  static const largeTitle = TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.15);
+  static const title1 = TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2);
+  static const title2 = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.25);
+  static const title3 = TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.3);
+  static const headline = TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.35);
+  static const body = TextStyle(fontSize: 17, height: 1.45);
+  static const callout = TextStyle(fontSize: 16, height: 1.4);
+  static const subhead = TextStyle(fontSize: 15, height: 1.4);
+  static const secondary = TextStyle(fontSize: 15, height: 1.4, color: AppColors.secondary);
+  static const footnote = TextStyle(fontSize: 13, height: 1.35, color: AppColors.secondary);
+  static const caption = TextStyle(fontSize: 12, height: 1.3, color: AppColors.secondary);
 }
 
 ThemeData buildTheme() {
-  const scheme = ColorScheme.dark(
-    primary: AppColors.accent,
-    onPrimary: Colors.black,
+  const scheme = ColorScheme.light(
+    primary: AppColors.label,
+    onPrimary: Colors.white,
     secondary: AppColors.accent,
     onSecondary: Colors.black,
-    surface: AppColors.surface1,
-    onSurface: AppColors.text,
+    surface: AppColors.bg,
+    onSurface: AppColors.label,
+    surfaceContainerHighest: AppColors.fill,
+    outline: AppColors.border,
     error: AppColors.danger,
   );
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme, scaffoldBackgroundColor: AppColors.bg);
-  final text = GoogleFonts.cairoTextTheme(base.textTheme).apply(bodyColor: AppColors.text, displayColor: AppColors.text);
 
-  OutlineInputBorder border(Color c) =>
-      OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c));
+  final base = ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    // iOS behaviour everywhere: swipe-back transitions, bouncing scroll,
+    // San Francisco / SF Arabic typography, no Material ink ripples.
+    platform: TargetPlatform.iOS,
+    splashFactory: NoSplash.splashFactory,
+    splashColor: Colors.transparent,
+    highlightColor: const Color(0x0F000000),
+    hoverColor: Colors.transparent,
+    scaffoldBackgroundColor: AppColors.bg,
+    cupertinoOverrideTheme: const CupertinoThemeData(
+      brightness: Brightness.light,
+      primaryColor: AppColors.label,
+      scaffoldBackgroundColor: AppColors.bg,
+      barBackgroundColor: Color(0xF2FFFFFF),
+    ),
+  );
+
+  final text = base.textTheme.apply(bodyColor: AppColors.label, displayColor: AppColors.label);
 
   return base.copyWith(
     textTheme: text,
-    appBarTheme: const AppBarTheme(backgroundColor: AppColors.bg, elevation: 0, centerTitle: false),
-    dividerColor: AppColors.border,
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: AppColors.surface2,
-      hintStyle: const TextStyle(color: AppColors.textMuted),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: border(AppColors.border),
-      enabledBorder: border(AppColors.border),
-      focusedBorder: border(AppColors.accent),
-      errorBorder: border(AppColors.danger),
+    iconTheme: const IconThemeData(color: AppColors.label),
+    dividerTheme: const DividerThemeData(color: AppColors.separator, thickness: 0.5, space: 0.5),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.bg,
+      foregroundColor: AppColors.label,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: true,
+      titleTextStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.label),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.accent,
-        foregroundColor: Colors.black,
-        disabledBackgroundColor: AppColors.accent.withValues(alpha: 0.35),
-        minimumSize: const Size.fromHeight(50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Gap.radius)),
-        textStyle: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        backgroundColor: AppColors.label,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: AppColors.border,
+        disabledForegroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(52),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.accent,
-        side: const BorderSide(color: AppColors.accent),
-        minimumSize: const Size(0, 50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Gap.radius)),
-        textStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+        foregroundColor: AppColors.label,
+        side: const BorderSide(color: AppColors.label, width: 1.2),
+        minimumSize: const Size(0, 52),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.label,
+        minimumSize: const Size(44, 44),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.fill,
+      hintStyle: const TextStyle(color: AppColors.secondary, fontSize: 16),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.label, width: 1.2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.danger, width: 1.2),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.danger, width: 1.2),
+      ),
+    ),
+    textSelectionTheme: const TextSelectionThemeData(cursorColor: AppColors.accentInk),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: AppColors.surface1,
+      backgroundColor: AppColors.bg,
+      surfaceTintColor: Colors.transparent,
       showDragHandle: true,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      dragHandleColor: Color(0xFFC7C7CC),
+      dragHandleSize: Size(36, 5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: Colors.white,
-      contentTextStyle: text.bodyMedium?.copyWith(color: Colors.black, fontWeight: FontWeight.w700),
+      backgroundColor: AppColors.hud,
+      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
       behavior: SnackBarBehavior.floating,
+      elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.all(Colors.white),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.accent : AppColors.borderStrong),
-      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.label),
   );
-}
-
-/// Shorthand text styles used across screens.
-class Txt {
-  static const xl = TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1);
-  static const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w800);
-  static const h2 = TextStyle(fontSize: 20, fontWeight: FontWeight.w800);
-  static const h3 = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
-  static const strong = TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.35);
-  static const body = TextStyle(fontSize: 14, height: 1.6);
-  static const small = TextStyle(fontSize: 14, color: AppColors.textMuted);
-  static const smallSoft = TextStyle(fontSize: 14, color: AppColors.textSoft);
-  static const xs = TextStyle(fontSize: 12, color: AppColors.textMuted);
 }

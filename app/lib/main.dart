@@ -1,19 +1,23 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:yalla_netla3/config.dart';
-import 'package:yalla_netla3/services/supabase_service.dart';
-import 'package:yalla_netla3/screens/user/account_screen.dart';
+import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/screens/auth/auth_screen.dart';
+import 'package:yalla_netla3/screens/owner/owner_screen.dart';
+import 'package:yalla_netla3/screens/user/account_screen.dart';
 import 'package:yalla_netla3/screens/user/explore_screen.dart';
 import 'package:yalla_netla3/screens/user/map_screen.dart';
-import 'package:yalla_netla3/screens/owner/owner_screen.dart';
 import 'package:yalla_netla3/screens/user/place_screen.dart';
 import 'package:yalla_netla3/screens/user/review_screen.dart';
+import 'package:yalla_netla3/screens/user/search_screen.dart';
 import 'package:yalla_netla3/screens/user/trips_screen.dart';
+import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 
@@ -44,9 +48,30 @@ final _router = GoRouter(
         StatefulShellBranch(routes: [GoRoute(path: '/account', builder: (_, __) => const AccountScreen())]),
       ],
     ),
-    GoRoute(path: '/place/:id', builder: (_, s) => PlaceScreen(placeId: s.pathParameters['id']!)),
-    GoRoute(path: '/auth', builder: (_, __) => const AuthScreen()),
-    GoRoute(path: '/owner', builder: (_, __) => const OwnerScreen()),
+    GoRoute(
+      path: '/place/:id',
+      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: PlaceScreen(placeId: s.pathParameters['id']!)),
+    ),
+    GoRoute(
+      path: '/search',
+      pageBuilder: (_, s) {
+        final q = s.uri.queryParameters;
+        final cat = q['cat'];
+        return CupertinoPage(
+          key: s.pageKey,
+          child: SearchScreen(
+            initialQuery: q['q'] ?? '',
+            initialCategory: cat == null ? null : PlaceCategory.parse(cat),
+            initialMood: q['mood'] == null ? null : Mood.tryParse(q['mood']!),
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/auth',
+      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const AuthScreen()),
+    ),
+    GoRoute(path: '/owner', pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: const OwnerScreen())),
   ],
 );
 
@@ -59,7 +84,7 @@ class YallaApp extends StatelessWidget {
       title: 'يلا نطلع',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      themeMode: ThemeMode.dark,
+      scrollBehavior: const _IosScrollBehavior(),
       locale: const Locale('ar', 'IQ'),
       supportedLocales: const [Locale('ar', 'IQ'), Locale('ar')],
       localizationsDelegates: const [
@@ -67,100 +92,60 @@ class YallaApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // Dark status-bar icons on the white UI; photo headers override this.
+      builder: (context, child) =>
+          AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child ?? const SizedBox()),
       routerConfig: _router,
     );
   }
 }
 
-/// Floating pill-shaped bottom navigation from the mockup.
+/// iPhone scrolling everywhere (also on Android and web): rubber-band
+/// overscroll, which pull-to-refresh relies on.
+class _IosScrollBehavior extends MaterialScrollBehavior {
+  const _IosScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+}
+
+/// iOS tab bar: translucent white with blur, black active tab, filled icon when active.
 class NavShell extends StatelessWidget {
   const NavShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
-  // (outline icon, filled icon for the active tab, label)
+  // (icon, active icon, label)
   static const _items = [
-    (Icons.search, Icons.search, 'استكشف'),
-    (Icons.map_outlined, Icons.map, 'الخريطة'),
-    (Icons.favorite_border, Icons.favorite, 'طلعاتي'),
-    (Icons.chat_bubble_outline, Icons.chat_bubble, 'قيّم'),
-    (Icons.account_circle_outlined, Icons.account_circle, 'حسابي'),
+    (CupertinoIcons.house, CupertinoIcons.house_fill, 'الرئيسية'),
+    (CupertinoIcons.map, CupertinoIcons.map_fill, 'الخريطة'),
+    (CupertinoIcons.heart, CupertinoIcons.heart_fill, 'طلعاتي'),
+    (CupertinoIcons.square_pencil, CupertinoIcons.square_pencil_fill, 'قيّم'),
+    (CupertinoIcons.person_crop_circle, CupertinoIcons.person_crop_circle_fill, 'حسابي'),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Content scrolls under the translucent bar; screens pad by MediaQuery.
       extendBody: true,
       body: shell,
-      // Flat bar with a top hairline, as in Hadid.
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.bg,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 72,
-            child: Row(
-              children: [
-                for (var i = 0; i < _items.length; i++)
-                  Expanded(
-                    child: _NavItem(
-                      icon: shell.currentIndex == i ? _items[i].$2 : _items[i].$1,
-                      label: _items[i].$3,
-                      active: shell.currentIndex == i,
-                      onTap: () => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({required this.icon, required this.label, required this.active, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: active,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(27),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 54,
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(27),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 24, color: active ? AppColors.accent : AppColors.textMuted),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-                  color: active ? AppColors.accent : AppColors.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
+      bottomNavigationBar: CupertinoTabBar(
+        currentIndex: shell.currentIndex,
+        activeColor: AppColors.label,
+        inactiveColor: AppColors.secondary,
+        iconSize: 26,
+        backgroundColor: const Color(0xF0FFFFFF),
+        border: const Border(top: BorderSide(color: Color(0x4D000000), width: 0.0)),
+        onTap: (i) {
+          HapticFeedback.selectionClick();
+          shell.goBranch(i, initialLocation: i == shell.currentIndex);
+        },
+        items: [
+          for (final (icon, active, label) in _items)
+            BottomNavigationBarItem(icon: Icon(icon), activeIcon: Icon(active), label: label),
+        ],
       ),
     );
   }
