@@ -1,3 +1,4 @@
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -47,15 +48,17 @@ GoRoute _tabPage(String path, Widget child) =>
     GoRoute(path: path, pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: child));
 
 final _router = GoRouter(
+  // Keeps the native Liquid Glass views (tab bar, glass buttons) under sheets and pages.
+  observers: [CNTabBarRouteObserver()],
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => NavShell(shell: shell),
       branches: [
-        StatefulShellBranch(routes: [GoRoute(path: '/', builder: (_, __) => const ExploreScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/map', builder: (_, __) => const MapScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/trips', builder: (_, __) => const TripsScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/review', builder: (_, __) => const ReviewScreen())]),
-        StatefulShellBranch(routes: [
+        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/', builder: (_, __) => const ExploreScreen())]),
+        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/map', builder: (_, __) => const MapScreen())]),
+        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/trips', builder: (_, __) => const TripsScreen())]),
+        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/review', builder: (_, __) => const ReviewScreen())]),
+        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [
           GoRoute(
             path: '/account',
             builder: (_, __) => const AccountScreen(),
@@ -220,41 +223,58 @@ class _IosScrollBehavior extends MaterialScrollBehavior {
       const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 }
 
-/// iOS tab bar: translucent with blur, label-coloured active tab, filled icon when active.
+/// The iPhone tab bar itself (UIKit's): Liquid Glass on iOS 26 and later,
+/// SF Symbols, right-to-left with the app. Pages scroll under it.
 class NavShell extends StatelessWidget {
   const NavShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
-  // (icon, active icon, label)
+  /// Room the floating bar takes above the home indicator.
+  static const barHeight = 62.0;
+
+  // (SF Symbol, selected SF Symbol, label)
   static const _items = [
-    (CupertinoIcons.house, CupertinoIcons.house_fill, 'الرئيسية'),
-    (CupertinoIcons.map, CupertinoIcons.map_fill, 'الخريطة'),
-    (CupertinoIcons.heart, CupertinoIcons.heart_fill, 'طلعاتي'),
-    (CupertinoIcons.square_pencil, CupertinoIcons.square_pencil_fill, 'قيّم'),
-    (CupertinoIcons.person_crop_circle, CupertinoIcons.person_crop_circle_fill, 'حسابي'),
+    ('house', 'house.fill', 'الرئيسية'),
+    ('map', 'map.fill', 'الخريطة'),
+    ('heart', 'heart.fill', 'طلعاتي'),
+    ('star.bubble', 'star.bubble.fill', 'قيّم'),
+    ('person.crop.circle', 'person.crop.circle.fill', 'حسابي'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
     return Scaffold(
-      // Content scrolls under the translucent bar; screens pad by MediaQuery.
-      extendBody: true,
-      body: shell,
-      bottomNavigationBar: CupertinoTabBar(
-        currentIndex: shell.currentIndex,
-        activeColor: AppColors.label,
-        inactiveColor: AppColors.secondary,
-        iconSize: 26,
-        backgroundColor: AppColors.barBg,
-        border: Border(top: BorderSide(color: AppColors.barLine, width: 0.0)),
-        onTap: (i) {
-          HapticFeedback.selectionClick();
-          shell.goBranch(i, initialLocation: i == shell.currentIndex);
-        },
-        items: [
-          for (final (icon, active, label) in _items)
-            BottomNavigationBarItem(icon: Icon(icon), activeIcon: Icon(active), label: label),
+      body: Stack(
+        children: [
+          MediaQuery(
+            data: mq.copyWith(
+              padding: mq.padding.copyWith(bottom: mq.padding.bottom + barHeight),
+              viewPadding: mq.viewPadding.copyWith(bottom: mq.viewPadding.bottom + barHeight),
+            ),
+            child: shell,
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: CNTabBar(
+                items: [
+                  for (final (icon, active, label) in _items)
+                    CNTabBarItem(label: label, icon: CNSymbol(icon), activeIcon: CNSymbol(active)),
+                ],
+                currentIndex: shell.currentIndex,
+                tint: AppColors.accentInk,
+                onTap: (i) {
+                  HapticFeedback.selectionClick();
+                  shell.goBranch(i, initialLocation: i == shell.currentIndex);
+                },
+              ),
+            ),
+          ),
         ],
       ),
     );

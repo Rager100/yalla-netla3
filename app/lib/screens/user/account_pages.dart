@@ -1,3 +1,4 @@
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -671,10 +672,11 @@ class _FriendsScreenState extends State<FriendsScreen> {
       title: 'ربعي',
       previousTitle: _back,
       trailing: app.signedIn
-          ? Tappable(
+          ? GlassIconButton(
+              symbol: 'person.badge.plus',
+              fallback: CupertinoIcons.person_add,
               label: 'ضيف صديق',
-              onTap: _add,
-              child: const SizedBox(width: 44, height: 44, child: Icon(CupertinoIcons.person_add, size: 24)),
+              onPressed: _add,
             )
           : null,
       onRefresh: app.signedIn
@@ -794,19 +796,19 @@ class SettingsScreen extends StatelessWidget {
               CupertinoListTile(
                 leading: const TileIcon(CupertinoIcons.bell_fill, Color(0xFFFF3B30)),
                 title: const Text('الإشعارات'),
-                trailing: CupertinoSwitch(
+                trailing: CNSwitch(
                   value: profile?.notifications ?? false,
-                  activeTrackColor: AppColors.accent,
-                  onChanged: profile == null
-                      ? null
-                      : (v) async {
-                          try {
-                            await repoOf(context).updateProfile(notifications: v);
-                            await app.refreshProfile();
-                          } catch (e) {
-                            if (context.mounted) toastError(context, e);
-                          }
-                        },
+                  enabled: profile != null,
+                  color: AppColors.accent,
+                  semanticLabel: 'الإشعارات',
+                  onChanged: (v) async {
+                    try {
+                      await repoOf(context).updateProfile(notifications: v);
+                      await app.refreshProfile();
+                    } catch (e) {
+                      if (context.mounted) toastError(context, e);
+                    }
+                  },
                 ),
               ),
             ],
@@ -821,19 +823,13 @@ class SettingsScreen extends StatelessWidget {
                 width: double.infinity,
                 child: ValueListenableBuilder<Appearance>(
                   valueListenable: appearance,
-                  builder: (_, current, __) => CupertinoSlidingSegmentedControl<Appearance>(
-                    groupValue: current,
-                    onValueChanged: (v) {
-                      if (v == null) return;
+                  builder: (_, current, __) => CNSegmentedControl(
+                    labels: [for (final a in Appearance.values) a.label],
+                    selectedIndex: current.index,
+                    semanticLabel: 'المظهر',
+                    onValueChanged: (i) {
                       HapticFeedback.selectionClick();
-                      appearance.value = v;
-                    },
-                    children: {
-                      for (final a in Appearance.values)
-                        a: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Text(a.label, style: const TextStyle(fontSize: 15)),
-                        ),
+                      appearance.value = Appearance.values[i];
                     },
                   ),
                 ),

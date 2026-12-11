@@ -195,6 +195,8 @@ ThemeData buildTheme() {
       backgroundColor: AppColors.hud,
       contentTextStyle: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
       behavior: SnackBarBehavior.floating,
+      // Clears the floating tab bar.
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 76),
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),

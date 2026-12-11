@@ -1,3 +1,6 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,21 +75,13 @@ Future<T?> showAppSheet<T>(BuildContext context, {required String title, require
 
 /// iOS action sheet asking to confirm a destructive action. True when confirmed.
 Future<bool> confirmDestructive(BuildContext context, {required String title, required String action, String? message}) async {
-  final m = message;
-  final yes = await showCupertinoModalPopup<bool>(
+  // The system's own action sheet on iPhone (Liquid Glass on iOS 26+), Cupertino elsewhere.
+  final yes = await CNActionSheet.show<bool>(
     context: context,
-    builder: (ctx) => CupertinoActionSheet(
-      title: Text(title),
-      message: m == null ? null : Text(m),
-      actions: [
-        CupertinoActionSheetAction(
-          isDestructiveAction: true,
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(action),
-        ),
-      ],
-      cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-    ),
+    title: title,
+    message: message,
+    actions: [CNActionSheetAction(label: action, value: true, isDestructive: true)],
+    cancelLabel: 'إلغاء',
   );
   return yes == true;
 }
@@ -624,8 +619,26 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// The iOS 26 top edge: no bar background, the content fades softly under the
+/// status bar and the title (UIKit draws the blur). Nothing before iOS 26.
+class _TopEdge extends StatelessWidget {
+  const _TopEdge({required this.controller, required this.height, required this.background});
+  final ScrollController controller;
+  final double height;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) => CNScrollEdgeEffect(
+        edge: CNScrollEdge.top,
+        height: height,
+        controller: controller,
+        backgroundColor: background,
+      );
+}
+
 /// Tab root with an iOS large title that collapses while scrolling.
-class LargeTitlePage extends StatelessWidget {
+/// On iOS 26+ the bar is clear and the content fades under it, as in Apple's apps.
+class LargeTitlePage extends StatefulWidget {
   const LargeTitlePage({
     super.key,
     required this.title,
@@ -642,36 +655,60 @@ class LargeTitlePage extends StatelessWidget {
   final Color? background;
 
   @override
+  State<LargeTitlePage> createState() => _LargeTitlePageState();
+}
+
+class _LargeTitlePageState extends State<LargeTitlePage> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final refresh = onRefresh;
-    final background = this.background ?? AppColors.bg;
-    // CupertinoPageScaffold lets the bar stay invisible until content scrolls
-    // under it (as on iOS) and scrolls to the top when the status bar is tapped.
-    return CupertinoPageScaffold(
-      backgroundColor: background,
-      child: CustomScrollView(
-        slivers: [
-          CupertinoSliverNavigationBar(
-            largeTitle: Text(title),
-            trailing: trailing,
-            transitionBetweenRoutes: false,
-            backgroundColor: background.withValues(alpha: 0.94),
-            border: Border(bottom: BorderSide(color: AppColors.barLine, width: 0.0)),
-          ),
-          if (refresh != null) CupertinoSliverRefreshControl(onRefresh: refresh),
-          SliverPadding(
-            padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
-            sliver: SliverList(delegate: SliverChildListDelegate(children)),
-          ),
-        ],
+    final refresh = widget.onRefresh;
+    final background = widget.background ?? AppColors.bg;
+    final glass = PlatformVersion.shouldUseNativeGlass;
+    // CupertinoPageScaffold scrolls to the top when the status bar is tapped,
+    // through the primary scroll controller.
+    return PrimaryScrollController(
+      controller: _scroll,
+      child: CupertinoPageScaffold(
+        backgroundColor: background,
+        child: Stack(
+          children: [
+            CustomScrollView(
+              controller: _scroll,
+              slivers: [
+                CupertinoSliverNavigationBar(
+                  largeTitle: Text(widget.title),
+                  trailing: widget.trailing,
+                  transitionBetweenRoutes: false,
+                  backgroundColor: glass ? background.withValues(alpha: 0) : background.withValues(alpha: 0.94),
+                  border: glass ? null : Border(bottom: BorderSide(color: AppColors.barLine, width: 0.0)),
+                ),
+                if (refresh != null) CupertinoSliverRefreshControl(onRefresh: refresh),
+                SliverPadding(
+                  padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
+                  sliver: SliverList(delegate: SliverChildListDelegate(widget.children)),
+                ),
+              ],
+            ),
+            if (glass)
+              _TopEdge(controller: _scroll, height: MediaQuery.paddingOf(context).top + 44, background: background),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// A page pushed inside a tab (حسابي ← محفظة النقاط ...): inline title, a back
-/// button named after the page it returns to, the tab bar still visible.
-class InlinePage extends StatelessWidget {
+/// A page pushed inside a tab (حسابي ← محفظة النقاط ...): inline title, a glass
+/// back button, the tab bar still visible, content fading under the top edge.
+class InlinePage extends StatefulWidget {
   const InlinePage({
     super.key,
     required this.title,
@@ -684,36 +721,98 @@ class InlinePage extends StatelessWidget {
 
   final String title;
   final List<Widget> children;
+
+  /// The page the back button returns to, read out by VoiceOver.
   final String? previousTitle;
   final Widget? trailing;
   final Future<void> Function()? onRefresh;
   final Color? background;
 
   @override
+  State<InlinePage> createState() => _InlinePageState();
+}
+
+class _InlinePageState extends State<InlinePage> {
+  final _scroll = ScrollController();
+  static const _bar = 52.0;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final refresh = onRefresh;
-    final background = this.background ?? AppColors.grouped;
-    return CupertinoPageScaffold(
-      backgroundColor: background,
-      navigationBar: CupertinoNavigationBar(
-        middle: Text(title),
-        previousPageTitle: previousTitle,
-        trailing: trailing,
-        transitionBetweenRoutes: false,
-        backgroundColor: background.withValues(alpha: 0.94),
-        border: Border(bottom: BorderSide(color: AppColors.barLine, width: 0.0)),
-      ),
-      child: CustomScrollView(
-        slivers: [
-          if (refresh != null) CupertinoSliverRefreshControl(onRefresh: refresh),
-          SliverSafeArea(
-            bottom: false,
-            sliver: SliverPadding(
-              padding: EdgeInsets.only(top: 8, bottom: 32 + MediaQuery.paddingOf(context).bottom),
-              sliver: SliverList(delegate: SliverChildListDelegate(children)),
+    final refresh = widget.onRefresh;
+    final background = widget.background ?? AppColors.grouped;
+    final glass = PlatformVersion.shouldUseNativeGlass;
+    final top = MediaQuery.paddingOf(context).top;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final trailing = widget.trailing;
+    return PrimaryScrollController(
+      controller: _scroll,
+      child: CupertinoPageScaffold(
+        backgroundColor: background,
+        child: Stack(
+          children: [
+            CustomScrollView(
+              controller: _scroll,
+              slivers: [
+                SliverToBoxAdapter(child: SizedBox(height: top + _bar)),
+                if (refresh != null) CupertinoSliverRefreshControl(onRefresh: refresh),
+                SliverPadding(
+                  padding: EdgeInsets.only(top: 4, bottom: 32 + MediaQuery.paddingOf(context).bottom),
+                  sliver: SliverList(delegate: SliverChildListDelegate(widget.children)),
+                ),
+              ],
             ),
-          ),
-        ],
+            if (glass)
+              _TopEdge(controller: _scroll, height: top + _bar, background: background)
+            else
+              // Before iOS 26: the classic translucent bar behind the title.
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: top + _bar,
+                child: ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: background.withValues(alpha: 0.85),
+                        border: Border(bottom: BorderSide(color: AppColors.barLine, width: 0.0)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              top: top,
+              left: 0,
+              right: 0,
+              height: _bar,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: NavigationToolbar(
+                  leading: canPop ? GlassBackButton(to: widget.previousTitle) : null,
+                  middle: Semantics(
+                    header: true,
+                    child: Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.label),
+                    ),
+                  ),
+                  trailing: trailing,
+                  middleSpacing: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -914,7 +1013,21 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// iOS Settings-style coloured icon square for list tiles.
+/// The SF Symbol each tile icon stands for: on an iPhone the tiles draw Apple's own glyphs.
+final Map<IconData, String> _sfNames = {
+  CupertinoIcons.bell_fill: 'bell.fill',
+  CupertinoIcons.building_2_fill: 'building.2.fill',
+  CupertinoIcons.chart_bar_alt_fill: 'chart.bar.fill',
+  CupertinoIcons.gear_solid: 'gearshape.fill',
+  CupertinoIcons.gift_fill: 'gift.fill',
+  CupertinoIcons.person_2_fill: 'person.2.fill',
+  CupertinoIcons.question_circle_fill: 'questionmark.circle.fill',
+  CupertinoIcons.star_circle_fill: 'star.circle.fill',
+  CupertinoIcons.star_fill: 'star.fill',
+  CupertinoIcons.ticket_fill: 'ticket.fill',
+};
+
+/// iOS Settings-style coloured squircle with a white symbol, for list tiles.
 class TileIcon extends StatelessWidget {
   const TileIcon(this.icon, this.color, {super.key});
   final IconData icon;
@@ -922,11 +1035,84 @@ class TileIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sf = _sfNames[icon];
     return Container(
       width: 30,
       height: 30,
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(7)),
-      child: Icon(icon, size: 18, color: Colors.white),
+      alignment: Alignment.center,
+      decoration: ShapeDecoration(
+        color: color,
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(7.5)),
+      ),
+      child: sf != null && PlatformVersion.supportsSFSymbols
+          ? CNIcon(symbol: CNSymbol(sf, size: 17, color: Colors.white))
+          : Icon(icon, size: 18, color: Colors.white),
+    );
+  }
+}
+
+/// A round Liquid Glass button for a navigation bar (back, add, edit…):
+/// UIKit's own on iOS 26+, a quiet filled circle elsewhere.
+class GlassIconButton extends StatelessWidget {
+  const GlassIconButton({
+    super.key,
+    required this.symbol,
+    required this.fallback,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String symbol;
+  final IconData fallback;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (PlatformVersion.shouldUseNativeGlass) {
+      return SizedBox(
+        width: 44,
+        height: 44,
+        child: CNButton.icon(
+          icon: CNSymbol(symbol, size: 17, weight: CNSymbolWeight.semibold, color: AppColors.label),
+          config: const CNButtonConfig(style: CNButtonStyle.glass),
+          semanticLabel: label,
+          onPressed: onPressed,
+        ),
+      );
+    }
+    return Tappable(
+      label: label,
+      onTap: onPressed,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.surface.withValues(alpha: 0.9),
+          boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 10, offset: Offset(0, 2))],
+        ),
+        child: Icon(fallback, size: 20, color: AppColors.label),
+      ),
+    );
+  }
+}
+
+/// The back button of a pushed page: a glass circle with a chevron, as on iOS 26.
+class GlassBackButton extends StatelessWidget {
+  const GlassBackButton({super.key, this.to});
+
+  /// The page it returns to, for VoiceOver.
+  final String? to;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return GlassIconButton(
+      symbol: rtl ? 'chevron.right' : 'chevron.left',
+      fallback: rtl ? CupertinoIcons.chevron_right : CupertinoIcons.chevron_left,
+      label: to == null ? 'رجوع' : 'رجوع إلى $to',
+      onPressed: () => Navigator.maybePop(context),
     );
   }
 }

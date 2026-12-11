@@ -12,6 +12,10 @@ rm -f test/widget_test.dart
 # Bundle ID registered in App Store Connect
 sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = app\.yallanetla3\.yallaNetla3/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID/g" ios/Runner.xcodeproj/project.pbxproj
 
+# Liquid Glass controls (cupertino_native_better) need iOS 15 or later.
+perl -pi -e 's/IPHONEOS_DEPLOYMENT_TARGET = (?:[0-9]|1[0-4])\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/Runner.xcodeproj/project.pbxproj
+if [ -f ios/Podfile ]; then sed -i '' "s/^# *platform :ios, .*/platform :ios, '15.0'/" ios/Podfile; fi
+
 # Name under the icon + the permission texts Apple requires
 P=ios/Runner/Info.plist
 pb() { /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$P" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$1 $3" "$P"; }

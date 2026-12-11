@@ -67,10 +67,11 @@ class _TripsScreenState extends State<TripsScreen> {
     final app = context.watch<AppState>();
     return LargeTitlePage(
       title: 'طلعاتي',
-      trailing: Tappable(
+      trailing: GlassIconButton(
+        symbol: 'plus',
+        fallback: CupertinoIcons.plus,
         label: 'طلعة جديدة',
-        onTap: _newTrip,
-        child: const SizedBox(width: 44, height: 44, child: Icon(CupertinoIcons.plus, size: 26)),
+        onPressed: _newTrip,
       ),
       onRefresh: app.signedIn
           ? () async {
