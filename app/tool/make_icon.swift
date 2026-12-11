@@ -12,7 +12,7 @@ let size = CGFloat(args.count > 2 ? Double(args[2]) ?? 1024 : 1024)
 let markOnly = args.count > 3 && args[3] == "mark"
 
 func rgb(_ hex: UInt32) -> CGColor {
-  CGColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+  CGColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
           blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
 }
 let indigo = rgb(0x2D2A6E), rose = rgb(0xB5617E)
@@ -20,7 +20,7 @@ let trailColor = markOnly ? rgb(0x8A87C9) : rgb(0xFFFFFF)
 
 let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size), pixelsHigh: Int(size),
                            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                           colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+                           colorSpaceName: .calibratedRGB, bytesPerRow: 0, bitsPerPixel: 0)!
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 let ctx = NSGraphicsContext.current!.cgContext
 
@@ -43,7 +43,7 @@ ctx.addPath(trail)
 ctx.setStrokeColor(trailColor)
 ctx.setLineWidth(5 * k)
 ctx.setLineCap(.round)
-ctx.setLineDash(phase: -8 * k, lengths: [0.01, 8 * k])
+ctx.setLineDash(phase: 0.01, lengths: [0.01, 8 * k]) // first dot one step after home
 ctx.strokePath()
 ctx.setLineDash(phase: 0, lengths: [])
 
