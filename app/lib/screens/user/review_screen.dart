@@ -123,7 +123,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                           child: Icon(
                             a.done ? CupertinoIcons.checkmark_alt : CupertinoIcons.lock_fill,
                             size: 15,
-                            color: a.done ? Colors.black : AppColors.secondary,
+                            color: a.done ? AppColors.onAccent : AppColors.secondary,
                           ),
                         ),
                         title: Text(a.title),
@@ -279,7 +279,7 @@ class _Challenge extends StatelessWidget {
                 value: progress / monthlyGoal,
                 minHeight: 8,
                 backgroundColor: AppColors.fillStrong,
-                color: AppColors.accent,
+                color: AppColors.accentInk,
               ),
             ),
           ),

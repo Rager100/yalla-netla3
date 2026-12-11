@@ -282,7 +282,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       value: (points / next.min).clamp(0.0, 1.0),
                       minHeight: 8,
                       backgroundColor: AppColors.surface,
-                      color: AppColors.accent,
+                      color: AppColors.accentInk,
                     ),
                   ),
                   const SizedBox(height: 8),

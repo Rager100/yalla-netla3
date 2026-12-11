@@ -834,7 +834,7 @@ class _OfferViewState extends State<_OfferView> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(8)),
-                    child: Text(o.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black)),
+                    child: Text(o.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.onAccent)),
                   ),
                 ),
               ],
@@ -978,7 +978,7 @@ class OfferCard extends StatelessWidget {
                           offer.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.black),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.onAccent),
                         ),
                       ),
                     ),

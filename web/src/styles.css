@@ -1,7 +1,7 @@
 /* ==========================================================================
    يلا نطلع — design tokens (v3, Hadid family)
    Warm near-black canvas (easier on OLED than pure black), layered warm
-   neutrals, green brand accent for actions & rewards, an appetising "ember"
+   neutrals, indigo brand (as light lavender on this dark canvas) for actions & rewards, an appetising "ember"
    for featured food, one hue per category. All text pairs ≥ 4.5:1.
    ========================================================================== */
 :root {
@@ -17,10 +17,11 @@
   --text-soft: #d5d8dd;
   --text-muted: #9ba1ab;
 
-  --accent: #3bd67f;
-  --accent-ink: #000000;
-  --accent-deep: #0e2a19;
-  --accent-line: #3fa668;
+  --accent: #a9a5f5;
+  --accent-ink: #1b1940;
+  --accent-deep: #1c1a3a;
+  --accent-line: #6d69c9;
+  --rose: #b5617e;
   --ember: #ff9a5c;
   --ember-deep: #2a160b;
   --heart: #ff6b6b;

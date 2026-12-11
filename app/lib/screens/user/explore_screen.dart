@@ -473,7 +473,7 @@ class _NextTripCardState extends State<_NextTripCard> {
                             decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(8)),
                             child: Text(
                               kicker,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.onAccent),
                             ),
                           ),
                           const SizedBox(height: 8),

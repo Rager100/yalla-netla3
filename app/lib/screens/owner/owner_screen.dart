@@ -211,8 +211,8 @@ class _NumbersTab extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('جابلك يلا نطلع آخر 30 يوم',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accent)),
+                      Text('جابلك يلا نطلع آخر 30 يوم',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accentOnLabel)),
                       Text('${formatCount(s.broughtGuests)} زبون',
                           style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: AppColors.onLabel)),
                       Text('${s.bookings} حجزوا من التطبيق، و${s.redemptions} مسحوا كود عرضك عند الكاشير',
@@ -342,7 +342,7 @@ class _WeekChart extends StatelessWidget {
                               height: 4 + 56 * (byWeekday[d] ?? 0) / maxV,
                               margin: const EdgeInsets.symmetric(horizontal: 5),
                               decoration: BoxDecoration(
-                                color: (byWeekday[d] ?? 0) == maxV ? AppColors.accent : AppColors.fillStrong,
+                                color: (byWeekday[d] ?? 0) == maxV ? AppColors.accentInk : AppColors.fillStrong,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
@@ -961,7 +961,7 @@ class _MenuItemFormState extends State<_MenuItemForm> {
         Row(
           children: [
             const Expanded(child: Text('من الأكثر طلباً', style: Txt.body)),
-            CupertinoSwitch(value: _popular, activeTrackColor: AppColors.accent, onChanged: (v) => setState(() => _popular = v)),
+            CupertinoSwitch(value: _popular, activeTrackColor: AppColors.accentInk, onChanged: (v) => setState(() => _popular = v)),
           ],
         ),
         const SizedBox(height: 12),

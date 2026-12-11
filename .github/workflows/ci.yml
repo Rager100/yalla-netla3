@@ -32,6 +32,10 @@ jobs:
           rm -f test/widget_test.dart
           # release builds need network access; "my location" on the map needs location
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          # brand icons, drawn by tool/make_icons.py
+          cp -r tool/icons/android/. android/app/src/main/res/
+          cp -r tool/icons/web/. web/
+          sed -i 's/#0175C2/#2D2A6E/g' web/manifest.json
       - name: Build APK
         run: flutter build apk --release
       - name: Build web
