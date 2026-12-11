@@ -6,6 +6,7 @@ class Points {
   static const review = 20;
   static const photo = 10;
   static const video = 30;
+  static const visit = 20; // an offer code redeemed at the cashier
 
   static int forReview({bool photo = false, bool video = false}) =>
       review + (photo ? Points.photo : 0) + (video ? Points.video : 0);
@@ -107,6 +108,16 @@ String formatDate(DateTime d, {bool withDay = true}) {
 }
 
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// "كانون الأول 2026"
+String formatMonthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+
+/// What a points-ledger reason means to the user.
+String pointsReasonLabel(String reason) => switch (reason) {
+      'review' => 'تقييم',
+      'visit' => 'زيارة بكود عرض',
+      _ => reason,
+    };
 
 /// "قبل يومين" style relative day.
 String relativeDay(DateTime d, DateTime now) {

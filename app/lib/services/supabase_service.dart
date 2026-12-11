@@ -36,6 +36,12 @@ class Repository {
 
   Future<void> signOut() => _db.auth.signOut();
 
+  /// Deletes the account and everything it owns, then signs out locally.
+  Future<void> deleteAccount() async {
+    await _db.rpc('delete_my_account');
+    await _db.auth.signOut(scope: SignOutScope.local);
+  }
+
   /// Native Sign in with Apple. Needs the Apple provider switched on in
   /// Supabase (Authentication → Providers → Apple, Client ID = the bundle id).
   Future<void> signInWithApple() async {

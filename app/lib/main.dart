@@ -14,6 +14,7 @@ import 'package:yalla_netla3/screens/owner/owner_screen.dart';
 import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
 import 'package:yalla_netla3/screens/user/ask_screen.dart';
 import 'package:yalla_netla3/screens/user/videos_screen.dart';
+import 'package:yalla_netla3/screens/user/account_pages.dart';
 import 'package:yalla_netla3/screens/user/account_screen.dart';
 import 'package:yalla_netla3/screens/user/explore_screen.dart';
 import 'package:yalla_netla3/screens/user/map_screen.dart';
@@ -41,6 +42,10 @@ Future<void> main() async {
   );
 }
 
+/// An iOS push (swipe from the edge to go back) for a page that lives inside a tab.
+GoRoute _tabPage(String path, Widget child) =>
+    GoRoute(path: path, pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: child));
+
 final _router = GoRouter(
   routes: [
     StatefulShellRoute.indexedStack(
@@ -50,7 +55,22 @@ final _router = GoRouter(
         StatefulShellBranch(routes: [GoRoute(path: '/map', builder: (_, __) => const MapScreen())]),
         StatefulShellBranch(routes: [GoRoute(path: '/trips', builder: (_, __) => const TripsScreen())]),
         StatefulShellBranch(routes: [GoRoute(path: '/review', builder: (_, __) => const ReviewScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/account', builder: (_, __) => const AccountScreen())]),
+        StatefulShellBranch(routes: [
+          GoRoute(
+            path: '/account',
+            builder: (_, __) => const AccountScreen(),
+            // Pages of the account tab: pushed inside it, so the tab bar stays.
+            routes: [
+              _tabPage('profile', const ProfileScreen()),
+              _tabPage('wallet', const WalletScreen()),
+              _tabPage('levels', const LevelsScreen()),
+              _tabPage('bookings', const BookingsScreen()),
+              _tabPage('reviews', const MyReviewsScreen()),
+              _tabPage('friends', const FriendsScreen()),
+              _tabPage('settings', const SettingsScreen()),
+            ],
+          ),
+        ]),
       ],
     ),
     GoRoute(

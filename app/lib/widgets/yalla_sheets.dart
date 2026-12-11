@@ -1267,7 +1267,7 @@ class _AddFriendFormState extends State<_AddFriendForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('اكتب كود صديقك. يلگاه بحسابي ← الربع.', style: Txt.secondary),
+        Text('اكتب كود صديقك. يلگاه بحسابي ← ربعي.', style: Txt.secondary),
         const SizedBox(height: 12),
         TextField(
           controller: _code,
@@ -1306,103 +1306,3 @@ class _AddFriendFormState extends State<_AddFriendForm> {
   }
 }
 
-/// The people you follow, with unfollow and add.
-Future<void> showFriendsSheet(BuildContext context) async {
-  if (!await requireSignIn(context) || !context.mounted) return;
-  await showAppSheet<void>(context, title: 'ربعي', builder: (_) => const _FriendsList());
-}
-
-class _FriendsList extends StatefulWidget {
-  const _FriendsList();
-
-  @override
-  State<_FriendsList> createState() => _FriendsListState();
-}
-
-class _FriendsListState extends State<_FriendsList> {
-  late Future<List<Friend>> _future = repoOf(context).following();
-
-  @override
-  Widget build(BuildContext context) {
-    final code = context.watch<AppState>().profile?.friendCode;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (code != null)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(14)),
-            child: Row(
-              children: [
-                const Expanded(child: Text('كود صداقتك', style: Txt.headline)),
-                Text(code, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 3)),
-                Tappable(
-                  label: 'انسخ الكود',
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: code));
-                    toast(context, 'نسخنا كودك، دزه لربعك');
-                  },
-                  child: const SizedBox(width: 44, height: 44, child: Icon(CupertinoIcons.doc_on_doc, size: 20)),
-                ),
-              ],
-            ),
-          ),
-        const SizedBox(height: 12),
-        FutureBuilder<List<Friend>>(
-          future: _future,
-          builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) {
-              return const Padding(padding: EdgeInsets.all(20), child: CupertinoActivityIndicator());
-            }
-            final list = snap.data ?? const <Friend>[];
-            if (list.isEmpty) return const EmptyNote('ما تتابع أحد بعد.', icon: CupertinoIcons.person_2);
-            return Column(
-              children: [
-                for (final f in list)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        Avatar(name: f.name, size: 40),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [Text(f.name, style: Txt.headline), Text('${formatCount(f.points)} نقطة', style: Txt.footnote)],
-                          ),
-                        ),
-                        Tappable(
-                          label: 'الغي متابعة ${f.name}',
-                          onTap: () async {
-                            try {
-                              await repoOf(context).unfollow(f.id);
-                              setState(() => _future = repoOf(context).following());
-                            } catch (e) {
-                              if (context.mounted) toastError(context, e);
-                            }
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Text('الغي', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () async {
-            final ok = await showAddFriendSheet(context);
-            if (ok == true && mounted) setState(() => _future = repoOf(context).following());
-          },
-          icon: const Icon(CupertinoIcons.person_add, size: 19),
-          label: const Text('ضيف صديق'),
-        ),
-      ],
-    );
-  }
-}

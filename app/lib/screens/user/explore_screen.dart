@@ -317,7 +317,7 @@ class _PointsPill extends StatelessWidget {
     final p = points;
     return Tappable(
       label: p == null ? 'اجمع نقاط' : 'رصيدك ${formatCount(p)} نقطة',
-      onTap: () => context.go('/account'),
+      onTap: () => context.go('/account/wallet'),
       child: Container(
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 12),

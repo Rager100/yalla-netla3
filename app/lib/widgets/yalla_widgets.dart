@@ -669,6 +669,56 @@ class LargeTitlePage extends StatelessWidget {
   }
 }
 
+/// A page pushed inside a tab (حسابي ← محفظة النقاط ...): inline title, a back
+/// button named after the page it returns to, the tab bar still visible.
+class InlinePage extends StatelessWidget {
+  const InlinePage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.previousTitle,
+    this.trailing,
+    this.onRefresh,
+    this.background,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final String? previousTitle;
+  final Widget? trailing;
+  final Future<void> Function()? onRefresh;
+  final Color? background;
+
+  @override
+  Widget build(BuildContext context) {
+    final refresh = onRefresh;
+    final background = this.background ?? AppColors.grouped;
+    return CupertinoPageScaffold(
+      backgroundColor: background,
+      navigationBar: CupertinoNavigationBar(
+        middle: Text(title),
+        previousPageTitle: previousTitle,
+        trailing: trailing,
+        transitionBetweenRoutes: false,
+        backgroundColor: background.withValues(alpha: 0.94),
+        border: Border(bottom: BorderSide(color: AppColors.barLine, width: 0.0)),
+      ),
+      child: CustomScrollView(
+        slivers: [
+          if (refresh != null) CupertinoSliverRefreshControl(onRefresh: refresh),
+          SliverSafeArea(
+            bottom: false,
+            sliver: SliverPadding(
+              padding: EdgeInsets.only(top: 8, bottom: 32 + MediaQuery.paddingOf(context).bottom),
+              sliver: SliverList(delegate: SliverChildListDelegate(children)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Filter pill: outlined, black when selected. 44pt tall hit area.
 class PillChip extends StatelessWidget {
   const PillChip({super.key, required this.label, required this.active, required this.onTap, this.icon});
