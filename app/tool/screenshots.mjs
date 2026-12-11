@@ -19,33 +19,44 @@ const shots = [
   ['07-review', '/review', 6000, []],
   ['08-account', '/account', 6000, [600]],
   ['09-auth', '/auth', 6000, []],
+  ['10-ask', '/ask', 6000, []],
+  ['11-search-open-now', '/search?open=1', 6000, []],
 ];
+// The same screens again in dark mode (the app follows the system appearance).
+const darkShots = ['01-home', '03-map', '04-place', '06-trips', '07-review', '08-account', '10-ask'];
 
 const device = devices['iPhone 13'];
 // Flutter web divides wheel deltas by the pixel ratio; scale them back up.
 const dpr = device.deviceScaleFactor;
 const browser = await chromium.launch();
-const context = await browser.newContext({ ...device, locale: 'ar-IQ' });
-const page = await context.newPage();
-page.on('pageerror', (e) => console.log('pageerror:', e.message));
 
-for (const [name, route, wait, scrolls] of shots) {
-  try {
-    await page.goto(`${base}/#${route}`, { waitUntil: 'load', timeout: 60000 });
-    await page.waitForTimeout(wait);
-    await page.screenshot({ path: `${out}/${name}.png` });
-    let total = 0;
-    for (const [i, y] of scrolls.entries()) {
-      await page.mouse.move(195, 420);
-      await page.mouse.wheel(0, (y - total) * dpr);
-      total = y;
-      await page.waitForTimeout(2500);
-      await page.screenshot({ path: `${out}/${name}-${i + 2}.png` });
+for (const scheme of ['light', 'dark']) {
+  const context = await browser.newContext({ ...device, locale: 'ar-IQ', colorScheme: scheme });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => console.log('pageerror:', e.message));
+  const list = scheme === 'light'
+    ? shots
+    : shots.filter(([n]) => darkShots.includes(n)).map(([n, r, w]) => [`dark-${n}`, r, w, []]);
+
+  for (const [name, route, wait, scrolls] of list) {
+    try {
+      await page.goto(`${base}/#${route}`, { waitUntil: 'load', timeout: 60000 });
+      await page.waitForTimeout(wait);
+      await page.screenshot({ path: `${out}/${name}.png` });
+      let total = 0;
+      for (const [i, y] of scrolls.entries()) {
+        await page.mouse.move(195, 420);
+        await page.mouse.wheel(0, (y - total) * dpr);
+        total = y;
+        await page.waitForTimeout(2500);
+        await page.screenshot({ path: `${out}/${name}-${i + 2}.png` });
+      }
+      console.log('ok', name);
+    } catch (e) {
+      console.log('failed', name, e.message);
     }
-    console.log('ok', name);
-  } catch (e) {
-    console.log('failed', name, e.message);
   }
+  await context.close();
 }
 
 await browser.close();
