@@ -168,6 +168,7 @@ class _AdminScreenState extends State<AdminScreen> {
                   ),
                   const SizedBox(width: 10),
                   CupertinoButton.filled(
+                    color: AppColors.accent,
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     minimumSize: const Size(44, 44),
                     onPressed: _searching ? null : _find,
@@ -233,6 +234,7 @@ class _AdminScreenState extends State<AdminScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.pad, 4, Gap.pad, 8),
             child: CupertinoButton.filled(
+              color: AppColors.accent,
               onPressed: _place == null || _saving ? null : _save,
               child: _saving
                   ? const CupertinoActivityIndicator(color: Colors.white)

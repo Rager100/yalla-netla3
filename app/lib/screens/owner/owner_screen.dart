@@ -358,6 +358,7 @@ class _NumbersTab extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
                   child: GridView.count(
+                    padding: EdgeInsets.zero,
                     crossAxisCount: 3,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),

@@ -72,15 +72,16 @@ void main() {
     await visit('/account/profile', '08-profile');
     await visit('/account/settings', '09-settings');
     await visit('/account/admin', '13-admin', seconds: 4);
-    await visit('/owner', '14-owner', seconds: 5);
     appearance.value = Appearance.dark;
     await wait(tester, 1);
     await visit('/account', '10-account-dark');
     await visit('/account/settings', '11-settings-dark');
     await visit('/account/bookings', '12-bookings-dark');
-    await visit('/owner', '15-owner-dark', seconds: 4);
+    // /owner sits outside the tab shell, so it goes last: dark, then light in place.
+    await visit('/owner', '15-owner-dark', seconds: 5);
     appearance.value = Appearance.system;
-    await wait(tester, 1);
+    await wait(tester, 2);
+    await binding.takeScreenshot('14-owner');
     note('done');
   });
 }
