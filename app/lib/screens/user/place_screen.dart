@@ -122,14 +122,22 @@ class _PlaceScreenState extends State<PlaceScreen> {
             scrolledUnderElevation: 0,
             systemOverlayStyle: _collapsed ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
             automaticallyImplyLeading: false,
-            leading: Center(child: RoundIconButton(icon: CupertinoIcons.left_chevron, label: 'رجوع', onTap: _back, size: 34)),
+            leading: Center(
+              child: RoundIconButton(
+                icon: CupertinoIcons.left_chevron,
+                symbol: Directionality.of(context) == TextDirection.rtl ? 'chevron.right' : 'chevron.left',
+                label: 'رجوع',
+                onTap: _back,
+                size: 34,
+              ),
+            ),
             leadingWidth: 64,
             title: AnimatedOpacity(
               opacity: _collapsed ? 1 : 0,
               duration: const Duration(milliseconds: 180),
               child: Text(place.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-            actions: [HeartButton(place: place), const SizedBox(width: 8)],
+            actions: [HeartButton(place: place, glass: true), const SizedBox(width: 8)],
             shape: _collapsed ? Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)) : null,
             flexibleSpace: FlexibleSpaceBar(
               stretchModes: const [StretchMode.zoomBackground],

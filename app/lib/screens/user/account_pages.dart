@@ -1,4 +1,3 @@
-import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -796,19 +795,19 @@ class SettingsScreen extends StatelessWidget {
               CupertinoListTile(
                 leading: const TileIcon(CupertinoIcons.bell_fill, Color(0xFFFF3B30)),
                 title: const Text('الإشعارات'),
-                trailing: CNSwitch(
+                trailing: AppSwitch(
                   value: profile?.notifications ?? false,
-                  enabled: profile != null,
-                  color: AppColors.accent,
-                  semanticLabel: 'الإشعارات',
-                  onChanged: (v) async {
-                    try {
-                      await repoOf(context).updateProfile(notifications: v);
-                      await app.refreshProfile();
-                    } catch (e) {
-                      if (context.mounted) toastError(context, e);
-                    }
-                  },
+                  label: 'الإشعارات',
+                  onChanged: profile == null
+                      ? null
+                      : (v) async {
+                          try {
+                            await repoOf(context).updateProfile(notifications: v);
+                            await app.refreshProfile();
+                          } catch (e) {
+                            if (context.mounted) toastError(context, e);
+                          }
+                        },
                 ),
               ),
             ],
@@ -823,11 +822,11 @@ class SettingsScreen extends StatelessWidget {
                 width: double.infinity,
                 child: ValueListenableBuilder<Appearance>(
                   valueListenable: appearance,
-                  builder: (_, current, __) => CNSegmentedControl(
+                  builder: (_, current, __) => AppSegmented(
                     labels: [for (final a in Appearance.values) a.label],
-                    selectedIndex: current.index,
-                    semanticLabel: 'المظهر',
-                    onValueChanged: (i) {
+                    index: current.index,
+                    label: 'المظهر',
+                    onChanged: (i) {
                       HapticFeedback.selectionClick();
                       appearance.value = Appearance.values[i];
                     },

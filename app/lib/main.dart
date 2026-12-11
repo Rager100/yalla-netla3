@@ -26,6 +26,7 @@ import 'package:yalla_netla3/screens/user/trips_screen.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -233,17 +234,43 @@ class NavShell extends StatelessWidget {
   /// Room the floating bar takes above the home indicator.
   static const barHeight = 62.0;
 
-  // (SF Symbol, selected SF Symbol, label)
+  // (SF Symbol, selected SF Symbol, Cupertino icon, selected Cupertino icon, label)
   static const _items = [
-    ('house', 'house.fill', 'الرئيسية'),
-    ('map', 'map.fill', 'الخريطة'),
-    ('heart', 'heart.fill', 'طلعاتي'),
-    ('star.bubble', 'star.bubble.fill', 'قيّم'),
-    ('person.crop.circle', 'person.crop.circle.fill', 'حسابي'),
+    ('house', 'house.fill', CupertinoIcons.house, CupertinoIcons.house_fill, 'الرئيسية'),
+    ('map', 'map.fill', CupertinoIcons.map, CupertinoIcons.map_fill, 'الخريطة'),
+    ('heart', 'heart.fill', CupertinoIcons.heart, CupertinoIcons.heart_fill, 'طلعاتي'),
+    ('star.bubble', 'star.bubble.fill', CupertinoIcons.square_pencil, CupertinoIcons.square_pencil_fill, 'قيّم'),
+    ('person.crop.circle', 'person.crop.circle.fill', CupertinoIcons.person_crop_circle,
+        CupertinoIcons.person_crop_circle_fill, 'حسابي'),
   ];
+
+  void _go(int i) {
+    HapticFeedback.selectionClick();
+    shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  }
 
   @override
   Widget build(BuildContext context) {
+    // The web build (previews, CI screenshots) and Android: Flutter's Cupertino bar.
+    if (!onIOSApp) {
+      return Scaffold(
+        extendBody: true,
+        body: shell,
+        bottomNavigationBar: CupertinoTabBar(
+          currentIndex: shell.currentIndex,
+          activeColor: AppColors.accentInk,
+          inactiveColor: AppColors.secondary,
+          iconSize: 26,
+          backgroundColor: AppColors.barBg,
+          border: Border(top: BorderSide(color: AppColors.barLine, width: 0.0)),
+          onTap: _go,
+          items: [
+            for (final (_, _, icon, active, label) in _items)
+              BottomNavigationBarItem(icon: Icon(icon), activeIcon: Icon(active), label: label),
+          ],
+        ),
+      );
+    }
     final mq = MediaQuery.of(context);
     return Scaffold(
       body: Stack(
@@ -263,15 +290,12 @@ class NavShell extends StatelessWidget {
               top: false,
               child: CNTabBar(
                 items: [
-                  for (final (icon, active, label) in _items)
+                  for (final (icon, active, _, _, label) in _items)
                     CNTabBarItem(label: label, icon: CNSymbol(icon), activeIcon: CNSymbol(active)),
                 ],
                 currentIndex: shell.currentIndex,
                 tint: AppColors.accentInk,
-                onTap: (i) {
-                  HapticFeedback.selectionClick();
-                  shell.goBranch(i, initialLocation: i == shell.currentIndex);
-                },
+                onTap: _go,
               ),
             ),
           ),

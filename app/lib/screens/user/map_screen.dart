@@ -250,11 +250,17 @@ class _MapScreenState extends State<MapScreen> {
               children: [
                 RoundIconButton(
                   icon: CupertinoIcons.location_fill,
+                  symbol: 'location.fill',
                   label: 'موقعي',
                   color: _locating ? AppColors.secondary : AppColors.me,
                   onTap: _locating ? null : _locate,
                 ),
-                RoundIconButton(icon: CupertinoIcons.scope, label: 'اعرض كل الأماكن', onTap: () => _fit(visible)),
+                RoundIconButton(
+                  icon: CupertinoIcons.scope,
+                  symbol: 'scope',
+                  label: 'اعرض كل الأماكن',
+                  onTap: () => _fit(visible),
+                ),
               ],
             ),
           ),

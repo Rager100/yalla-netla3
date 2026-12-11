@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,19 @@ import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 
 // ─────────────────────────────────────────────────────────────── helpers
+
+/// The iPhone app (not the web, where Apple's native views don't exist).
+bool get onIOSApp => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+/// iOS 26+: Liquid Glass bars and buttons drawn by UIKit.
+bool get nativeGlass => onIOSApp && PlatformVersion.shouldUseNativeGlass;
+
+/// Apple's own controls (switches, segmented controls) where the system draws them in glass.
+bool get nativeControls => onIOSApp && PlatformVersion.shouldUseNativeControls;
+
+/// SF Symbols, drawn by iOS.
+bool get nativeSymbols => onIOSApp && PlatformVersion.supportsSFSymbols;
+
 
 void toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
@@ -75,13 +89,32 @@ Future<T?> showAppSheet<T>(BuildContext context, {required String title, require
 
 /// iOS action sheet asking to confirm a destructive action. True when confirmed.
 Future<bool> confirmDestructive(BuildContext context, {required String title, required String action, String? message}) async {
-  // The system's own action sheet on iPhone (Liquid Glass on iOS 26+), Cupertino elsewhere.
-  final yes = await CNActionSheet.show<bool>(
+  if (onIOSApp) {
+    // The system's own action sheet (Liquid Glass on iOS 26+).
+    final yes = await CNActionSheet.show<bool>(
+      context: context,
+      title: title,
+      message: message,
+      actions: [CNActionSheetAction(label: action, value: true, isDestructive: true)],
+      cancelLabel: 'إلغاء',
+    );
+    return yes == true;
+  }
+  final m = message;
+  final yes = await showCupertinoModalPopup<bool>(
     context: context,
-    title: title,
-    message: message,
-    actions: [CNActionSheetAction(label: action, value: true, isDestructive: true)],
-    cancelLabel: 'إلغاء',
+    builder: (ctx) => CupertinoActionSheet(
+      title: Text(title),
+      message: m == null ? null : Text(m),
+      actions: [
+        CupertinoActionSheetAction(
+          isDestructiveAction: true,
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(action),
+        ),
+      ],
+      cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+    ),
   );
   return yes == true;
 }
@@ -138,6 +171,18 @@ class CloseCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (nativeGlass) {
+      return SizedBox(
+        width: 44,
+        height: 44,
+        child: CNButton.icon(
+          icon: CNSymbol('xmark', size: 15, weight: CNSymbolWeight.semibold, color: AppColors.label),
+          config: const CNButtonConfig(style: CNButtonStyle.glass),
+          semanticLabel: 'إغلاق',
+          onPressed: onTap,
+        ),
+      );
+    }
     return Tappable(
       label: 'إغلاق',
       onTap: onTap,
@@ -157,9 +202,18 @@ class CloseCircleButton extends StatelessWidget {
   }
 }
 
-/// White round button floating over photos or the map.
+/// Round button floating over photos or the map: Liquid Glass on iOS 26+
+/// when given an SF Symbol, a white circle otherwise.
 class RoundIconButton extends StatelessWidget {
-  const RoundIconButton({super.key, required this.icon, required this.label, required this.onTap, this.color, this.size = 38});
+  const RoundIconButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+    this.size = 38,
+    this.symbol,
+  });
 
   final IconData icon;
   final String label;
@@ -167,8 +221,31 @@ class RoundIconButton extends StatelessWidget {
   final Color? color;
   final double size;
 
+  /// SF Symbol drawn by iOS (with glass) instead of [icon].
+  final String? symbol;
+
   @override
   Widget build(BuildContext context) {
+    final sf = symbol;
+    if (sf != null && nativeGlass) {
+      return SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: CNButton.icon(
+              icon: CNSymbol(sf, size: 17, weight: CNSymbolWeight.semibold, color: color ?? AppColors.label),
+              config: const CNButtonConfig(style: CNButtonStyle.glass),
+              enabled: onTap != null,
+              semanticLabel: label,
+              onPressed: onTap ?? () {},
+            ),
+          ),
+        ),
+      );
+    }
     return Tappable(
       label: label,
       onTap: onTap,
@@ -308,26 +385,51 @@ class RatingRow extends StatelessWidget {
 
 /// Save / unsave a place. Asks guests to sign in first.
 class HeartButton extends StatelessWidget {
-  const HeartButton({super.key, required this.place, this.size = 34});
+  const HeartButton({super.key, required this.place, this.size = 34, this.glass = false});
 
   final Place place;
   final double size;
 
+  /// Liquid Glass on iOS 26+ (for page headers; cards in lists stay Flutter-drawn).
+  final bool glass;
+
   @override
   Widget build(BuildContext context) {
     final fav = context.watch<AppState>().favorites.contains(place.id);
+    final label = fav ? 'شيل ${place.name} من المحفوظات' : 'احفظ ${place.name}';
+    Future<void> toggle() async {
+      HapticFeedback.lightImpact();
+      if (!await requireSignIn(context) || !context.mounted) return;
+      try {
+        await context.read<AppState>().toggleFavorite(place.id);
+      } catch (e) {
+        if (context.mounted) toastError(context, e);
+      }
+    }
+
+    if (glass && nativeGlass) {
+      return SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: CNButton.icon(
+              icon: CNSymbol(fav ? 'heart.fill' : 'heart', size: 17, weight: CNSymbolWeight.semibold,
+                  color: fav ? AppColors.heart : AppColors.label),
+              config: const CNButtonConfig(style: CNButtonStyle.glass),
+              semanticLabel: label,
+              onPressed: toggle,
+            ),
+          ),
+        ),
+      );
+    }
     return Tappable(
-      label: fav ? 'شيل ${place.name} من المحفوظات' : 'احفظ ${place.name}',
+      label: label,
       selected: fav,
-      onTap: () async {
-        HapticFeedback.lightImpact();
-        if (!await requireSignIn(context) || !context.mounted) return;
-        try {
-          await context.read<AppState>().toggleFavorite(place.id);
-        } catch (e) {
-          if (context.mounted) toastError(context, e);
-        }
-      },
+      onTap: toggle,
       child: SizedBox(
         width: 48,
         height: 48,
@@ -671,7 +773,7 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
   Widget build(BuildContext context) {
     final refresh = widget.onRefresh;
     final background = widget.background ?? AppColors.bg;
-    final glass = PlatformVersion.shouldUseNativeGlass;
+    final glass = nativeGlass;
     // CupertinoPageScaffold scrolls to the top when the status bar is tapped,
     // through the primary scroll controller.
     return PrimaryScrollController(
@@ -746,7 +848,7 @@ class _InlinePageState extends State<InlinePage> {
   Widget build(BuildContext context) {
     final refresh = widget.onRefresh;
     final background = widget.background ?? AppColors.grouped;
-    final glass = PlatformVersion.shouldUseNativeGlass;
+    final glass = nativeGlass;
     final top = MediaQuery.paddingOf(context).top;
     final canPop = ModalRoute.of(context)?.canPop ?? false;
     final trailing = widget.trailing;
@@ -1044,7 +1146,7 @@ class TileIcon extends StatelessWidget {
         color: color,
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(7.5)),
       ),
-      child: sf != null && PlatformVersion.supportsSFSymbols
+      child: sf != null && nativeSymbols
           ? CNIcon(symbol: CNSymbol(sf, size: 17, color: Colors.white))
           : Icon(icon, size: 18, color: Colors.white),
     );
@@ -1069,7 +1171,7 @@ class GlassIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (PlatformVersion.shouldUseNativeGlass) {
+    if (nativeGlass) {
       return SizedBox(
         width: 44,
         height: 44,
@@ -1094,6 +1196,58 @@ class GlassIconButton extends StatelessWidget {
         ),
         child: Icon(fallback, size: 20, color: AppColors.label),
       ),
+    );
+  }
+}
+
+/// An on/off switch: UIKit's own on the iPhone, Cupertino's elsewhere.
+class AppSwitch extends StatelessWidget {
+  const AppSwitch({super.key, required this.value, required this.onChanged, this.label});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final change = onChanged;
+    if (nativeControls) {
+      return CNSwitch(
+        value: value,
+        enabled: change != null,
+        color: AppColors.accent,
+        semanticLabel: label,
+        onChanged: change ?? (_) {},
+      );
+    }
+    return CupertinoSwitch(value: value, activeTrackColor: AppColors.accent, onChanged: change);
+  }
+}
+
+/// A segmented control: UIKit's own on the iPhone, Cupertino's elsewhere.
+class AppSegmented extends StatelessWidget {
+  const AppSegmented({super.key, required this.labels, required this.index, required this.onChanged, this.label});
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    if (nativeControls) {
+      return CNSegmentedControl(labels: labels, selectedIndex: index, semanticLabel: label, onValueChanged: onChanged);
+    }
+    return CupertinoSlidingSegmentedControl<int>(
+      groupValue: index,
+      onValueChanged: (i) {
+        if (i != null) onChanged(i);
+      },
+      children: {
+        for (var i = 0; i < labels.length; i++)
+          i: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(labels[i], style: const TextStyle(fontSize: 15)),
+          ),
+      },
     );
   }
 }
