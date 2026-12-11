@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
@@ -66,6 +68,24 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  bool get _appleAvailable => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  Future<void> _apple() async {
+    setState(() => _busy = true);
+    try {
+      await repoOf(context).signInWithApple();
+      if (mounted) _close();
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (mounted) setState(() => _busy = false);
+      if (e.code != AuthorizationErrorCode.canceled && mounted) toast(context, 'ما گدرنا ندخلك بـ Apple، جرّب مرة ثانية');
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        toastError(context, e);
+      }
+    }
+  }
+
   Widget _label(String text) => Padding(
         padding: const EdgeInsets.only(bottom: 6, top: 14),
         child: Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
@@ -96,6 +116,22 @@ class _AuthScreenState extends State<AuthScreen> {
                 style: Txt.secondary,
               ),
               const SizedBox(height: 22),
+              if (_appleAvailable) ...[
+                FilledButton.icon(
+                  onPressed: _busy ? null : _apple,
+                  icon: const Icon(Icons.apple, size: 22),
+                  label: const Text('المتابعة بـ Apple'),
+                ),
+                const SizedBox(height: 18),
+                const Row(
+                  children: [
+                    Expanded(child: Divider()),
+                    Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('أو بالإيميل', style: Txt.footnote)),
+                    Expanded(child: Divider()),
+                  ],
+                ),
+                const SizedBox(height: 18),
+              ],
               SizedBox(
                 width: double.infinity,
                 child: CupertinoSlidingSegmentedControl<bool>(

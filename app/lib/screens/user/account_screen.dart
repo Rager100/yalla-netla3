@@ -10,6 +10,7 @@ import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
 /// iOS Settings-style account tab.
@@ -72,6 +73,26 @@ class AccountScreen extends StatelessWidget {
             ),
           ],
         ),
+        if (app.signedIn)
+          CupertinoListSection.insetGrouped(
+            backgroundColor: AppColors.grouped,
+            header: const Text('الربع'),
+            children: [
+              CupertinoListTile(
+                leading: const TileIcon(CupertinoIcons.person_2_fill, Color(0xFF0A84FF)),
+                title: const Text('ربعي'),
+                additionalInfo: profile?.friendCode == null ? null : Text('كودك ${profile!.friendCode}'),
+                trailing: const CupertinoListTileChevron(),
+                onTap: () => showFriendsSheet(context),
+              ),
+              CupertinoListTile(
+                leading: const TileIcon(CupertinoIcons.person_add, Color(0xFF34C759)),
+                title: const Text('ضيف صديق بكوده'),
+                trailing: const CupertinoListTileChevron(),
+                onTap: () => showAddFriendSheet(context),
+              ),
+            ],
+          ),
         CupertinoListSection.insetGrouped(
           backgroundColor: AppColors.grouped,
           header: const Text('الإعدادات'),

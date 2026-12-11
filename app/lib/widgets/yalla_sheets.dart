@@ -1189,3 +1189,220 @@ class EventCard extends StatelessWidget {
     );
   }
 }
+
+
+// ─────────────────────────────────────────────────────────────── friends
+
+/// Follow someone by the 6-letter code they see in their account.
+Future<bool?> showAddFriendSheet(BuildContext context) async {
+  if (!await requireSignIn(context) || !context.mounted) return null;
+  return showAppSheet<bool>(context, title: 'ضيف صديق', builder: (_) => const _AddFriendForm());
+}
+
+class _AddFriendForm extends StatefulWidget {
+  const _AddFriendForm();
+
+  @override
+  State<_AddFriendForm> createState() => _AddFriendFormState();
+}
+
+class _AddFriendFormState extends State<_AddFriendForm> {
+  final _code = TextEditingController();
+  Friend? _found;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _find() async {
+    final code = _code.text.trim().toUpperCase();
+    if (code.length != 6) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _found = null;
+    });
+    try {
+      final repo = repoOf(context);
+      final f = await repo.findByFriendCode(code);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        if (f == null) {
+          _error = 'ما لگينا أحد بهالكود';
+        } else if (f.id == repo.currentUser?.id) {
+          _error = 'هذا كودك إنت';
+        } else {
+          _found = f;
+        }
+      });
+    } catch (e) {
+      if (mounted) setState(() => _busy = false);
+      if (mounted) toastError(context, e);
+    }
+  }
+
+  Future<void> _follow(Friend f) async {
+    setState(() => _busy = true);
+    try {
+      await repoOf(context).follow(f.id);
+      HapticFeedback.mediumImpact();
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        toastError(context, e);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = _found;
+    final mine = context.watch<AppState>().profile?.friendCode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('اكتب كود صديقك. يلگاه بحسابي ← الربع.', style: Txt.secondary),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _code,
+          autofocus: true,
+          textDirection: TextDirection.ltr,
+          textCapitalization: TextCapitalization.characters,
+          maxLength: 6,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 4),
+          decoration: const InputDecoration(hintText: 'AB12CD'),
+          onChanged: (v) {
+            if (v.trim().length == 6) _find();
+          },
+          onSubmitted: (_) => _find(),
+        ),
+        if (_busy) const Padding(padding: EdgeInsets.all(12), child: CupertinoActivityIndicator()),
+        if (_error != null) Text(_error!, style: const TextStyle(fontSize: 15, color: AppColors.danger)),
+        if (f != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Avatar(name: f.name, size: 44),
+              const SizedBox(width: 12),
+              Expanded(child: Text(f.name, style: Txt.headline)),
+              Text('${formatCount(f.points)} نقطة', style: Txt.footnote),
+            ],
+          ),
+          const SizedBox(height: 14),
+          FilledButton(onPressed: _busy ? null : () => _follow(f), child: Text('تابع ${f.name}')),
+        ],
+        if (mine != null) ...[
+          const SizedBox(height: 20),
+          Text('كودك إنت: $mine', style: Txt.footnote, textAlign: TextAlign.center),
+        ],
+      ],
+    );
+  }
+}
+
+/// The people you follow, with unfollow and add.
+Future<void> showFriendsSheet(BuildContext context) async {
+  if (!await requireSignIn(context) || !context.mounted) return;
+  await showAppSheet<void>(context, title: 'ربعي', builder: (_) => const _FriendsList());
+}
+
+class _FriendsList extends StatefulWidget {
+  const _FriendsList();
+
+  @override
+  State<_FriendsList> createState() => _FriendsListState();
+}
+
+class _FriendsListState extends State<_FriendsList> {
+  late Future<List<Friend>> _future = repoOf(context).following();
+
+  @override
+  Widget build(BuildContext context) {
+    final code = context.watch<AppState>().profile?.friendCode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (code != null)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(14)),
+            child: Row(
+              children: [
+                const Expanded(child: Text('كود صداقتك', style: Txt.headline)),
+                Text(code, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 3)),
+                Tappable(
+                  label: 'انسخ الكود',
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: code));
+                    toast(context, 'نسخنا كودك، دزه لربعك');
+                  },
+                  child: const SizedBox(width: 44, height: 44, child: Icon(CupertinoIcons.doc_on_doc, size: 20)),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 12),
+        FutureBuilder<List<Friend>>(
+          future: _future,
+          builder: (context, snap) {
+            if (snap.connectionState == ConnectionState.waiting) {
+              return const Padding(padding: EdgeInsets.all(20), child: CupertinoActivityIndicator());
+            }
+            final list = snap.data ?? const <Friend>[];
+            if (list.isEmpty) return const EmptyNote('ما تتابع أحد بعد.', icon: CupertinoIcons.person_2);
+            return Column(
+              children: [
+                for (final f in list)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        Avatar(name: f.name, size: 40),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [Text(f.name, style: Txt.headline), Text('${formatCount(f.points)} نقطة', style: Txt.footnote)],
+                          ),
+                        ),
+                        Tappable(
+                          label: 'الغي متابعة ${f.name}',
+                          onTap: () async {
+                            try {
+                              await repoOf(context).unfollow(f.id);
+                              setState(() => _future = repoOf(context).following());
+                            } catch (e) {
+                              if (context.mounted) toastError(context, e);
+                            }
+                          },
+                          child: const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Text('الغي', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () async {
+            final ok = await showAddFriendSheet(context);
+            if (ok == true && mounted) setState(() => _future = repoOf(context).following());
+          },
+          icon: const Icon(CupertinoIcons.person_add, size: 19),
+          label: const Text('ضيف صديق'),
+        ),
+      ],
+    );
+  }
+}

@@ -122,6 +122,17 @@ class Repository {
     return rows.map(Review.fromJson).toList();
   }
 
+  /// Newest reviews that came with a video, for the videos feed.
+  Future<List<Review>> videoReviews() async {
+    final rows = await _db
+        .from('reviews')
+        .select(_reviewCols)
+        .not('video_path', 'is', null)
+        .order('created_at', ascending: false)
+        .limit(20);
+    return rows.map(Review.fromJson).toList();
+  }
+
   Future<List<Review>> myReviews() async {
     final uid = currentUser?.id;
     if (uid == null) return [];

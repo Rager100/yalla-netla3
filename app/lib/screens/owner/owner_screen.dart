@@ -181,7 +181,7 @@ class _VenueCard extends StatelessWidget {
 String _delta(int now, int before) {
   if (before == 0) return now == 0 ? '' : 'جديد';
   final pct = ((now - before) * 100 / before).round();
-  return pct >= 0 ? '⁦+$pct%⁩' : '⁦$pct%⁩';
+  return pct >= 0 ? '\u2066+$pct%\u2069' : '\u2066$pct%\u2069';
 }
 
 class _NumbersTab extends StatelessWidget {

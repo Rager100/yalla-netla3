@@ -92,6 +92,8 @@ class ExploreScreen extends StatelessWidget {
                 child: EventCard(event: e),
               ),
           ],
+          const SizedBox(height: 18),
+          const _VideosCard(),
           if (featured.isNotEmpty) ...[
             const SizedBox(height: 30),
             const SectionHeader('الأفضل ببغداد', subtitle: 'اختيار الناس 2026'),
@@ -147,6 +149,42 @@ class ExploreScreen extends StatelessWidget {
           ],
         ],
       ],
+    );
+  }
+}
+
+/// Entry to the videos feed.
+class _VideosCard extends StatelessWidget {
+  const _VideosCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
+      child: Tappable(
+        label: 'فيديوهات من الأماكن',
+        onTap: () => context.push('/videos'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(16)),
+          child: const Row(
+            children: [
+              Icon(CupertinoIcons.play_rectangle, size: 24, color: Colors.white),
+              SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('فيديوهات من الأماكن', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                    Text('شوف المكان قبل لا تروح، من الناس اللي راحوا', style: TextStyle(fontSize: 13, color: Color(0xFFD1D1D6))),
+                  ],
+                ),
+              ),
+              Icon(CupertinoIcons.right_chevron, size: 16, color: Colors.white),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
