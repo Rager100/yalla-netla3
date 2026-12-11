@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
@@ -55,7 +56,14 @@ void main() {
       note('shot $name');
     }
 
+    await visit('/', '01-home', seconds: 5);
+    await visit('/map', '01-map', seconds: 5);
+    await visit('/trips', '01-trips');
+    await visit('/review', '01-review');
     await visit('/account', '02-account', seconds: 4);
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -260));
+    await wait(tester, 2);
+    await binding.takeScreenshot('02-account-scrolled');
     await visit('/account/wallet', '03-wallet');
     await visit('/account/bookings', '04-bookings');
     await visit('/account/reviews', '05-reviews');
