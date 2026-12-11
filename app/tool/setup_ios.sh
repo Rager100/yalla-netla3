@@ -67,6 +67,21 @@ if [ -d "$ICONSET" ]; then
   rm -rf "$TMP"
 fi
 
+# Launch screen: the pin alone on the system background (white, or black in dark mode).
+LAUNCH=ios/Runner/Assets.xcassets/LaunchImage.imageset
+BOARD=ios/Runner/Base.lproj/LaunchScreen.storyboard
+if [ -d "$LAUNCH" ] && [ -f "$BOARD" ]; then
+  TMP=$(mktemp -d)
+  swift tool/make_icon.swift "$TMP/mark.png" 360 mark
+  sips -z 360 360 "$TMP/mark.png" --out "$LAUNCH/LaunchImage@3x.png" >/dev/null
+  sips -z 240 240 "$TMP/mark.png" --out "$LAUNCH/LaunchImage@2x.png" >/dev/null
+  sips -z 120 120 "$TMP/mark.png" --out "$LAUNCH/LaunchImage.png" >/dev/null
+  rm -rf "$TMP"
+  if ! grep -q 'systemColor="systemBackgroundColor"' "$BOARD"; then
+    perl -0pi -e 's|<color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>|<color key="backgroundColor" systemColor="systemBackgroundColor"/>|; s|</resources>|    <systemColor name="systemBackgroundColor">\n            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>\n        </systemColor>\n    </resources>|' "$BOARD"
+  fi
+fi
+
 # CocoaPods only when the project still uses it (Swift Package Manager needs nothing here)
 if [ -f ios/Podfile ] && command -v pod >/dev/null 2>&1; then
   (cd ios && pod install)

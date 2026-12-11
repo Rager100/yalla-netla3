@@ -1,11 +1,13 @@
 // Draws the Yalla Netla3 app icon (green pin with an outward arrow on dark ground).
-// Usage (macOS): swift tool/make_icon.swift <output.png> [size]
+// Usage (macOS): swift tool/make_icon.swift <output.png> [size] [mark]
 // Then resize with sips into ios/Runner/Assets.xcassets/AppIcon.appiconset (no alpha).
+// With `mark`: the pin alone on a transparent canvas, for the launch screen.
 import AppKit
 
 let args = CommandLine.arguments
 let out = args.count > 1 ? args[1] : "icon.png"
 let size = CGFloat(args.count > 2 ? Double(args[2]) ?? 1024 : 1024)
+let markOnly = args.count > 3 && args[3] == "mark"
 
 let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size), pixelsHigh: Int(size),
                            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -13,10 +15,12 @@ let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size), pixelsH
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 let ctx = NSGraphicsContext.current!.cgContext
 
-ctx.setFillColor(CGColor(red: 0x0E/255, green: 0x10/255, blue: 0x13/255, alpha: 1))
-ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+if !markOnly {
+  ctx.setFillColor(CGColor(red: 0x0E/255, green: 0x10/255, blue: 0x13/255, alpha: 1))
+  ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+}
 
-let s = size * 0.62 / 64
+let s = size * (markOnly ? 0.9 : 0.62) / 64
 let ox = (size - 64 * s) / 2
 let oy = (size - 64 * s) / 2
 func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * s, y: size - (oy + y * s)) }
