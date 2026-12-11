@@ -226,4 +226,104 @@ void main() {
       expect(plusPoints(20), '\u2066+20\u2069');
     });
   });
+
+  group('opening hours', () {
+    // Friday 11 Dec 2026 is ISO weekday 5.
+    final hours = {for (var d = 1; d <= 7; d++) d: ('12:00', '01:00')};
+
+    test('clock words', () {
+      expect(clockWords('00:00'), '12 بالليل');
+      expect(clockWords('02:00'), '2 بالليل');
+      expect(clockWords('03:30'), '3:30 الفجر');
+      expect(clockWords('09:00'), '9 الصبح');
+      expect(clockWords('14:00'), '2 الظهر');
+      expect(clockWords('18:00'), '6 المسا');
+      expect(clockWords('23:00'), '11 بالليل');
+    });
+
+    test('open across midnight, closing soon, closed', () {
+      expect(openStatus(hours, DateTime(2026, 12, 11, 20, 0)).state, OpenState.open);
+      expect(openStatus(hours, DateTime(2026, 12, 11, 20, 0)).label, 'مفتوح · يسد 1 بالليل');
+      // 00:30 Saturday is still Friday night's hours
+      final late = openStatus(hours, DateTime(2026, 12, 12, 0, 30));
+      expect(late.state, OpenState.closingSoon);
+      expect(late.label, 'يسد بعد 30 دقيقة');
+      final morning = openStatus(hours, DateTime(2026, 12, 11, 9, 0));
+      expect(morning.state, OpenState.closed);
+      expect(morning.label, 'سادّ · يفتح 12 الظهر');
+      expect(openStatus(const {}, DateTime(2026, 12, 11, 9)).state, OpenState.unknown);
+    });
+
+    test('closed until tomorrow', () {
+      final h = {5: ('10:00', '22:00'), 6: ('09:00', '22:00')};
+      expect(openStatus(h, DateTime(2026, 12, 11, 23, 0)).label, 'سادّ · يفتح باچر 9 الصبح');
+    });
+  });
+
+  group('v2 helpers', () {
+    test('money', () {
+      expect(formatIqd(12500), '12,500 د.ع');
+      expect(spendLabel(12300), 'حوالي 12,500 د.ع للشخص');
+    });
+
+    test('top tags', () {
+      expect(topTags({'الأكل': 5, 'الخدمة': 9, 'الجلسة': 0, 'السرعة': 5}, 2), ['الخدمة', 'الأكل']);
+    });
+
+    test('parses a plain request', () {
+      final q = parseAsk('اريد كافيه هادي بالمنصور بيه واي فاي ومفتوح هسة', ['المنصور', 'الكرادة']);
+      expect(q.category, PlaceCategory.cafe);
+      expect(q.area, 'المنصور');
+      expect(q.amenities, contains(Amenity.wifi));
+      expect(q.mood, Mood.work);
+      expect(q.openNow, isTrue);
+      expect(parseAsk('مرحبا', const []).isEmpty, isTrue);
+      expect(parseAsk('كافيه بالعرصات', ['عرصات الهندية']).area, 'عرصات الهندية');
+    });
+
+    test('answers, relaxing soft wishes when nothing fits all of them', () {
+      Place cafe(String id, Set<Amenity> a) => Place(
+            id: id,
+            name: id,
+            area: 'المنصور',
+            category: PlaceCategory.cafe,
+            typeLabel: 'كافيه',
+            priceLevel: 2,
+            rating: 4.5,
+            reviewCount: 1,
+            color: const Color(0xFF333333),
+            amenities: a,
+          );
+      final places = [cafe('a', {Amenity.wifi}), cafe('b', {Amenity.parking})];
+      final strict = answerAsk(places, AskQuery(category: PlaceCategory.cafe, amenities: {Amenity.wifi}), DateTime(2026, 12, 11, 20));
+      expect(strict.places.map((p) => p.id), ['a']);
+      expect(strict.relaxed, isFalse);
+      final loose = answerAsk(places, AskQuery(category: PlaceCategory.cafe, amenities: {Amenity.shisha}), DateTime(2026, 12, 11, 20));
+      expect(loose.relaxed, isTrue);
+      expect(loose.places, hasLength(2));
+    });
+
+    test('Place.fromJson reads hours, services and aspects', () {
+      final p = Place.fromJson({
+        'id': 'x',
+        'name': 'كافيه',
+        'area': 'الجادرية',
+        'category': 'cafe',
+        'type_label': 'كافيه',
+        'hours': {'5': ['10:00', '01:00']},
+        'amenities': ['wifi', 'shisha', 'unknown'],
+        'wifi_mbps': 30,
+        'price_per_person': 9000,
+        'food_total': 45,
+        'food_count': 10,
+        'service_count': 0,
+        'liked_counts': {'القهوة': 3},
+      });
+      expect(p.hours[5], ('10:00', '01:00'));
+      expect(p.amenities, {Amenity.wifi, Amenity.shisha});
+      expect(p.aspects[Aspect.food], 4.5);
+      expect(p.aspects.containsKey(Aspect.service), isFalse);
+      expect(p.likedCounts['القهوة'], 3);
+    });
+  });
 }
