@@ -29,6 +29,10 @@ class AppState extends ChangeNotifier {
   bool placesLoading = true;
   String? placesError;
 
+  /// Live offers and the next two weeks of events, refreshed with the places.
+  List<Offer> offers = [];
+  List<CityEvent> events = [];
+
   Profile? profile;
   Set<String> favorites = {};
   List<Membership> memberships = [];
@@ -53,7 +57,21 @@ class AppState extends ChangeNotifier {
     }
     placesLoading = false;
     notifyListeners();
+    await _loadExtras();
   }
+
+  /// Offers and events: nice to have, so a failure here stays quiet.
+  Future<void> _loadExtras() async {
+    try {
+      final r = await Future.wait([repo.offers(), repo.upcomingEvents()]);
+      offers = r[0] as List<Offer>;
+      events = r[1] as List<CityEvent>;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  List<Offer> offersFor(String placeId) => offers.where((o) => o.placeId == placeId).toList();
+  List<CityEvent> eventsFor(String placeId) => events.where((e) => e.placeId == placeId).toList();
 
   Future<void> _loadUserData() async {
     if (!signedIn) {
@@ -104,6 +122,7 @@ class AppState extends ChangeNotifier {
       places = await repo.places();
       notifyListeners();
     } catch (_) {}
+    await _loadExtras();
   }
 
   @override

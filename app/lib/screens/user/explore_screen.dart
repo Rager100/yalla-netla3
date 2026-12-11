@@ -8,6 +8,7 @@ import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_map.dart';
+import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
 int _byRating(Place a, Place b) {
@@ -28,6 +29,8 @@ class ExploreScreen extends StatelessWidget {
     final restaurants = ranked.where((p) => p.category == PlaceCategory.restaurant).toList();
     final cafes = ranked.where((p) => p.category == PlaceCategory.cafe).toList();
     final night = ranked.where((p) => p.moods.contains(Mood.night)).toList();
+    final now = DateTime.now();
+    final openNow = ranked.where((p) => openStatus(p.hours, now).isOpen).toList();
 
     return LargeTitlePage(
       title: 'وين نطلع؟',
@@ -38,6 +41,14 @@ class ExploreScreen extends StatelessWidget {
         const _SearchPill(),
         const SizedBox(height: 14),
         const _Categories(),
+        const SizedBox(height: 12),
+        ChipsRow(children: [
+          PillChip(label: 'مفتوح هسة', icon: CupertinoIcons.clock, active: false, onTap: () => context.push('/search?open=1')),
+          for (final a in const [Amenity.wifi, Amenity.generator, Amenity.parking, Amenity.family, Amenity.shisha, Amenity.screen])
+            PillChip(label: a.label, icon: a.icon, active: false, onTap: () => context.push('/search?amenity=${a.name}')),
+        ]),
+        const SizedBox(height: 14),
+        const _AskCard(),
         const SizedBox(height: 20),
         if (app.placesLoading && places.isEmpty)
           const Padding(padding: EdgeInsets.all(60), child: Center(child: CupertinoActivityIndicator(radius: 14)))
@@ -45,6 +56,42 @@ class ExploreScreen extends StatelessWidget {
           ErrorRetry(message: app.placesError!, onRetry: app.loadPlaces)
         else ...[
           _NextTripCard(fallback: featured.isNotEmpty ? featured.first : (ranked.isEmpty ? null : ranked.first)),
+          if (openNow.isNotEmpty) ...[
+            const SizedBox(height: 30),
+            SectionHeader(
+              'مفتوح هسة',
+              subtitle: 'حسب ساعات دوامهم',
+              action: 'شوف الكل',
+              onAction: () => context.push('/search?open=1'),
+            ),
+            const SizedBox(height: 12),
+            PlaceCarousel(places: openNow),
+          ],
+          if (app.offers.isNotEmpty) ...[
+            const SizedBox(height: 30),
+            const SectionHeader('عروض اليوم', subtitle: 'خذ الكود وورّيه للكاشير'),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 195,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
+                itemCount: app.offers.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 14),
+                itemBuilder: (_, i) => OfferCard(offer: app.offers[i]),
+              ),
+            ),
+          ],
+          if (app.events.isNotEmpty) ...[
+            const SizedBox(height: 30),
+            const SectionHeader('فعاليات هالأسبوع', subtitle: 'مباريات، موسيقى، وأكثر'),
+            const SizedBox(height: 12),
+            for (final e in app.events.take(4))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Gap.pad, 0, Gap.pad, 12),
+                child: EventCard(event: e),
+              ),
+          ],
           if (featured.isNotEmpty) ...[
             const SizedBox(height: 30),
             const SectionHeader('الأفضل ببغداد', subtitle: 'اختيار الناس 2026'),
@@ -100,6 +147,42 @@ class ExploreScreen extends StatelessWidget {
           ],
         ],
       ],
+    );
+  }
+}
+
+/// Entry to the assistant: ask in plain Iraqi Arabic.
+class _AskCard extends StatelessWidget {
+  const _AskCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
+      child: Tappable(
+        label: 'اسأل يلا نطلع',
+        onTap: () => context.push('/ask'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
+          child: const Row(
+            children: [
+              Icon(CupertinoIcons.sparkles, size: 22, color: AppColors.accentInk),
+              SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('اسأل يلا نطلع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text('«اريد كافيه هادي بيه واي فاي ومفتوح هسة»', style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+              Icon(CupertinoIcons.right_chevron, size: 16, color: AppColors.accentInk),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

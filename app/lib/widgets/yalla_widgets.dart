@@ -424,6 +424,8 @@ class PlaceCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
+            const SizedBox(height: 2),
+            OpenStatusText(place),
           ],
         ),
       ),
@@ -443,7 +445,7 @@ class PlaceCarousel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: imageHeight + 90,
+      height: imageHeight + 112,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
@@ -498,17 +500,81 @@ class PlaceRow extends StatelessWidget {
                   RatingRow(value: place.rating, count: place.reviewCount),
                   const SizedBox(height: 3),
                   Text(
-                    '${place.typeLabel} · ${place.area} · ${place.price}',
+                    place.pricePerPerson == null
+                        ? '${place.typeLabel} · ${place.area}'
+                        : '${place.typeLabel} · ${place.area} · ${spendLabel(place.pricePerPerson!)}',
                     style: Txt.footnote,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: 2),
+                  OpenStatusText(place),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+Color openStatusColor(OpenState s) => switch (s) {
+      OpenState.open => AppColors.accentInk,
+      OpenState.closingSoon => AppColors.amberInk,
+      OpenState.closed => AppColors.danger,
+      OpenState.unknown => AppColors.secondary,
+    };
+
+/// "مفتوح · يسد 12 بالليل" (green), "يسد بعد 40 دقيقة" (amber), "سادّ · يفتح…" (red).
+/// The words carry the meaning; colour only repeats it.
+class OpenStatusText extends StatelessWidget {
+  const OpenStatusText(this.place, {super.key, this.size = 13});
+  final Place place;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = openStatus(place.hours, DateTime.now());
+    if (s.state == OpenState.unknown) return const SizedBox.shrink();
+    return Text(
+      s.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: openStatusColor(s.state)),
+    );
+  }
+}
+
+/// Services a place offers, as icon + label chips.
+class AmenityChips extends StatelessWidget {
+  const AmenityChips(this.place, {super.key});
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) {
+    final order = Amenity.values.where(place.amenities.contains);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final a in order)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(a.icon, size: 15, color: AppColors.label),
+                const SizedBox(width: 6),
+                Text(
+                  a == Amenity.wifi && place.wifiMbps != null ? 'واي فاي ${place.wifiMbps} ميگا' : a.label,
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -756,6 +822,27 @@ class Avatar extends StatelessWidget {
   }
 }
 
+/// "زيارة مؤكدة": the reviewer booked here through the app or redeemed an offer.
+class VerifiedBadge extends StatelessWidget {
+  const VerifiedBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(8)),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(CupertinoIcons.checkmark_seal_fill, size: 13, color: AppColors.accentInk),
+          SizedBox(width: 4),
+          Text('زيارة مؤكدة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+        ],
+      ),
+    );
+  }
+}
+
 /// Booking status as a coloured pill; the text is always there, colour is a second cue.
 class StatusPill extends StatelessWidget {
   const StatusPill({super.key, required this.status});
@@ -764,7 +851,7 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (status) {
-      BookingStatus.pending => (const Color(0xFFFFF4E5), const Color(0xFF9A5B00)),
+      BookingStatus.pending => (AppColors.amberTint, AppColors.amberInk),
       BookingStatus.confirmed => (AppColors.accentTint, AppColors.accentInk),
       BookingStatus.cancelled => (AppColors.fill, AppColors.secondary),
     };

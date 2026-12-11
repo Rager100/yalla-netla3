@@ -1,0 +1,284 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/widgets/yalla_sheets.dart';
+import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+
+class _Msg {
+  const _Msg.user(this.text)
+      : fromUser = true,
+        places = const [],
+        events = const [];
+  const _Msg.bot(this.text, {this.places = const [], this.events = const []}) : fromUser = false;
+
+  final bool fromUser;
+  final String text;
+  final List<Place> places;
+  final List<CityEvent> events;
+}
+
+const _suggestions = [
+  'اريد كافيه هادي بيه واي فاي ومفتوح هسة',
+  'وين أشوف المباراة؟',
+  'عشاء عائلي بالكرادة بيه باركينگ',
+  'مكان رخيص للربع بيه أرگيلة',
+];
+
+/// "اسأل يلا نطلع": plain-language search. Uses Claude through the `ask`
+/// Edge Function when it is set up, and understands common requests offline.
+class AskScreen extends StatefulWidget {
+  const AskScreen({super.key});
+
+  @override
+  State<AskScreen> createState() => _AskScreenState();
+}
+
+class _AskScreenState extends State<AskScreen> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  final List<_Msg> _msgs = [
+    const _Msg.bot('هلا! گلّي شنو تدوّر عليه: نوع المكان، المنطقة، وشنو يهمك (واي فاي، عوائل، مفتوح هسة…).'),
+  ];
+  bool _thinking = false;
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
+  void _toEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  Map<String, dynamic> _brief(Place p, DateTime now) => {
+        'id': p.id,
+        'name': p.name,
+        'area': p.area,
+        'category': p.category.name,
+        'type': p.typeLabel,
+        'rating': p.rating,
+        'open_now': openStatus(p.hours, now).isOpen,
+        'hours_today': p.hours[now.weekday] == null ? null : '${p.hours[now.weekday]!.$1}-${p.hours[now.weekday]!.$2}',
+        'amenities': [for (final a in p.amenities) a.label],
+        'wifi_mbps': p.wifiMbps,
+        'price_per_person_iqd': p.pricePerPerson,
+        'suits': [for (final m in p.moods) m.audience],
+        'tags': p.tags,
+      };
+
+  Future<void> _send(String text) async {
+    final q = text.trim();
+    if (q.isEmpty || _thinking) return;
+    _input.clear();
+    setState(() {
+      _msgs.add(_Msg.user(q));
+      _thinking = true;
+    });
+    _toEnd();
+
+    final app = context.read<AppState>();
+    final repo = repoOf(context);
+    final now = DateTime.now();
+    _Msg answer;
+
+    final wantsEvents = normalizeArabic(q).contains(RegExp('مباراه|ماتش|الكلاسيكو|حفله|فعاليه|فعاليات|طرب'));
+    final ai = await repo.askAssistant(q, [for (final p in app.places) _brief(p, now)]);
+    if (ai != null) {
+      final byId = {for (final p in app.places) p.id: p};
+      answer = _Msg.bot(ai.reply, places: ai.placeIds.map((id) => byId[id]).whereType<Place>().take(4).toList());
+    } else if (wantsEvents) {
+      final e = app.events.where((e) => e.kind == EventKind.match || !q.contains('مباراة')).take(3).toList();
+      answer = e.isEmpty
+          ? const _Msg.bot('ما عدنا فعاليات مسجلة هالأسبوع. جرّب «كافيه بيه شاشة مباريات».')
+          : _Msg.bot('هذني الجاي:', events: e);
+    } else {
+      final parsed = parseAsk(q, app.places.map((p) => p.area).toSet());
+      if (parsed.isEmpty) {
+        answer = const _Msg.bot('ما فهمت عليك زين. جرّب تكتب نوع المكان والمنطقة، مثلاً: «مطعم عائلي بالمنصور بيه باركينگ».');
+      } else {
+        final found = answerAsk(app.places, parsed, now);
+        final wanted = [
+          if (parsed.category != null) parsed.category!.singular,
+          if (parsed.area != null) 'ب${parsed.area}',
+          for (final a in parsed.amenities) a.label,
+          if (parsed.mood != null) 'يناسب ${parsed.mood!.audience}',
+          if (parsed.openNow) 'مفتوح هسة',
+          if (parsed.cheap) 'رخيص',
+        ].join(' · ');
+        final lead = found.places.isEmpty
+            ? 'ما لگيت مكان يناسب: $wanted'
+            : found.relaxed
+                ? 'دوّرت على: $wanted.\nما لگيت مكان بكل هذني، بس هذني أقرب شي:'
+                : 'دوّرت على: $wanted.\nلگيتلك ${countLabel(found.places.length)}:';
+        answer = _Msg.bot(lead, places: found.places);
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _msgs.add(answer);
+      _thinking = false;
+    });
+    _toEnd();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(CupertinoIcons.sparkles, size: 20, color: AppColors.accentInk),
+            SizedBox(width: 8),
+            Text('اسأل يلا نطلع'),
+          ],
+        ),
+        actions: [CloseCircleButton(onTap: _close), const SizedBox(width: 8)],
+        shape: const Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              controller: _scroll,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              children: [
+                for (final m in _msgs) _Bubble(msg: m),
+                if (_thinking)
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(padding: EdgeInsets.all(12), child: CupertinoActivityIndicator()),
+                  ),
+                if (_msgs.length == 1) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [for (final s in _suggestions) PillChip(label: s, active: false, onTap: () => _send(s))],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Container(
+            padding: EdgeInsets.fromLTRB(12, 8, 12, 8 + bottom),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.separator, width: 0.5))),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: _send,
+                    minLines: 1,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      hintText: 'اسأل بالعراقي…',
+                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Tappable(
+                  label: 'إرسال',
+                  onTap: () => _send(_input.text),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: const BoxDecoration(color: AppColors.label, shape: BoxShape.circle),
+                    child: const Icon(CupertinoIcons.arrow_up, color: Colors.white, size: 20),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.msg});
+  final _Msg msg;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = msg.fromUser;
+    final first = msg.places.isEmpty ? null : msg.places.first;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: user ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 300),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: user ? AppColors.label : AppColors.grouped,
+                borderRadius: BorderRadiusDirectional.only(
+                  topStart: const Radius.circular(18),
+                  topEnd: const Radius.circular(18),
+                  bottomStart: Radius.circular(user ? 18 : 4),
+                  bottomEnd: Radius.circular(user ? 4 : 18),
+                ),
+              ),
+              child: Text(msg.text, style: TextStyle(fontSize: 16, height: 1.5, color: user ? Colors.white : AppColors.label)),
+            ),
+          ),
+          for (final p in msg.places)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 330),
+                child: Container(
+                  decoration: BoxDecoration(border: Border.all(color: AppColors.separator), borderRadius: BorderRadius.circular(14)),
+                  child: PlaceRow(place: p, padding: const EdgeInsets.all(8)),
+                ),
+              ),
+            ),
+          for (final e in msg.events)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: EventCard(event: e)),
+            ),
+          if (first != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton(
+                onPressed: () async {
+                  final ok = await showBookingSheet(context, first);
+                  if (ok == true && context.mounted) toast(context, 'انرسل طلب الحجز');
+                },
+                child: Text('احجز بـ${first.name}'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

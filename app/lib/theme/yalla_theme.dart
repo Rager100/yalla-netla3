@@ -24,6 +24,8 @@ class AppColors {
   static const starEmpty = Color(0xFFD9D9DE);
   static const heart = Color(0xFFE5484D);
   static const danger = Color(0xFFD92D20);
+  static const amberInk = Color(0xFF9A5B00); // "closing soon", pending (5.0:1 on its tint)
+  static const amberTint = Color(0xFFFFF4E5);
   static const me = Color(0xFF0A84FF); // iOS blue: "you are here"
   static const hud = Color(0xFF1C1C1E); // toasts
 

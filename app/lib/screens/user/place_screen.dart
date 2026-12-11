@@ -27,6 +27,7 @@ class PlaceScreen extends StatefulWidget {
 class _PlaceScreenState extends State<PlaceScreen> {
   final _scroll = ScrollController();
   late Future<List<Review>> _reviews;
+  late Future<List<MenuItem>> _menu;
   bool _showAll = false;
   bool _collapsed = false;
 
@@ -34,6 +35,8 @@ class _PlaceScreenState extends State<PlaceScreen> {
   void initState() {
     super.initState();
     _reviews = _loadReviews();
+    _menu = repoOf(context).menu(widget.placeId).catchError((_) => <MenuItem>[]);
+    repoOf(context).logEvent(widget.placeId, 'view');
     _scroll.addListener(() {
       final c = _scroll.hasClients && _scroll.offset > _galleryHeight - kToolbarHeight - 30;
       if (c != _collapsed) setState(() => _collapsed = c);
@@ -101,6 +104,8 @@ class _PlaceScreenState extends State<PlaceScreen> {
     final plural = place.category == PlaceCategory.entertainment ? 'أماكن ترفيه' : place.category.label;
     final phone = place.phone;
     final whatsapp = place.whatsapp;
+    final offers = app.offersFor(place.id);
+    final events = app.eventsFor(place.id);
     final open = place.openUntil;
 
     return Scaffold(
@@ -143,19 +148,14 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   Text('#$rank من $total $plural ببغداد', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ],
                 const SizedBox(height: 4),
-                Text('${place.typeLabel} · ${place.price} · ${place.area}', style: Txt.secondary),
-                if (open != null && open.trim().isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      const Icon(CupertinoIcons.clock, size: 16, color: AppColors.accentInk),
-                      const SizedBox(width: 6),
-                      Text(
-                        'مفتوح لحد $open',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk),
-                      ),
-                    ],
-                  ),
+                Text('${place.typeLabel} · ${place.area}', style: Txt.secondary),
+                const SizedBox(height: 6),
+                OpenStatusText(place, size: 15),
+                if (place.hours.isEmpty && open != null && open.trim().isNotEmpty)
+                  Text('مفتوح لحد $open', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk)),
+                if (place.pricePerPerson != null) ...[
+                  const SizedBox(height: 2),
+                  Text(spendLabel(place.pricePerPerson!), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ],
                 const SizedBox(height: 20),
                 Row(
@@ -164,27 +164,98 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     _Action(
                       icon: CupertinoIcons.phone_fill,
                       label: 'اتصال',
-                      onTap: phone == null || phone.isEmpty ? null : () => _open(Uri(scheme: 'tel', path: phone)),
+                      onTap: phone == null || phone.isEmpty
+                          ? null
+                          : () {
+                              repoOf(context).logEvent(place.id, 'call');
+                              _open(Uri(scheme: 'tel', path: phone));
+                            },
                     ),
                     _Action(
                       icon: CupertinoIcons.chat_bubble_text_fill,
                       label: 'واتساب',
                       onTap: whatsapp == null || whatsapp.isEmpty
                           ? null
-                          : () => _open(Uri.parse(
+                          : () {
+                              repoOf(context).logEvent(place.id, 'whatsapp');
+                              _open(Uri.parse(
                                 'https://wa.me/$whatsapp?text=${Uri.encodeComponent('مرحبا، شفت ${place.name} على تطبيق يلا نطلع وأريد أستفسر')}',
-                              )),
+                              ));
+                            },
                     ),
-                    _Action(icon: directionsIcon, label: 'الاتجاهات', onTap: () => openDirections(context, place)),
+                    _Action(
+                      icon: directionsIcon,
+                      label: 'الاتجاهات',
+                      onTap: () {
+                        repoOf(context).logEvent(place.id, 'directions');
+                        openDirections(context, place);
+                      },
+                    ),
                     _Action(
                       icon: CupertinoIcons.doc_text_fill,
                       label: 'المنيو',
-                      onTap: () => toast(context, 'المنيو راح يتوفر قريباً'),
+                      onTap: () async {
+                        final items = await _menu;
+                        if (context.mounted) showMenuSheet(context, place, items);
+                      },
                     ),
                   ],
                 ),
+                for (final o in offers) ...[
+                  const SizedBox(height: 18),
+                  _OfferStrip(offer: o),
+                ],
                 const SizedBox(height: 22),
                 const Divider(height: 0.5),
+                if (place.amenities.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  const Text('الخدمات', style: Txt.title3),
+                  const SizedBox(height: 10),
+                  AmenityChips(place),
+                  const SizedBox(height: 20),
+                  const Divider(height: 0.5),
+                ],
+                FutureBuilder<List<MenuItem>>(
+                  future: _menu,
+                  builder: (context, snap) {
+                    final items = snap.data ?? const <MenuItem>[];
+                    if (items.isEmpty) return const SizedBox.shrink();
+                    final top = [...items.where((i) => i.popular), ...items.where((i) => !i.popular)].take(3).toList();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            const Expanded(child: Text('المنيو', style: Txt.title3)),
+                            Tappable(
+                              label: 'كل المنيو',
+                              onTap: () => showMenuSheet(context, place, items),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  'كل المنيو (${items.length})',
+                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        for (final i in top) MenuRow(item: i),
+                        const SizedBox(height: 14),
+                        const Divider(height: 0.5),
+                      ],
+                    );
+                  },
+                ),
+                if (events.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  const Text('فعاليات جاية', style: Txt.title3),
+                  const SizedBox(height: 10),
+                  for (final e in events) Padding(padding: const EdgeInsets.only(bottom: 10), child: EventCard(event: e)),
+                  const SizedBox(height: 10),
+                  const Divider(height: 0.5),
+                ],
                 if (place.tags.isNotEmpty || place.moods.isNotEmpty) ...[
                   const SizedBox(height: 20),
                   const Text('عن المكان', style: Txt.title3),
@@ -231,6 +302,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 const Divider(height: 0.5),
                 const SizedBox(height: 20),
                 _ReviewsSummary(place: place),
+                _Highlights(place: place),
                 const SizedBox(height: 14),
                 OutlinedButton.icon(
                   onPressed: () => _writeReview(place),
@@ -474,12 +546,20 @@ class _ReviewTile extends StatelessWidget {
                   ],
                 ),
               ),
+              if (review.verified) const VerifiedBadge(),
             ],
           ),
           const SizedBox(height: 10),
           Semantics(label: '${review.rating} من 5', excludeSemantics: true, child: Stars(value: review.rating.toDouble(), size: 15)),
           const SizedBox(height: 6),
           Text(review.body, style: Txt.callout),
+          if (review.liked.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('عجبه: ${review.liked.join('، ')}', style: const TextStyle(fontSize: 13, color: AppColors.accentInk)),
+            ),
+          if (review.disliked.isNotEmpty)
+            Text('ما عجبه: ${review.disliked.join('، ')}', style: const TextStyle(fontSize: 13, color: AppColors.amberInk)),
           if (photo != null) ...[
             const SizedBox(height: 10),
             ClipRRect(
@@ -509,6 +589,128 @@ class _ReviewTile extends StatelessWidget {
                 ),
               ),
             ),
+          if (review.reply != null)
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.grouped, borderRadius: BorderRadius.circular(12)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('رد المكان', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(review.reply!.body, style: Txt.subhead),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A live offer at this place, with the button to take a code.
+class _OfferStrip extends StatelessWidget {
+  const _OfferStrip({required this.offer});
+  final Offer offer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tappable(
+      label: 'عرض: ${offer.title}',
+      onTap: () => showOfferSheet(context, offer),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
+        child: Row(
+          children: [
+            const Icon(CupertinoIcons.gift_fill, color: AppColors.accentInk),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(offer.title, style: Txt.headline),
+                  Text(offer.minPoints > 0 ? 'من ${formatCount(offer.minPoints)} نقطة' : 'لكل الأعضاء · مرة باليوم', style: Txt.footnote),
+                ],
+              ),
+            ),
+            Container(
+              height: 34,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(17)),
+              child: const Text('خذ الكود', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "يمدحون / ينتقدون" from what reviewers ticked, plus the four aspect bars.
+class _Highlights extends StatelessWidget {
+  const _Highlights({required this.place});
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) {
+    final good = topTags(place.likedCounts, 3);
+    final bad = topTags(place.dislikedCounts, 2);
+    final aspects = [for (final a in Aspect.values) if (place.aspects[a] != null) (a, place.aspects[a]!)];
+    if (good.isEmpty && bad.isEmpty && aspects.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.grouped, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('شنو يگولون الناس', style: Txt.headline),
+          if (good.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text.rich(TextSpan(children: [
+              const TextSpan(text: 'يمدحون: ', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+              TextSpan(text: good.join('، ')),
+            ]), style: const TextStyle(fontSize: 14)),
+          ],
+          if (bad.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text.rich(TextSpan(children: [
+              const TextSpan(text: 'ينتقدون: ', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.amberInk)),
+              TextSpan(text: bad.join('، ')),
+            ]), style: const TextStyle(fontSize: 14)),
+          ],
+          if (aspects.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            for (final (a, v) in aspects)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Semantics(
+                  label: '${a.label} ${v.toStringAsFixed(1)} من 5',
+                  excludeSemantics: true,
+                  child: Row(
+                    children: [
+                      SizedBox(width: 64, child: Text(a.label, style: const TextStyle(fontSize: 14))),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: LinearProgressIndicator(
+                            value: (v / 5).clamp(0.0, 1.0),
+                            minHeight: 6,
+                            backgroundColor: AppColors.fillStrong,
+                            color: AppColors.star,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(v.toStringAsFixed(1), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );
@@ -532,24 +734,22 @@ class _BookBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(Gap.pad, 10, Gap.pad, 10),
           child: Row(
             children: [
-              const Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('الحجز ببلاش', style: Txt.headline),
-                    Text('المكان يأكد حجزك', style: Txt.footnote),
-                  ],
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => showTaxiSheet(context, place),
+                  icon: const Icon(CupertinoIcons.car_fill, size: 18),
+                  label: const Text('اطلب تكسي'),
                 ),
               ),
-              SizedBox(
-                width: 170,
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 3,
                 child: FilledButton(
                   onPressed: () async {
                     final ok = await showBookingSheet(context, place);
                     if (ok == true && context.mounted) toast(context, 'انرسل طلب الحجز. تابعه من حسابي ← حجوزاتي');
                   },
-                  child: const Text('احجز طاولة'),
+                  child: const Text('احجز طاولة · ببلاش'),
                 ),
               ),
             ],

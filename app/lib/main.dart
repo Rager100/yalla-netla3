@@ -10,6 +10,8 @@ import 'package:yalla_netla3/config.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/screens/auth/auth_screen.dart';
 import 'package:yalla_netla3/screens/owner/owner_screen.dart';
+import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
+import 'package:yalla_netla3/screens/user/ask_screen.dart';
 import 'package:yalla_netla3/screens/user/account_screen.dart';
 import 'package:yalla_netla3/screens/user/explore_screen.dart';
 import 'package:yalla_netla3/screens/user/map_screen.dart';
@@ -63,6 +65,8 @@ final _router = GoRouter(
             initialQuery: q['q'] ?? '',
             initialCategory: cat == null ? null : PlaceCategory.parse(cat),
             initialMood: q['mood'] == null ? null : Mood.tryParse(q['mood']!),
+            initialAmenity: q['amenity'] == null ? null : Amenity.tryParse(q['amenity']!),
+            initialOpenNow: q['open'] == '1',
           ),
         );
       },
@@ -72,6 +76,19 @@ final _router = GoRouter(
       pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const AuthScreen()),
     ),
     GoRoute(path: '/owner', pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: const OwnerScreen())),
+    GoRoute(
+      path: '/ask',
+      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const AskScreen()),
+    ),
+    // A guest's offer code, opened by scanning their QR (yallanetla3://app/redeem/CODE).
+    GoRoute(
+      path: '/redeem/:code',
+      pageBuilder: (_, s) => CupertinoPage(
+        key: s.pageKey,
+        fullscreenDialog: true,
+        child: RedeemScreen(code: s.pathParameters['code']!),
+      ),
+    ),
   ],
 );
 

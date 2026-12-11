@@ -1,0 +1,204 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import 'package:yalla_netla3/services/supabase_service.dart';
+import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+
+/// The cashier's side of an offer code: who it belongs to, then confirm.
+/// Opened by scanning the guest's QR with the phone camera
+/// (yallanetla3://app/redeem/CODE) or by typing the code in the venue dashboard.
+class RedeemScreen extends StatefulWidget {
+  const RedeemScreen({super.key, required this.code});
+  final String code;
+
+  @override
+  State<RedeemScreen> createState() => _RedeemScreenState();
+}
+
+class _RedeemScreenState extends State<RedeemScreen> {
+  Future<Map<String, dynamic>>? _peek;
+  Map<String, dynamic>? _done;
+  bool _busy = false;
+  bool? _wasSignedIn;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final signedIn = context.watch<AppState>().signedIn;
+    if (_wasSignedIn != signedIn) {
+      _wasSignedIn = signedIn;
+      _peek = signedIn ? repoOf(context).peekCode(widget.code) : null;
+    }
+  }
+
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
+  Future<void> _confirm() async {
+    setState(() => _busy = true);
+    try {
+      final r = await repoOf(context).redeemCode(widget.code);
+      HapticFeedback.heavyImpact();
+      if (mounted) setState(() => _done = r);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        toastError(context, e);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final done = _done;
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(Gap.pad),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [const Spacer(), CloseCircleButton(onTap: _close)]),
+              const SizedBox(height: 12),
+              const Text('كود زبون', style: Txt.title1),
+              Text(widget.code.toUpperCase(), textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: Txt.secondary),
+              const SizedBox(height: 24),
+              if (!app.signedIn)
+                const SignInPrompt(title: 'للمطاعم', message: 'سجّل دخول بحساب المطعم حتى تأكد الكود.')
+              else if (done != null)
+                _Result(customer: '${done['customer']}', offer: '${done['offer']}', onClose: _close)
+              else
+                FutureBuilder<Map<String, dynamic>>(
+                  future: _peek,
+                  builder: (context, snap) {
+                    if (snap.connectionState == ConnectionState.waiting) {
+                      return const Padding(padding: EdgeInsets.all(40), child: CupertinoActivityIndicator(radius: 14));
+                    }
+                    if (snap.hasError) {
+                      return Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(color: AppColors.amberTint, borderRadius: BorderRadius.circular(16)),
+                        child: Text(friendlyError(snap.error!), style: const TextStyle(fontSize: 16, color: AppColors.amberInk)),
+                      );
+                    }
+                    final p = snap.data!;
+                    final expired = p['expired'] == true;
+                    final place = app.placeById('${p['place_id']}');
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(color: AppColors.grouped, borderRadius: BorderRadius.circular(16)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Avatar(name: '${p['customer']}', size: 44),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: Text('${p['customer']}', style: Txt.title3)),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Text('${p['offer']}', style: Txt.headline),
+                              if (place != null) Text(place.name, style: Txt.secondary),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        if (expired)
+                          const Text('خلص وقت هذا الكود. خلي الزبون يطلّع كود جديد من التطبيق.',
+                              style: TextStyle(fontSize: 16, color: AppColors.danger))
+                        else
+                          FilledButton(
+                            onPressed: _busy ? null : _confirm,
+                            child: _busy ? const CupertinoActivityIndicator(color: Colors.white) : const Text('أكّد وانطي العرض'),
+                          ),
+                        const SizedBox(height: 10),
+                        Text('الزبون ياخذ ${plusPoints(20)} نقطة، وينحسب بأرقام مطعمك.', style: Txt.footnote, textAlign: TextAlign.center),
+                      ],
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Result extends StatelessWidget {
+  const _Result({required this.customer, required this.offer, required this.onClose});
+  final String customer;
+  final String offer;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
+          child: Column(
+            children: [
+              const Icon(CupertinoIcons.checkmark_seal_fill, size: 48, color: AppColors.accentInk),
+              const SizedBox(height: 8),
+              const Text('تم', style: Txt.title2),
+              Text('انطي $customer: $offer', style: Txt.callout, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton(onPressed: onClose, child: const Text('رجوع')),
+      ],
+    );
+  }
+}
+
+/// Type a guest's code when there is no camera handy.
+Future<void> showCodeEntry(BuildContext context) async {
+  final ctrl = TextEditingController();
+  final code = await showAppSheet<String>(
+    context,
+    title: 'كود زبون',
+    builder: (ctx) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('اكتب الكود اللي يطلع تحت الـ QR بتلفون الزبون، أو امسح الـ QR بكاميرا تلفونك.', style: Txt.secondary),
+        const SizedBox(height: 12),
+        TextField(
+          controller: ctrl,
+          autofocus: true,
+          textDirection: TextDirection.ltr,
+          textCapitalization: TextCapitalization.characters,
+          maxLength: 6,
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: 4),
+          decoration: const InputDecoration(hintText: 'AB12CD'),
+          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('تحقق')),
+      ],
+    ),
+  );
+  ctrl.dispose();
+  if (code != null && code.length >= 4 && context.mounted) {
+    context.push('/redeem/${code.toUpperCase()}');
+  }
+}

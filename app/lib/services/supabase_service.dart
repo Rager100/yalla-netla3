@@ -292,6 +292,11 @@ class Repository {
     return Redemption.fromJson(Map<String, dynamic>.from(row as Map));
   }
 
+  Future<Redemption?> redemption(String id) async {
+    final row = await _db.from('redemptions').select().eq('id', id).maybeSingle();
+    return row == null ? null : Redemption.fromJson(row);
+  }
+
   /// For the cashier: whose code it is and what for, before confirming.
   Future<Map<String, dynamic>> peekCode(String code) async =>
       Map<String, dynamic>.from(await _db.rpc('peek_code', params: {'p_code': code}) as Map);

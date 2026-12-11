@@ -11,11 +11,20 @@ import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
 /// Full-screen search: text, category and mood filters, results best-rated first.
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, this.initialQuery = '', this.initialCategory, this.initialMood});
+  const SearchScreen({
+    super.key,
+    this.initialQuery = '',
+    this.initialCategory,
+    this.initialMood,
+    this.initialAmenity,
+    this.initialOpenNow = false,
+  });
 
   final String initialQuery;
   final PlaceCategory? initialCategory;
   final Mood? initialMood;
+  final Amenity? initialAmenity;
+  final bool initialOpenNow;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -25,6 +34,8 @@ class _SearchScreenState extends State<SearchScreen> {
   late final _query = TextEditingController(text: widget.initialQuery);
   late PlaceCategory? _category = widget.initialCategory;
   late Mood? _mood = widget.initialMood;
+  late final Set<Amenity> _amenities = {if (widget.initialAmenity != null) widget.initialAmenity!};
+  late bool _openNow = widget.initialOpenNow;
 
   @override
   void dispose() {
@@ -42,22 +53,32 @@ class _SearchScreenState extends State<SearchScreen> {
 
   String _header(int n) {
     final c = _category;
-    if (_query.text.trim().isEmpty && _mood == null && c != null) {
-      return '$n ${c == PlaceCategory.entertainment ? 'أماكن ترفيه' : c.label} ببغداد';
-    }
-    if (_query.text.trim().isEmpty && _mood == null && c == null) return 'كل الأماكن';
+    final plain = _query.text.trim().isEmpty && _mood == null && _amenities.isEmpty && !_openNow;
+    if (plain && c != null) return '$n ${c == PlaceCategory.entertainment ? 'أماكن ترفيه' : c.label} ببغداد';
+    if (plain && c == null) return 'كل الأماكن';
     return n == 0 ? 'ماكو نتائج' : '$n نتيجة';
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final results = filterPlaces(app.places, query: _query.text, mood: _mood, category: _category)
+    final results = filterPlaces(
+      app.places,
+      query: _query.text,
+      mood: _mood,
+      category: _category,
+      amenities: _amenities,
+      openNow: _openNow,
+    )
       ..sort((a, b) {
         final r = b.rating.compareTo(a.rating);
         return r != 0 ? r : b.reviewCount.compareTo(a.reviewCount);
       });
-    final autofocus = widget.initialQuery.isEmpty && widget.initialCategory == null && widget.initialMood == null;
+    final autofocus = widget.initialQuery.isEmpty &&
+        widget.initialCategory == null &&
+        widget.initialMood == null &&
+        widget.initialAmenity == null &&
+        !widget.initialOpenNow;
 
     return Scaffold(
       body: SafeArea(
@@ -86,6 +107,12 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
             ChipsRow(children: [
+              PillChip(
+                label: 'مفتوح هسة',
+                icon: CupertinoIcons.clock,
+                active: _openNow,
+                onTap: () => setState(() => _openNow = !_openNow),
+              ),
               for (final c in PlaceCategory.values)
                 PillChip(
                   label: c.label,
@@ -95,6 +122,16 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               for (final m in Mood.values)
                 PillChip(label: m.label, active: _mood == m, onTap: () => setState(() => _mood = _mood == m ? null : m)),
+            ]),
+            const SizedBox(height: 8),
+            ChipsRow(children: [
+              for (final a in Amenity.values)
+                PillChip(
+                  label: a.label,
+                  icon: a.icon,
+                  active: _amenities.contains(a),
+                  onTap: () => setState(() => _amenities.contains(a) ? _amenities.remove(a) : _amenities.add(a)),
+                ),
             ]),
             const SizedBox(height: 8),
             const Divider(height: 0.5),
