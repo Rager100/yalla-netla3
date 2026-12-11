@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
@@ -13,7 +12,7 @@ import 'package:yalla_netla3/theme/yalla_theme.dart';
 /// each, light and dark. Run on an iOS simulator with a test account:
 ///
 ///   flutter drive --driver=test_driver/integration_test.dart \
-///     --target=integration_test/account_tour_test.dart -d <simulator id> \
+///     --target=integration_test/account_tour_test.dart -d SIMULATOR_ID \
 ///     --dart-define=TOUR_EMAIL=... --dart-define=TOUR_PASSWORD=...
 ///
 /// Screenshots land in build/tour/; progress goes to tour.log in the app's tmp folder.
