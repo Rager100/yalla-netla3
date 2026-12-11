@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:yalla_netla3/config.dart';
@@ -32,6 +35,25 @@ class Repository {
   }
 
   Future<void> signOut() => _db.auth.signOut();
+
+  /// Native Sign in with Apple. Needs the Apple provider switched on in
+  /// Supabase (Authentication → Providers → Apple, Client ID = the bundle id).
+  Future<void> signInWithApple() async {
+    final rawNonce = _db.auth.generateRawNonce();
+    final hashed = sha256.convert(utf8.encode(rawNonce)).toString();
+    final credential = await SignInWithApple.getAppleIDCredential(
+      scopes: [AppleIDAuthorizationScopes.fullName, AppleIDAuthorizationScopes.email],
+      nonce: hashed,
+    );
+    final idToken = credential.identityToken;
+    if (idToken == null) throw const AuthException('Apple لم يرجّع رمز الدخول');
+    await _db.auth.signInWithIdToken(provider: OAuthProvider.apple, idToken: idToken, nonce: rawNonce);
+    // Apple shares the name only the first time; keep it.
+    final name = [credential.givenName, credential.familyName].whereType<String>().join(' ').trim();
+    if (name.isNotEmpty) {
+      await _db.from('profiles').update({'display_name': name}).eq('id', currentUser!.id);
+    }
+  }
 
   // ---------------------------------------------------------------- places
   Future<List<Place>> places() async {
@@ -93,15 +115,17 @@ class Repository {
   Future<void> deleteList(String id) => _db.from('saved_lists').delete().eq('id', id);
 
   // ---------------------------------------------------------------- reviews
+  static const _reviewCols = '*, review_replies(body, created_at)';
+
   Future<List<Review>> reviewsFor(String placeId, {int limit = 20}) async {
-    final rows = await _db.from('reviews').select().eq('place_id', placeId).order('created_at', ascending: false).limit(limit);
+    final rows = await _db.from('reviews').select(_reviewCols).eq('place_id', placeId).order('created_at', ascending: false).limit(limit);
     return rows.map(Review.fromJson).toList();
   }
 
   Future<List<Review>> myReviews() async {
     final uid = currentUser?.id;
     if (uid == null) return [];
-    final rows = await _db.from('reviews').select().eq('user_id', uid).order('created_at', ascending: false);
+    final rows = await _db.from('reviews').select(_reviewCols).eq('user_id', uid).order('created_at', ascending: false);
     return rows.map(Review.fromJson).toList();
   }
 
@@ -113,6 +137,9 @@ class Repository {
     required String body,
     MediaUpload? photo,
     MediaUpload? video,
+    Map<Aspect, int> aspects = const {},
+    List<String> liked = const [],
+    List<String> disliked = const [],
   }) async {
     final photoPath = photo == null ? null : await _upload(photo);
     final videoPath = video == null ? null : await _upload(video);
@@ -122,6 +149,9 @@ class Repository {
       'body': body.trim(),
       'photo_path': photoPath,
       'video_path': videoPath,
+      for (final e in aspects.entries) e.key.name: e.value,
+      'liked': liked,
+      'disliked': disliked,
     });
     return Points.forReview(photo: photoPath != null, video: videoPath != null);
   }
@@ -199,12 +229,162 @@ class Repository {
     return [for (final b in bookings) (b, names[b.userId] ?? 'ضيف')];
   }
 
-  Future<void> updateVenue(String placeId, {String? openUntil, String? phone, String? whatsapp}) =>
+  Future<void> updateVenue(
+    String placeId, {
+    String? phone,
+    String? whatsapp,
+    Map<int, (String, String)>? hours,
+    Set<Amenity>? amenities,
+    int? wifiMbps,
+    int? pricePerPerson,
+  }) =>
       _db.from('places').update({
-        if (openUntil != null) 'open_until': openUntil.trim(),
         if (phone != null) 'phone': phone.trim(),
         if (whatsapp != null) 'whatsapp': whatsapp.trim(),
+        if (hours != null) 'hours': {for (final e in hours.entries) '${e.key}': [e.value.$1, e.value.$2]},
+        if (amenities != null) 'amenities': [for (final a in amenities) a.name],
+        if (wifiMbps != null) 'wifi_mbps': wifiMbps <= 0 ? null : wifiMbps,
+        if (pricePerPerson != null) 'price_per_person': pricePerPerson <= 0 ? null : pricePerPerson,
       }).eq('id', placeId);
+
+  // ---------------------------------------------------------------- menus
+  Future<List<MenuItem>> menu(String placeId) async {
+    final rows = await _db.from('menu_items').select().eq('place_id', placeId).eq('available', true).order('position');
+    return rows.map(MenuItem.fromJson).toList();
+  }
+
+  Future<void> addMenuItem(String placeId, {required String section, required String name, int? price, String? description, bool popular = false}) =>
+      _db.from('menu_items').insert({
+        'place_id': placeId,
+        'section': section.trim().isEmpty ? 'المنيو' : section.trim(),
+        'name': name.trim(),
+        'price': price,
+        if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+        'popular': popular,
+        'position': DateTime.now().millisecondsSinceEpoch ~/ 1000 % 30000,
+      });
+
+  Future<void> deleteMenuItem(String id) => _db.from('menu_items').delete().eq('id', id);
+
+  // ---------------------------------------------------------------- offers & codes
+  Future<List<Offer>> offers({String? placeId}) async {
+    var q = _db.from('offers').select().eq('active', true);
+    if (placeId != null) q = q.eq('place_id', placeId);
+    final rows = await q.order('created_at');
+    final now = DateTime.now();
+    return rows.map(Offer.fromJson).where((o) => o.endsAt == null || o.endsAt!.isAfter(now)).toList();
+  }
+
+  Future<void> addOffer(String placeId, {required String title, String? details, int minPoints = 0, int days = 30}) =>
+      _db.from('offers').insert({
+        'place_id': placeId,
+        'title': title.trim(),
+        if (details != null && details.trim().isNotEmpty) 'details': details.trim(),
+        'min_points': minPoints,
+        'ends_at': DateTime.now().add(Duration(days: days)).toUtc().toIso8601String(),
+      });
+
+  Future<void> endOffer(String id) => _db.from('offers').update({'active': false}).eq('id', id);
+
+  /// A code for the cashier (reuses one that is still valid).
+  Future<Redemption> claimOffer(String offerId) async {
+    final row = await _db.rpc('claim_offer', params: {'p_offer_id': offerId});
+    return Redemption.fromJson(Map<String, dynamic>.from(row as Map));
+  }
+
+  /// For the cashier: whose code it is and what for, before confirming.
+  Future<Map<String, dynamic>> peekCode(String code) async =>
+      Map<String, dynamic>.from(await _db.rpc('peek_code', params: {'p_code': code}) as Map);
+
+  Future<Map<String, dynamic>> redeemCode(String code) async =>
+      Map<String, dynamic>.from(await _db.rpc('redeem_code', params: {'p_code': code}) as Map);
+
+  // ---------------------------------------------------------------- events
+  /// Upcoming events from now (or from a few hours ago, for ones running now).
+  Future<List<CityEvent>> upcomingEvents({String? placeId, int days = 14}) async {
+    final from = DateTime.now().subtract(const Duration(hours: 3)).toUtc().toIso8601String();
+    final to = DateTime.now().add(Duration(days: days)).toUtc().toIso8601String();
+    var q = _db.from('events').select().gte('starts_at', from).lte('starts_at', to);
+    if (placeId != null) q = q.eq('place_id', placeId);
+    final rows = await q.order('starts_at');
+    return rows.map(CityEvent.fromJson).toList();
+  }
+
+  Future<void> addEvent(String placeId, {required EventKind kind, required String title, String? details, required DateTime startsAt}) =>
+      _db.from('events').insert({
+        'place_id': placeId,
+        'kind': kind.name,
+        'title': title.trim(),
+        if (details != null && details.trim().isNotEmpty) 'details': details.trim(),
+        'starts_at': startsAt.toUtc().toIso8601String(),
+      });
+
+  Future<void> deleteEvent(String id) => _db.from('events').delete().eq('id', id);
+
+  // ---------------------------------------------------------------- analytics & owner tools
+  /// Fire-and-forget: a tap the venue sees in its monthly numbers.
+  void logEvent(String placeId, String kind) {
+    _db.from('place_events').insert({'place_id': placeId, 'kind': kind}).then((_) {}, onError: (_) {});
+  }
+
+  Future<PlaceStats> placeStats(String placeId) async {
+    final j = await _db.rpc('place_stats', params: {'p_place_id': placeId, 'p_days': 30});
+    return PlaceStats.fromJson(Map<String, dynamic>.from(j as Map));
+  }
+
+  Future<void> replyToReview(String reviewId, String body) =>
+      _db.from('review_replies').upsert({'review_id': reviewId, 'body': body.trim()});
+
+  // ---------------------------------------------------------------- friends & leaderboard
+  Future<List<LeaderRow>> leaderboard() async {
+    if (currentUser == null) return [];
+    final rows = await _db.rpc('leaderboard_month') as List;
+    return rows.map((r) => LeaderRow.fromJson(Map<String, dynamic>.from(r as Map))).toList();
+  }
+
+  Future<List<Friend>> following() async {
+    final uid = currentUser?.id;
+    if (uid == null) return [];
+    final rows = await _db.from('follows').select('followee_id').eq('follower_id', uid);
+    final ids = rows.map((r) => r['followee_id'] as String).toList();
+    if (ids.isEmpty) return [];
+    final people = await _db.from('profiles').select('id, display_name, points').inFilter('id', ids).order('points', ascending: false);
+    return people.map(Friend.fromJson).toList();
+  }
+
+  Future<Friend?> findByFriendCode(String code) async {
+    final row = await _db.from('profiles').select('id, display_name, points').eq('friend_code', code.trim().toUpperCase()).maybeSingle();
+    return row == null ? null : Friend.fromJson(row);
+  }
+
+  Future<void> follow(String userId) => _db.from('follows').insert({'followee_id': userId});
+
+  Future<void> unfollow(String userId) =>
+      _db.from('follows').delete().eq('follower_id', currentUser!.id).eq('followee_id', userId);
+
+  /// Latest reviews by the people you follow.
+  Future<List<Review>> friendsFeed(List<String> friendIds) async {
+    if (friendIds.isEmpty) return [];
+    final rows = await _db.from('reviews').select(_reviewCols).inFilter('user_id', friendIds).order('created_at', ascending: false).limit(30);
+    return rows.map(Review.fromJson).toList();
+  }
+
+  // ---------------------------------------------------------------- assistant
+  /// Asks the `ask` Edge Function (Claude). Returns null when it is not set up,
+  /// so the app can answer on its own.
+  Future<({String reply, List<String> placeIds})?> askAssistant(String question, List<Map<String, dynamic>> places) async {
+    try {
+      final res = await _db.functions.invoke('ask', body: {'question': question, 'places': places});
+      final data = res.data;
+      if (data is! Map || data['reply'] is! String) return null;
+      return (
+        reply: data['reply'] as String,
+        placeIds: ((data['place_ids'] as List?) ?? const []).map((e) => '$e').toList(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 class MediaUpload {
@@ -224,6 +404,9 @@ String friendlyError(Object e) {
     if (m.contains('not authorized')) return 'ما گدرنا ندزلك إيميل التأكيد هسة. جرّب بعد شوية';
     if (m.contains('rate limit') || m.contains('too many')) return 'محاولات كثيرة، جرّب بعد شوية';
     if (m.contains('email') && m.contains('invalid')) return 'الإيميل مو صحيح، اكتب إيميلك الحقيقي';
+    if (m.contains('provider is not enabled') || m.contains('unsupported provider')) {
+      return 'الدخول بهالطريقة مو مفعّل بعد، استخدم الإيميل';
+    }
     if (m.contains('password')) return 'الرمز لازم يكون 6 أحرف على الأقل';
     return e.message;
   }

@@ -66,13 +66,26 @@ String normalizeArabic(String s) => s
     .replaceAll('ة', 'ه')
     .replaceAll('ى', 'ي');
 
-List<Place> filterPlaces(List<Place> places, {String query = '', Mood? mood, PlaceCategory? category}) {
+List<Place> filterPlaces(
+  List<Place> places, {
+  String query = '',
+  Mood? mood,
+  PlaceCategory? category,
+  Set<Amenity> amenities = const {},
+  bool openNow = false,
+  DateTime? now,
+}) {
   final q = normalizeArabic(query);
+  final at = now ?? DateTime.now();
   return places.where((p) {
     if (category != null && p.category != category) return false;
     if (mood != null && !p.moods.contains(mood)) return false;
+    if (!p.amenities.containsAll(amenities)) return false;
+    if (openNow && openStatus(p.hours, at).state != OpenState.open) return false;
     if (q.isNotEmpty) {
-      final hay = normalizeArabic([p.name, p.area, p.typeLabel, p.category.label, ...p.tags].join(' '));
+      final hay = normalizeArabic(
+        [p.name, p.area, p.typeLabel, p.category.label, ...p.tags, for (final a in p.amenities) a.label].join(' '),
+      );
       if (!hay.contains(q)) return false;
     }
     return true;
@@ -165,4 +178,200 @@ String sizedPhoto(String url, double logicalWidth, double devicePixelRatio) {
   // Bucket the size so one picture is not downloaded at many widths.
   final w = px <= 400 ? 400 : (px <= 800 ? 800 : 1200);
   return '$url${url.contains('?') ? '&' : '?'}w=$w&q=75&auto=format&fit=crop';
+}
+
+
+// ─────────────────────────────────────────────────────────────── opening hours
+
+enum OpenState { open, closingSoon, closed, unknown }
+
+class OpenStatus {
+  const OpenStatus(this.state, this.label);
+  final OpenState state;
+  final String label;
+
+  bool get isOpen => state == OpenState.open || state == OpenState.closingSoon;
+}
+
+int _minutes(String hhmm) {
+  final p = hhmm.split(':');
+  return (int.tryParse(p[0]) ?? 0) * 60 + (p.length > 1 ? int.tryParse(p[1]) ?? 0 : 0);
+}
+
+/// "00:00" → "12 بالليل", "14:30" → "2:30 الظهر", "02:00" → "2 بالليل".
+String clockWords(String hhmm) {
+  final total = _minutes(hhmm) % (24 * 60);
+  final h = total ~/ 60;
+  final m = total % 60;
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  final part = switch (h) {
+    0 || 1 || 2 => 'بالليل',
+    3 || 4 => 'الفجر',
+    >= 5 && < 12 => 'الصبح',
+    >= 12 && < 16 => 'الظهر',
+    >= 16 && < 20 => 'المسا',
+    _ => 'بالليل',
+  };
+  return m == 0 ? '$h12 $part' : '$h12:${m.toString().padLeft(2, '0')} $part';
+}
+
+/// Open or closed at [now], from weekly hours where a closing time at or
+/// before the opening time runs past midnight into the next day.
+OpenStatus openStatus(Map<int, (String, String)> hours, DateTime now) {
+  if (hours.isEmpty) return const OpenStatus(OpenState.unknown, '');
+  final m = now.hour * 60 + now.minute;
+  final today = now.weekday;
+  final yesterday = today == 1 ? 7 : today - 1;
+
+  OpenStatus openUntil(String close, int minutesLeft) => minutesLeft <= 60
+      ? OpenStatus(OpenState.closingSoon, minutesLeft <= 5 ? 'يسد هسة' : 'يسد بعد $minutesLeft دقيقة')
+      : OpenStatus(OpenState.open, 'مفتوح · يسد ${clockWords(close)}');
+
+  // Still inside last night's hours?
+  final y = hours[yesterday];
+  if (y != null) {
+    final o = _minutes(y.$1), c = _minutes(y.$2);
+    if (c <= o && m < c) return openUntil(y.$2, c - m);
+  }
+  final t = hours[today];
+  if (t != null) {
+    final o = _minutes(t.$1), c = _minutes(t.$2);
+    final overnight = c <= o;
+    if (m >= o && (overnight || m < c)) {
+      return openUntil(t.$2, overnight ? (24 * 60 - m) + c : c - m);
+    }
+    if (m < o) return OpenStatus(OpenState.closed, 'سادّ · يفتح ${clockWords(t.$1)}');
+  }
+  final tomorrow = hours[today == 7 ? 1 : today + 1];
+  return OpenStatus(
+    OpenState.closed,
+    tomorrow == null ? 'سادّ هسة' : 'سادّ · يفتح باچر ${clockWords(tomorrow.$1)}',
+  );
+}
+
+// ─────────────────────────────────────────────────────────────── money
+
+/// 12500 → "12,500 د.ع"
+String formatIqd(int v) => '${formatCount(v)} د.ع';
+
+/// Rounded to a friendly amount: 12,500 stays, 12,300 → 12,500.
+String spendLabel(int perPerson) {
+  final rounded = ((perPerson / 500).round() * 500).clamp(500, 100000000);
+  return 'حوالي ${formatIqd(rounded)} للشخص';
+}
+
+// ─────────────────────────────────────────────────────────────── review highlights
+
+/// What reviewers can tick as good or bad, in the order the form shows them.
+const likedTags = ['الأكل', 'الخدمة', 'الجلسة', 'الأسعار', 'النظافة', 'السرعة', 'الإطلالة', 'القهوة', 'الموسيقى', 'الهدوء'];
+const dislikedTags = ['الزحمة', 'الانتظار', 'الأسعار', 'الصوت العالي', 'النظافة', 'الخدمة', 'الباركينگ'];
+
+/// The [n] most mentioned tags, most mentioned first.
+List<String> topTags(Map<String, int> counts, int n) {
+  final e = counts.entries.where((e) => e.value > 0).toList()
+    ..sort((a, b) {
+      final c = b.value.compareTo(a.value);
+      return c != 0 ? c : a.key.compareTo(b.key);
+    });
+  return e.take(n).map((e) => e.key).toList();
+}
+
+// ─────────────────────────────────────────────────────────────── ask (offline understanding)
+
+/// What a plain-language request asks for.
+class AskQuery {
+  AskQuery({this.category, Set<Amenity>? amenities, this.mood, this.area, this.openNow = false, this.cheap = false})
+      : amenities = amenities ?? {};
+
+  PlaceCategory? category;
+  final Set<Amenity> amenities;
+  Mood? mood;
+  String? area;
+  bool openNow;
+  bool cheap;
+
+  bool get isEmpty => category == null && amenities.isEmpty && mood == null && area == null && !openNow && !cheap;
+}
+
+bool _hasAny(String text, List<String> words) => words.any((w) => text.contains(normalizeArabic(w)));
+
+/// Understands requests like "اريد كافيه هادي بالمنصور بيه واي فاي ومفتوح هسة".
+AskQuery parseAsk(String text, Iterable<String> areas) {
+  final t = normalizeArabic(text);
+  final q = AskQuery();
+  if (_hasAny(t, ['كافيه', 'كوفي', 'قهوه', 'قهوة', 'كافي'])) {
+    q.category = PlaceCategory.cafe;
+  } else if (_hasAny(t, ['مطعم', 'اكل', 'عشا', 'غدا', 'فطور', 'مشويات', 'شاورما', 'جوعان'])) {
+    q.category = PlaceCategory.restaurant;
+  } else if (_hasAny(t, ['العاب', 'لعب', 'ترفيه', 'بلايستيشن', 'بليارد'])) {
+    q.category = PlaceCategory.entertainment;
+  }
+  const amenityWords = {
+    Amenity.wifi: ['واي فاي', 'وايفاي', 'انترنت', 'نت'],
+    Amenity.generator: ['مولده', 'كهرباء'],
+    Amenity.parking: ['باركينگ', 'باركنك', 'موقف', 'وقوف السياره'],
+    Amenity.family: ['عوائل', 'عائله', 'عائلي', 'اهلي', 'العائله'],
+    Amenity.outdoor: ['برا', 'خارجي', 'خارجيه', 'سطح', 'هوا'],
+    Amenity.shisha: ['اركيله', 'ارگيله', 'نركيله', 'شيشه'],
+    Amenity.outlets: ['شاحن', 'شحن', 'شواحن'],
+    Amenity.screen: ['مباراه', 'ماتش', 'كوره', 'الكلاسيكو', 'شاشه'],
+    Amenity.kids: ['اطفال', 'جهال', 'ولد', 'صغار'],
+    Amenity.prayer: ['صلاه', 'مصلى'],
+  };
+  amenityWords.forEach((a, words) {
+    if (_hasAny(t, words)) q.amenities.add(a);
+  });
+  if (_hasAny(t, ['هادي', 'هادئ', 'ادرس', 'دراسه', 'شغل', 'اشتغل'])) {
+    q.mood = Mood.work;
+  } else if (_hasAny(t, ['رومانسي', 'خطيبتي', 'زوجتي', 'مرتي', 'حبيبتي'])) {
+    q.mood = Mood.romantic;
+  } else if (_hasAny(t, ['سهره', 'نسهر'])) {
+    q.mood = Mood.night;
+  } else if (_hasAny(t, ['ربع', 'شباب', 'اصدقائي', 'اصدقاء'])) {
+    q.mood = Mood.youth;
+  } else if (q.amenities.contains(Amenity.family)) {
+    q.mood = Mood.family;
+  }
+  for (final a in areas) {
+    final n = normalizeArabic(a);
+    // "عرصات الهندية" also matches "بالعرصات"
+    final parts = n.replaceAll('ال', '').split(' ').where((w) => w.length >= 4);
+    if (n.isNotEmpty && (t.contains(n) || parts.any(t.contains))) {
+      q.area = a;
+      break;
+    }
+  }
+  q.openNow = _hasAny(t, ['مفتوح', 'هسه', 'الحين', 'الليله', 'لحد']);
+  q.cheap = _hasAny(t, ['رخيص', 'ميزانيه', 'مو غالي', 'اقتصادي', 'على قد']);
+  return q;
+}
+
+/// Places that fit [q], best first. Drops the softest wishes when nothing
+/// matches, and says so in [relaxed].
+({List<Place> places, bool relaxed}) answerAsk(List<Place> all, AskQuery q, DateTime now) {
+  List<Place> run({required bool strictMood, required bool strictAmenities, required bool strictOpen}) {
+    final out = all.where((p) {
+      if (q.category != null && p.category != q.category) return false;
+      if (q.area != null && p.area != q.area) return false;
+      if (strictMood && q.mood != null && !p.moods.contains(q.mood)) return false;
+      if (strictAmenities && !p.amenities.containsAll(q.amenities)) return false;
+      if (strictOpen && q.openNow && !openStatus(p.hours, now).isOpen) return false;
+      return true;
+    }).toList()
+      ..sort((a, b) {
+        if (q.cheap) {
+          final c = (a.pricePerPerson ?? 1 << 30).compareTo(b.pricePerPerson ?? 1 << 30);
+          if (c != 0) return c;
+        }
+        final score = b.amenities.intersection(q.amenities).length.compareTo(a.amenities.intersection(q.amenities).length);
+        return score != 0 ? score : b.rating.compareTo(a.rating);
+      });
+    return out;
+  }
+
+  final strict = run(strictMood: true, strictAmenities: true, strictOpen: true);
+  if (strict.isNotEmpty) return (places: strict.take(3).toList(), relaxed: false);
+  final loose = run(strictMood: false, strictAmenities: false, strictOpen: true);
+  if (loose.isNotEmpty) return (places: loose.take(3).toList(), relaxed: true);
+  return (places: run(strictMood: false, strictAmenities: false, strictOpen: false).take(3).toList(), relaxed: true);
 }
