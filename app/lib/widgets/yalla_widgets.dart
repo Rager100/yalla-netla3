@@ -779,9 +779,22 @@ class LargeTitlePage extends StatefulWidget {
 class _LargeTitlePageState extends State<LargeTitlePage> {
   final _scroll = ScrollController();
 
+  /// The large title has scrolled away: show the small one in the top bar.
+  final _collapsed = ValueNotifier<bool>(false);
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final c = _scroll.hasClients && _scroll.offset > 40;
+      if (c != _collapsed.value) _collapsed.value = c;
+    });
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
+    _collapsed.dispose();
     super.dispose();
   }
 
@@ -790,6 +803,7 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
     final refresh = widget.onRefresh;
     final background = widget.background ?? AppColors.bg;
     final glass = nativeGlass;
+    final top = MediaQuery.paddingOf(context).top;
     // CupertinoPageScaffold scrolls to the top when the status bar is tapped,
     // through the primary scroll controller.
     return PrimaryScrollController(
@@ -803,7 +817,9 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
               slivers: [
                 CupertinoSliverNavigationBar(
                   largeTitle: Text(widget.title),
-                  trailing: widget.trailing,
+                  // iOS 26: the small title and the buttons sit above the edge blur (below).
+                  middle: glass ? const SizedBox.shrink() : null,
+                  trailing: glass ? null : widget.trailing,
                   transitionBetweenRoutes: false,
                   backgroundColor: glass ? background.withValues(alpha: 0) : background.withValues(alpha: 0.94),
                   border: glass ? null : Border(bottom: BorderSide(color: AppColors.barLine, width: 0.0)),
@@ -815,8 +831,34 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
                 ),
               ],
             ),
-            if (glass)
-              _TopEdge(controller: _scroll, height: MediaQuery.paddingOf(context).top + 44, background: background),
+            if (glass) ...[
+              _TopEdge(controller: _scroll, height: top + 44, background: background),
+              Positioned(
+                top: top,
+                left: 0,
+                right: 0,
+                height: 44,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: NavigationToolbar(
+                    middle: ValueListenableBuilder<bool>(
+                      valueListenable: _collapsed,
+                      builder: (_, collapsed, __) => AnimatedOpacity(
+                        opacity: collapsed ? 1 : 0,
+                        duration: const Duration(milliseconds: 150),
+                        child: Text(
+                          widget.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.label),
+                        ),
+                      ),
+                    ),
+                    trailing: widget.trailing,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
