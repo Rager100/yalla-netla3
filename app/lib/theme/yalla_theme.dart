@@ -145,8 +145,8 @@ ThemeData buildTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.label,
-        foregroundColor: AppColors.onLabel,
+        backgroundColor: AppColors.accent,
+        foregroundColor: AppColors.onAccent,
         disabledBackgroundColor: AppColors.border,
         disabledForegroundColor: AppColors.onLabel,
         minimumSize: const Size.fromHeight(52),

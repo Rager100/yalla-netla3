@@ -270,17 +270,13 @@ class _Categories extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tile(IconData icon, Color ink, String label, VoidCallback onTap) => Expanded(
+    Widget tile(IconData icon, Color ink, Color fill, String label, VoidCallback onTap) => Expanded(
           child: Tappable(
             label: label,
             onTap: onTap,
             child: Container(
               height: 80,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(Gap.radius),
-                border: Border.all(color: AppColors.border),
-              ),
+              decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(18)),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -298,10 +294,10 @@ class _Categories extends StatelessWidget {
       child: Row(
         children: [
           for (final c in PlaceCategory.values) ...[
-            tile(c.icon, categoryColors(c).$2, c.label, () => context.push('/search?cat=${c.name}')),
+            tile(c.icon, categoryColors(c).$2, categoryColors(c).$1, c.label, () => context.push('/search?cat=${c.name}')),
             const SizedBox(width: 8),
           ],
-          tile(CupertinoIcons.location_fill, AppColors.me, 'قريب مني', () => context.go('/map')),
+          tile(CupertinoIcons.location_fill, AppColors.accentInk, AppColors.accentTint, 'قريب مني', () => context.go('/map')),
         ],
       ),
     );

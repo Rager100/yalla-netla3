@@ -171,18 +171,31 @@ class _TripsBody extends StatelessWidget {
         if (upcoming.isEmpty)
           Container(
             margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(16)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(24)),
+            child: Stack(
               children: [
-                const Icon(CupertinoIcons.calendar_badge_plus, size: 30),
-                const SizedBox(height: 10),
-                const Text('ماكو طلعات جاية', style: Txt.headline),
-                const SizedBox(height: 2),
-                Text('اختار أماكن بالترتيب وخلّي الخطة جاهزة قبل لا تطلعون.', style: Txt.secondary),
-                const SizedBox(height: 14),
-                FilledButton(onPressed: onNewTrip, child: const Text('خطط طلعة')),
+                const Positioned.fill(child: BrandPattern(color: Colors.white, opacity: 0.15, flip: true)),
+                Padding(
+                  padding: const EdgeInsets.all(22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(CupertinoIcons.calendar_badge_plus, size: 30, color: Colors.white),
+                      const SizedBox(height: 10),
+                      Text('ماكو طلعات جاية', style: Txt.title1.copyWith(color: Colors.white)),
+                      const SizedBox(height: 2),
+                      const Text('اختار أماكن بالترتيب وخلّي الخطة جاهزة قبل لا تطلعون.',
+                          style: TextStyle(fontSize: 15, height: 1.4, color: Color(0xD9FFFFFF))),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.accent),
+                        onPressed: onNewTrip,
+                        child: const Text('خطط طلعة'),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
