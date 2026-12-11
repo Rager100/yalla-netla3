@@ -40,3 +40,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    # Brand headings (big titles, hero numbers). Body text stays the system font (SF Arabic).
+    - family: ElMessiri
+      fonts:
+        - asset: assets/fonts/ElMessiri-Bold.ttf
+          weight: 700

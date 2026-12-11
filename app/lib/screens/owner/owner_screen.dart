@@ -74,13 +74,6 @@ class _OwnerScreenState extends State<OwnerScreen> {
       body: LargeTitlePage(
         title: 'لوحة المطعم',
         background: AppColors.grouped,
-        trailing: place == null
-            ? null
-            : Tappable(
-                label: 'عدّل معلومات المكان',
-                onTap: () => _editVenue(place),
-                child: const SizedBox(height: 44, child: Center(child: Text('تعديل', style: TextStyle(fontSize: 17)))),
-              ),
         onRefresh: () async {
           _load();
           await app.refreshPlaces();
@@ -104,21 +97,23 @@ class _OwnerScreenState extends State<OwnerScreen> {
               ]),
               const SizedBox(height: 12),
             ],
-            if (place != null) _VenueCard(place: place),
+            if (place != null)
+              _OwnerHero(
+                place: place,
+                stats: _stats,
+                bookings: _bookings,
+                onScan: () => showCodeEntry(context),
+                onOffer: () => _newOffer(place),
+                onBookings: () => setState(() => _tab = 1),
+                onEdit: () => _editVenue(place),
+              ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(Gap.pad, 4, Gap.pad, 14),
-              child: SizedBox(
-                width: double.infinity,
-                child: CupertinoSlidingSegmentedControl<int>(
-                  groupValue: _tab,
-                  children: const {
-                    0: Padding(padding: EdgeInsets.symmetric(vertical: 7), child: Text('الأرقام')),
-                    1: Padding(padding: EdgeInsets.symmetric(vertical: 7), child: Text('الحجوزات')),
-                    2: Padding(padding: EdgeInsets.symmetric(vertical: 7), child: Text('العروض')),
-                    3: Padding(padding: EdgeInsets.symmetric(vertical: 7), child: Text('المنيو')),
-                  },
-                  onValueChanged: (v) => setState(() => _tab = v ?? 0),
-                ),
+              padding: const EdgeInsets.fromLTRB(Gap.pad, 18, Gap.pad, 14),
+              child: AppSegmented(
+                labels: const ['الأرقام', 'الحجوزات', 'العروض', 'المنيو'],
+                index: _tab,
+                label: 'أقسام لوحة المطعم',
+                onChanged: (v) => setState(() => _tab = v),
               ),
             ),
             if (place != null)
@@ -134,6 +129,14 @@ class _OwnerScreenState extends State<OwnerScreen> {
     );
   }
 
+  Future<void> _newOffer(Place place) async {
+    final ok = await showAppSheet<bool>(context, title: 'عرض جديد', builder: (_) => _OfferForm(place: place));
+    if (ok == true && mounted) {
+      await context.read<AppState>().refreshPlaces();
+      if (mounted) toast(context, 'نزل العرض');
+    }
+  }
+
   Future<void> _editVenue(Place place) async {
     final saved = await showAppSheet<bool>(context, title: 'معلومات المكان', builder: (_) => _VenueForm(place: place));
     if (saved == true && mounted) {
@@ -143,34 +146,181 @@ class _OwnerScreenState extends State<OwnerScreen> {
   }
 }
 
-class _VenueCard extends StatelessWidget {
-  const _VenueCard({required this.place});
+/// The top of the dashboard: the place on an indigo card with the brand's
+/// path behind it, the month's headline number, and the four things an owner
+/// does most, one tap away.
+class _OwnerHero extends StatelessWidget {
+  const _OwnerHero({
+    required this.place,
+    required this.stats,
+    required this.bookings,
+    required this.onScan,
+    required this.onOffer,
+    required this.onBookings,
+    required this.onEdit,
+  });
+
   final Place place;
+  final Future<PlaceStats>? stats;
+  final Future<List<(Booking, String)>>? bookings;
+  final VoidCallback onScan;
+  final VoidCallback onOffer;
+  final VoidCallback onBookings;
+  final VoidCallback onEdit;
+
+  static const _soft = Color(0xD9FFFFFF); // 85% white on indigo: 9.9:1
 
   @override
   Widget build(BuildContext context) {
     final photos = place.photos;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(Gap.pad, 0, Gap.pad, 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
-      child: Row(
-        children: [
-          PlaceImage(url: photos.isEmpty ? null : photos.first, fallback: place.color, width: 64, height: 64, radius: 12),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(place.name, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
-                const SizedBox(height: 2),
-                RatingRow(value: place.rating, count: place.reviewCount),
-                const SizedBox(height: 2),
-                place.hours.isEmpty ? Text('أضف ساعات الدوام من «تعديل»', style: Txt.footnote) : OpenStatusText(place),
-              ],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AppColors.accent,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [BoxShadow(color: AppColors.accent.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 10))],
           ),
-        ],
+          child: Stack(
+            children: [
+              const Positioned.fill(child: BrandPattern(color: Colors.white, opacity: 0.16, flip: true)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        PlaceImage(url: photos.isEmpty ? null : photos.first, fallback: place.color, width: 52, height: 52, radius: 14),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(place.name,
+                                  style: Txt.headline.copyWith(color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+                              const SizedBox(height: 2),
+                              Text(
+                                place.reviewCount == 0
+                                    ? 'جديد · بعده بلا تقييمات'
+                                    : '★ ${place.rating.toStringAsFixed(1)} · ${formatCount(place.reviewCount)} تقييم',
+                                style: const TextStyle(fontSize: 13, color: _soft),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    FutureBuilder<PlaceStats>(
+                      future: stats,
+                      builder: (context, snap) {
+                        final s = snap.data;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('جابلك يلا نطلع آخر 30 يوم',
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _soft)),
+                            Text(
+                              s == null ? '…' : '${formatCount(s.broughtGuests)} زبون',
+                              style: const TextStyle(fontFamily: Txt.brand, fontSize: 44, fontWeight: FontWeight.w700, height: 1.25, color: Colors.white),
+                            ),
+                            if (s != null)
+                              Text('${formatCount(s.bookings)} حجزوا من التطبيق، و${formatCount(s.redemptions)} مسحوا كود عرضك',
+                                  style: const TextStyle(fontSize: 14, color: _soft)),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
+          child: FutureBuilder<List<(Booking, String)>>(
+            future: bookings,
+            builder: (context, snap) {
+              final pending = (snap.data ?? const []).where((e) => e.$1.status == BookingStatus.pending).length;
+              return Row(
+                children: [
+                  Expanded(child: _QuickAction(icon: CupertinoIcons.qrcode_viewfinder, label: 'امسح كود', onTap: onScan, primary: true)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _QuickAction(icon: CupertinoIcons.calendar_badge_plus, label: 'الحجوزات', onTap: onBookings, badge: pending)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _QuickAction(icon: CupertinoIcons.tag_fill, label: 'عرض جديد', onTap: onOffer)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _QuickAction(icon: CupertinoIcons.pencil, label: 'تعديل', onTap: onEdit)),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({required this.icon, required this.label, required this.onTap, this.primary = false, this.badge = 0});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool primary;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = primary ? Colors.white : AppColors.accentInk;
+    return Tappable(
+      label: badge > 0 ? '$label، $badge بانتظار التأكيد' : label,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Container(
+        height: 78,
+        decoration: BoxDecoration(
+          color: primary ? AppColors.rose : AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 24, color: fg),
+                  const SizedBox(height: 6),
+                  Text(label,
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primary ? Colors.white : AppColors.label),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+            if (badge > 0)
+              PositionedDirectional(
+                top: 8,
+                end: 8,
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(10)),
+                  child: Text('$badge',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -204,30 +354,6 @@ class _NumbersTab extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(18)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('جابلك يلا نطلع آخر 30 يوم',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accentOnLabel)),
-                      Text('${formatCount(s.broughtGuests)} زبون',
-                          style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: AppColors.onLabel)),
-                      Text('${s.bookings} حجزوا من التطبيق، و${s.redemptions} مسحوا كود عرضك عند الكاشير',
-                          style: TextStyle(fontSize: 14, color: AppColors.onLabel.withValues(alpha: 0.75))),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Gap.pad, 12, Gap.pad, 0),
-                  child: FilledButton.icon(
-                    onPressed: () => showCodeEntry(context),
-                    icon: const Icon(CupertinoIcons.qrcode_viewfinder, size: 20),
-                    label: const Text('امسح كود زبون'),
-                  ),
-                ),
                 const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
@@ -237,14 +363,14 @@ class _NumbersTab extends StatelessWidget {
                     physics: const NeverScrollableScrollPhysics(),
                     mainAxisSpacing: 8,
                     crossAxisSpacing: 8,
-                    childAspectRatio: 1.15,
+                    childAspectRatio: 0.92,
                     children: [
-                      _Stat(value: s.views, label: 'شافوا مكانك', delta: _delta(s.views, s.viewsPrev)),
-                      _Stat(value: s.calls, label: 'اتصلوا', delta: _delta(s.calls, s.callsPrev)),
-                      _Stat(value: s.whatsapp, label: 'راسلوك واتساب', delta: _delta(s.whatsapp, s.whatsappPrev)),
-                      _Stat(value: s.directions, label: 'طلبوا الطريق'),
-                      _Stat(value: s.bookings, label: 'حجوزات'),
-                      _Stat(value: s.reviews, label: 'تقييمات جديدة'),
+                      _Stat(value: s.views, label: 'شافوا مكانك', icon: CupertinoIcons.eye_fill, tint: const Color(0xFF5856D6), delta: _delta(s.views, s.viewsPrev)),
+                      _Stat(value: s.calls, label: 'اتصلوا', icon: CupertinoIcons.phone_fill, tint: const Color(0xFF34C759), delta: _delta(s.calls, s.callsPrev)),
+                      _Stat(value: s.whatsapp, label: 'راسلوك واتساب', icon: CupertinoIcons.chat_bubble_fill, tint: const Color(0xFF30B0C7), delta: _delta(s.whatsapp, s.whatsappPrev)),
+                      _Stat(value: s.directions, label: 'طلبوا الطريق', icon: CupertinoIcons.location_fill, tint: const Color(0xFF007AFF)),
+                      _Stat(value: s.bookings, label: 'حجوزات', icon: CupertinoIcons.calendar, tint: const Color(0xFFFF9500)),
+                      _Stat(value: s.reviews, label: 'تقييمات جديدة', icon: CupertinoIcons.star_fill, tint: AppColors.rose),
                     ],
                   ),
                 ),
@@ -274,9 +400,11 @@ class _NumbersTab extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label, this.delta = ''});
+  const _Stat({required this.value, required this.label, required this.icon, required this.tint, this.delta = ''});
   final int value;
   final String label;
+  final IconData icon;
+  final Color tint;
   final String delta;
 
   @override
@@ -284,11 +412,13 @@ class _Stat extends StatelessWidget {
     final up = !delta.contains('-');
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          Icon(icon, size: 18, color: tint),
+          const SizedBox(height: 4),
           Text(formatCount(value), style: Txt.title3),
           Text(label, style: Txt.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
           if (delta.isNotEmpty)

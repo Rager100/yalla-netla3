@@ -1093,18 +1093,34 @@ class SignInPrompt extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(20)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.accent,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: AppColors.accent.withValues(alpha: 0.25), blurRadius: 22, offset: const Offset(0, 10))],
+      ),
+      child: Stack(
         children: [
-          const YallaMark(size: 40),
-          const SizedBox(height: 12),
-          Text(title, style: Txt.title3),
-          const SizedBox(height: 4),
-          Text(message, style: Txt.secondary),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: () => context.push('/auth'), child: const Text('سجّل دخول أو سوّي حساب')),
+          const Positioned.fill(child: BrandPattern(color: Colors.white, opacity: 0.15)),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const YallaMark(size: 44, trail: Colors.white),
+                const SizedBox(height: 12),
+                Text(title, style: Txt.title1.copyWith(color: Colors.white)),
+                const SizedBox(height: 4),
+                Text(message, style: const TextStyle(fontSize: 15, height: 1.4, color: Color(0xD9FFFFFF))),
+                const SizedBox(height: 18),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.accent),
+                  onPressed: () => context.push('/auth'),
+                  child: const Text('سجّل دخول أو سوّي حساب'),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -1395,4 +1411,77 @@ class _MarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MarkPainter old) => old.pin != pin || old.trail != trail;
+}
+
+/// The brand's dotted path drawn big and soft behind a hero card, with a couple
+/// of sparkles, like the teaser posts. Purely decorative: ignores taps and is
+/// hidden from screen readers. Put it first in a Stack, under the card's content.
+class BrandPattern extends StatelessWidget {
+  const BrandPattern({super.key, required this.color, this.opacity = 0.22, this.flip = false});
+
+  final Color color;
+  final double opacity;
+  final bool flip;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: ExcludeSemantics(
+          child: CustomPaint(painter: _PatternPainter(color, opacity, flip), size: Size.infinite),
+        ),
+      );
+}
+
+class _PatternPainter extends CustomPainter {
+  const _PatternPainter(this.color, this.opacity, this.flip);
+  final Color color;
+  final double opacity;
+  final bool flip;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    if (w <= 0 || h <= 0) return;
+    canvas.save();
+    if (flip) {
+      canvas.translate(w, 0);
+      canvas.scale(-1, 1);
+    }
+    final soft = Paint()..color = color.withValues(alpha: opacity);
+    final path = Path()
+      ..moveTo(-0.05 * w, 0.95 * h)
+      ..cubicTo(0.28 * w, 0.98 * h, 0.22 * w, 0.62 * h, 0.5 * w, 0.6 * h)
+      ..cubicTo(0.78 * w, 0.58 * h, 0.95 * w, 0.3 * h, 1.05 * w, 0.02 * h);
+    for (final metric in path.computeMetrics()) {
+      for (var d = 18.0; d < metric.length; d += 22) {
+        final t = metric.getTangentForOffset(d);
+        if (t != null) canvas.drawCircle(t.position, 3.6, soft);
+      }
+    }
+    canvas.drawCircle(
+      Offset(0.1 * w, 0.92 * h),
+      11,
+      Paint()
+        ..color = color.withValues(alpha: opacity)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5,
+    );
+    final spark = Paint()..color = color.withValues(alpha: (opacity * 2.4).clamp(0, 1));
+    void star(Offset c, double r) {
+      final s = Path()
+        ..moveTo(c.dx, c.dy - r)
+        ..quadraticBezierTo(c.dx + r * 0.14, c.dy - r * 0.14, c.dx + r, c.dy)
+        ..quadraticBezierTo(c.dx + r * 0.14, c.dy + r * 0.14, c.dx, c.dy + r)
+        ..quadraticBezierTo(c.dx - r * 0.14, c.dy + r * 0.14, c.dx - r, c.dy)
+        ..quadraticBezierTo(c.dx - r * 0.14, c.dy - r * 0.14, c.dx, c.dy - r)
+        ..close();
+      canvas.drawPath(s, spark);
+    }
+
+    star(Offset(0.86 * w, 0.2 * h), 11);
+    star(Offset(0.74 * w, 0.1 * h), 5.5);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PatternPainter old) => old.color != color || old.opacity != opacity || old.flip != flip;
 }

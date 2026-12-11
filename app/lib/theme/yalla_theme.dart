@@ -74,8 +74,10 @@ class Gap {
 
 /// iOS-like type scale (system font: SF Arabic on iPhone).
 class Txt {
-  static const largeTitle = TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.15);
-  static const title1 = TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2);
+  /// Brand face for the biggest titles and hero numbers; the rest stays SF Arabic.
+  static const brand = 'ElMessiri';
+  static const largeTitle = TextStyle(fontFamily: brand, fontSize: 34, fontWeight: FontWeight.w700, height: 1.25);
+  static const title1 = TextStyle(fontFamily: brand, fontSize: 28, fontWeight: FontWeight.w700, height: 1.3);
   static const title2 = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.25);
   static const title3 = TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.3);
   static const headline = TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.35);
@@ -120,6 +122,9 @@ ThemeData buildTheme() {
       primaryColor: AppColors.label,
       scaffoldBackgroundColor: AppColors.bg,
       barBackgroundColor: dark ? const Color(0xF2161618) : const Color(0xF2FFFFFF),
+      textTheme: CupertinoTextThemeData(
+        navLargeTitleTextStyle: Txt.largeTitle.copyWith(color: AppColors.label),
+      ),
     ),
   );
 
