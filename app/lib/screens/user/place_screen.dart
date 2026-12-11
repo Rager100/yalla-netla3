@@ -734,22 +734,25 @@ class _BookBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(Gap.pad, 10, Gap.pad, 10),
           child: Row(
             children: [
-              Expanded(
+              // Short label, natural width: the booking button keeps the rest of the row.
+              Semantics(
+                label: 'اطلب تكسي',
+                excludeSemantics: true,
                 child: OutlinedButton.icon(
                   onPressed: () => showTaxiSheet(context, place),
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16)),
                   icon: const Icon(CupertinoIcons.car_fill, size: 18),
-                  label: const Text('اطلب تكسي'),
+                  label: const Text('تكسي', maxLines: 1),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                flex: 3,
                 child: FilledButton(
                   onPressed: () async {
                     final ok = await showBookingSheet(context, place);
                     if (ok == true && context.mounted) toast(context, 'انرسل طلب الحجز. تابعه من حسابي ← حجوزاتي');
                   },
-                  child: const Text('احجز طاولة · ببلاش'),
+                  child: const Text('احجز طاولة · ببلاش', maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
             ],
