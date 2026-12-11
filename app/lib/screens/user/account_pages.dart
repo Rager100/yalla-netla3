@@ -565,7 +565,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
               final list = snap.data ?? const <Review>[];
               if (list.isEmpty) {
                 return _section(children: [
-                  EmptyNote('بعدك ما قيّمت أي مكان. كل تقييم ينطيك ${Points.review} نقطة.', icon: CupertinoIcons.star),
+                  const EmptyNote('بعدك ما قيّمت أي مكان. كل تقييم ينطيك ${Points.review} نقطة.', icon: CupertinoIcons.star),
                   _Row(
                     title: Text('اكتب أول تقييم', style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
                     onTap: () => context.go('/review'),

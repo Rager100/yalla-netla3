@@ -21,9 +21,11 @@ const shots = [
   ['09-auth', '/auth', 6000, []],
   ['10-ask', '/ask', 6000, []],
   ['11-search-open-now', '/search?open=1', 6000, []],
+  ['12-settings', '/account/settings', 6000, []],
+  ['13-levels', '/account/levels', 6000, []],
 ];
 // The same screens again in dark mode (the app follows the system appearance).
-const darkShots = ['01-home', '03-map', '04-place', '06-trips', '07-review', '08-account', '10-ask'];
+const darkShots = ['01-home', '03-map', '04-place', '06-trips', '07-review', '08-account', '10-ask', '12-settings'];
 
 const device = devices['iPhone 13'];
 // Flutter web divides wheel deltas by the pixel ratio; scale them back up.
