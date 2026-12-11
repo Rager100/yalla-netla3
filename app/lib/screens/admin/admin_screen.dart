@@ -1,0 +1,279 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/services/supabase_service.dart';
+import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+
+/// حسابي ← إدارة التطبيق: the admin makes an account the owner (or staff) of a
+/// place, or takes it back. An owner then sees «لوحة المطعم» in their own حسابي;
+/// customers and owners use the same app, only this link differs.
+class AdminScreen extends StatefulWidget {
+  const AdminScreen({super.key});
+
+  @override
+  State<AdminScreen> createState() => _AdminScreenState();
+}
+
+class _AdminScreenState extends State<AdminScreen> {
+  final _email = TextEditingController();
+  final _query = TextEditingController();
+  FoundAccount? _account;
+  String? _accountNote;
+  bool _searching = false;
+  Place? _place;
+  int _role = 0; // 0 owner, 1 staff
+  bool _saving = false;
+  late Future<List<AdminMember>> _members;
+
+  @override
+  void initState() {
+    super.initState();
+    _members = repoOf(context).adminMembers();
+    _query.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _query.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    final next = repoOf(context).adminMembers();
+    setState(() => _members = next);
+    await next.catchError((_) => <AdminMember>[]);
+  }
+
+  Future<void> _find() async {
+    final email = _email.text.trim();
+    if (email.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _searching = true;
+      _accountNote = null;
+      _account = null;
+    });
+    try {
+      final found = await repoOf(context).adminFindAccount(email);
+      if (!mounted) return;
+      setState(() {
+        _account = found;
+        _accountNote = found == null ? 'ماكو حساب بهذا الإيميل. خلّي صاحب المكان يسوّي حساب بالتطبيق أول.' : null;
+      });
+    } catch (e) {
+      if (mounted) toastError(context, e);
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  Future<void> _save() async {
+    final account = _account;
+    final place = _place;
+    if (account == null || place == null) return;
+    setState(() => _saving = true);
+    final app = context.read<AppState>();
+    try {
+      await repoOf(context).adminSetMember(userId: account.id, placeId: place.id, role: _role == 0 ? 'owner' : 'staff');
+      if (account.id == app.profile?.id) await app.refreshMemberships();
+      if (!mounted) return;
+      toast(context, '${account.name} صار ${_role == 0 ? 'صاحب' : 'موظف بـ'} ${place.name}');
+      setState(() {
+        _account = null;
+        _place = null;
+        _email.clear();
+        _query.clear();
+      });
+      await _reload();
+    } catch (e) {
+      if (mounted) toastError(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _remove(AdminMember m) async {
+    final ok = await confirmDestructive(
+      context,
+      title: 'تشيل ${m.name} من ${m.placeName}؟',
+      message: 'راح تختفي «لوحة المطعم» من حسابه، وصفحة المكان تبقى.',
+      action: 'شيله',
+    );
+    if (!ok || !mounted) return;
+    final app = context.read<AppState>();
+    try {
+      await repoOf(context).adminRemoveMember(userId: m.userId, placeId: m.placeId);
+      if (m.userId == app.profile?.id) await app.refreshMemberships();
+      if (mounted) toast(context, 'انشال ${m.name} من ${m.placeName}');
+      await _reload();
+    } catch (e) {
+      if (mounted) toastError(context, e);
+    }
+  }
+
+  Widget _section({Widget? header, Widget? footer, required List<Widget> children}) => CupertinoListSection.insetGrouped(
+        backgroundColor: AppColors.grouped,
+        header: header,
+        footer: footer,
+        children: children,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    if (app.profile?.isAdmin != true) {
+      return const InlinePage(
+        title: 'إدارة التطبيق',
+        previousTitle: 'حسابي',
+        children: [EmptyNote('هالصفحة للمدير بس.', icon: CupertinoIcons.lock_fill)],
+      );
+    }
+    final account = _account;
+    final q = normalizeArabic(_query.text.trim());
+    final matches = q.isEmpty
+        ? const <Place>[]
+        : app.places.where((p) => normalizeArabic('${p.name} ${p.area}').contains(q)).take(8).toList();
+
+    return InlinePage(
+      title: 'إدارة التطبيق',
+      previousTitle: 'حسابي',
+      onRefresh: _reload,
+      children: [
+        _section(
+          header: const Text('خلّي حساب صاحب مكان'),
+          footer: const Text('صاحب المكان يسوّي حساب بالتطبيق أول، وبعدين تدوّر عليه بإيميله هنا.'),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CupertinoTextField(
+                      controller: _email,
+                      placeholder: 'إيميل الحساب',
+                      keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      textDirection: TextDirection.ltr,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => _find(),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  CupertinoButton.filled(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    minimumSize: const Size(44, 44),
+                    onPressed: _searching ? null : _find,
+                    child: _searching ? const CupertinoActivityIndicator(color: Colors.white) : const Text('دوّر'),
+                  ),
+                ],
+              ),
+            ),
+            if (_accountNote != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                child: Text(_accountNote!, style: Txt.secondary),
+              ),
+            if (account != null)
+              CupertinoListTile(
+                leading: Avatar(name: account.name, size: 36),
+                title: Text(account.name),
+                subtitle: Text(account.email, textDirection: TextDirection.ltr),
+                trailing: Icon(CupertinoIcons.checkmark_alt_circle_fill, color: AppColors.accentInk),
+              ),
+          ],
+        ),
+        if (account != null) ...[
+          _section(
+            header: const Text('المكان'),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: CupertinoSearchTextField(controller: _query, placeholder: 'دوّر على المكان بالاسم أو المنطقة'),
+              ),
+              for (final p in matches)
+                CupertinoListTile(
+                  title: Text(p.name),
+                  subtitle: Text(p.area),
+                  trailing: _place?.id == p.id
+                      ? Icon(CupertinoIcons.checkmark_alt, color: AppColors.accentInk)
+                      : null,
+                  onTap: () => setState(() => _place = p),
+                ),
+              if (_place != null && matches.every((p) => p.id != _place!.id))
+                CupertinoListTile(
+                  title: Text(_place!.name),
+                  subtitle: Text(_place!.area),
+                  trailing: Icon(CupertinoIcons.checkmark_alt, color: AppColors.accentInk),
+                ),
+            ],
+          ),
+          _section(
+            header: const Text('الصلاحية'),
+            footer: const Text('صاحب المكان يعدّل كلشي. الموظف يأكد الحجوزات ويمسح أكواد العروض.'),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: AppSegmented(
+                  labels: const ['صاحب المكان', 'موظف'],
+                  index: _role,
+                  label: 'الصلاحية',
+                  onChanged: (i) => setState(() => _role = i),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Gap.pad, 4, Gap.pad, 8),
+            child: CupertinoButton.filled(
+              onPressed: _place == null || _saving ? null : _save,
+              child: _saving
+                  ? const CupertinoActivityIndicator(color: Colors.white)
+                  : Text(_place == null ? 'اختار المكان' : 'ثبّت ${account.name} على ${_place!.name}'),
+            ),
+          ),
+        ],
+        FutureBuilder<List<AdminMember>>(
+          future: _members,
+          builder: (context, snap) {
+            if (snap.hasError) {
+              return ErrorRetry(message: friendlyError(snap.error!), onRetry: _reload);
+            }
+            final list = snap.data;
+            if (list == null) return const Padding(padding: EdgeInsets.all(24), child: CupertinoActivityIndicator());
+            return _section(
+              header: Text('أصحاب الأماكن والموظفين (${formatCount(list.length)})'),
+              children: [
+                if (list.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('بعد ماكو أحد مربوط بمكان.'),
+                  ),
+                for (final m in list)
+                  CupertinoListTile(
+                    leading: Avatar(name: m.name, size: 36),
+                    title: Text('${m.name} · ${m.placeName}'),
+                    subtitle: Text('${m.isOwner ? 'صاحب المكان' : 'موظف'} · ${m.email}'),
+                    trailing: CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(44, 44),
+                      onPressed: () => _remove(m),
+                      child: Icon(CupertinoIcons.minus_circle_fill, color: AppColors.danger, semanticLabel: 'شيله'),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}

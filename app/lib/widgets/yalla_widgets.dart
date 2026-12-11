@@ -1177,6 +1177,7 @@ class StatusPill extends StatelessWidget {
 final Map<IconData, String> _sfNames = {
   CupertinoIcons.bell_fill: 'bell.fill',
   CupertinoIcons.building_2_fill: 'building.2.fill',
+  CupertinoIcons.person_badge_plus_fill: 'person.badge.plus.fill',
   CupertinoIcons.chart_bar_alt_fill: 'chart.bar.fill',
   CupertinoIcons.gear_solid: 'gearshape.fill',
   CupertinoIcons.gift_fill: 'gift.fill',

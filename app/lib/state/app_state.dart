@@ -101,6 +101,15 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Re-reads which places this account owns or works at (after the admin page changes it).
+  Future<void> refreshMemberships() async {
+    if (!signedIn) return;
+    try {
+      memberships = await repo.myMemberships();
+      notifyListeners();
+    } catch (_) {}
+  }
+
   /// Optimistic toggle; rolls back if the request fails. Throws for the UI to report.
   Future<bool> toggleFavorite(String placeId) async {
     final wasFav = favorites.contains(placeId);

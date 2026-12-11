@@ -386,6 +386,7 @@ class Profile {
     required this.notifications,
     required this.createdAt,
     this.friendCode,
+    this.isAdmin = false,
   });
 
   final String id;
@@ -397,6 +398,9 @@ class Profile {
   /// Short code friends type to follow you.
   final String? friendCode;
 
+  /// Can make other accounts owners or staff of a place (the admin page).
+  final bool isAdmin;
+
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
         id: j['id'] as String,
         displayName: j['display_name'] as String,
@@ -404,6 +408,7 @@ class Profile {
         notifications: j['notifications'] as bool? ?? true,
         createdAt: _date(j['created_at']),
         friendCode: j['friend_code'] as String?,
+        isAdmin: j['is_admin'] as bool? ?? false,
       );
 }
 
@@ -437,6 +442,46 @@ class SavedList {
       placeIds: items.map((i) => i['place_id'] as String).toList(),
     );
   }
+}
+
+/// An account found by the admin page, by its sign-in email.
+class FoundAccount {
+  const FoundAccount({required this.id, required this.name, required this.email});
+  final String id;
+  final String name;
+  final String email;
+
+  factory FoundAccount.fromJson(Map<String, dynamic> j) =>
+      FoundAccount(id: j['id'] as String, name: j['display_name'] as String, email: j['email'] as String);
+}
+
+/// One owner or staff member of a place, as the admin page lists them.
+class AdminMember {
+  const AdminMember({
+    required this.placeId,
+    required this.placeName,
+    required this.userId,
+    required this.name,
+    required this.email,
+    required this.role,
+  });
+  final String placeId;
+  final String placeName;
+  final String userId;
+  final String name;
+  final String email;
+  final String role;
+
+  bool get isOwner => role == 'owner';
+
+  factory AdminMember.fromJson(Map<String, dynamic> j) => AdminMember(
+        placeId: j['place_id'] as String,
+        placeName: j['place_name'] as String,
+        userId: j['user_id'] as String,
+        name: j['display_name'] as String,
+        email: j['email'] as String? ?? '',
+        role: j['role'] as String,
+      );
 }
 
 class Membership {

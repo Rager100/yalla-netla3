@@ -218,6 +218,23 @@ class Repository {
       _db.from('bookings').update({'status': status.name}).eq('id', id);
 
   // ---------------------------------------------------------------- venue owners
+  // ---------------------------------------------------------------- admin
+  Future<FoundAccount?> adminFindAccount(String email) async {
+    final rows = await _db.rpc('admin_find_user', params: {'p_email': email}) as List<dynamic>;
+    return rows.isEmpty ? null : FoundAccount.fromJson(rows.first as Map<String, dynamic>);
+  }
+
+  Future<List<AdminMember>> adminMembers() async {
+    final rows = await _db.rpc('admin_members') as List<dynamic>;
+    return rows.map((r) => AdminMember.fromJson(r as Map<String, dynamic>)).toList();
+  }
+
+  Future<void> adminSetMember({required String userId, required String placeId, String role = 'owner'}) =>
+      _db.rpc('admin_set_member', params: {'p_user': userId, 'p_place': placeId, 'p_role': role});
+
+  Future<void> adminRemoveMember({required String userId, required String placeId}) =>
+      _db.rpc('admin_remove_member', params: {'p_user': userId, 'p_place': placeId});
+
   Future<List<Membership>> myMemberships() async {
     final uid = currentUser?.id;
     if (uid == null) return [];

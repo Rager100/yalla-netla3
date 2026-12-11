@@ -91,6 +91,19 @@ class _AccountScreenState extends State<AccountScreen> {
               onFriends: () => _open('/account/friends'),
             ),
           ),
+        if (app.profile?.isAdmin == true)
+          CupertinoListSection.insetGrouped(
+            backgroundColor: AppColors.grouped,
+            children: [
+              CupertinoListTile(
+                leading: const TileIcon(CupertinoIcons.person_badge_plus_fill, AppColors.accent),
+                title: const Text('إدارة التطبيق'),
+                subtitle: const Text('خلّي حساب صاحب مكان أو موظف'),
+                trailing: const CupertinoListTileChevron(),
+                onTap: () => context.push('/account/admin'),
+              ),
+            ],
+          ),
         if (app.memberships.isNotEmpty)
           CupertinoListSection.insetGrouped(
             backgroundColor: AppColors.grouped,

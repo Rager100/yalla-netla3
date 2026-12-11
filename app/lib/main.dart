@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:yalla_netla3/config.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/screens/auth/auth_screen.dart';
+import 'package:yalla_netla3/screens/admin/admin_screen.dart';
 import 'package:yalla_netla3/screens/owner/owner_screen.dart';
 import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
 import 'package:yalla_netla3/screens/user/ask_screen.dart';
@@ -72,6 +73,7 @@ final _router = GoRouter(
               _tabPage('reviews', const MyReviewsScreen()),
               _tabPage('friends', const FriendsScreen()),
               _tabPage('settings', const SettingsScreen()),
+              _tabPage('admin', const AdminScreen()),
             ],
           ),
         ]),
