@@ -325,7 +325,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     final list = snap.data ?? const <Review>[];
                     if (list.isEmpty) {
                       return Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                         child: Text('ماكو تقييمات بالتطبيق بعد. كون أول واحد!', style: Txt.secondary),
                       );
                     }

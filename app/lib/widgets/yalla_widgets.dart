@@ -836,7 +836,7 @@ class VerifiedBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(CupertinoIcons.checkmark_seal_fill, size: 13, color: AppColors.accentInk),
-          SizedBox(width: 4),
+          const SizedBox(width: 4),
           Text('زيارة مؤكدة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
         ],
       ),

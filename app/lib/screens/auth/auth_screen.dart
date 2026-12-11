@@ -125,9 +125,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 18),
                 Row(
                   children: [
-                    Expanded(child: Divider()),
-                    Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('أو بالإيميل', style: Txt.footnote)),
-                    Expanded(child: Divider()),
+                    const Expanded(child: Divider()),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('أو بالإيميل', style: Txt.footnote)),
+                    const Expanded(child: Divider()),
                   ],
                 ),
                 const SizedBox(height: 18),

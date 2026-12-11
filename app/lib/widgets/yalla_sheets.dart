@@ -1382,7 +1382,7 @@ class _FriendsListState extends State<_FriendsList> {
                             }
                           },
                           child: Padding(
-                            padding: EdgeInsets.all(8),
+                            padding: const EdgeInsets.all(8),
                             child: Text('الغي', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger)),
                           ),
                         ),

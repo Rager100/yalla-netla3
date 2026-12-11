@@ -443,7 +443,7 @@ class _MyBookingsState extends State<_MyBookings> {
                           }
                         },
                         child: Padding(
-                          padding: EdgeInsets.all(10),
+                          padding: const EdgeInsets.all(10),
                           child: Text('إلغاء', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.danger)),
                         ),
                       ),

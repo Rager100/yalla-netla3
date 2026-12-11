@@ -151,8 +151,8 @@ class _AskScreenState extends State<AskScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(CupertinoIcons.sparkles, size: 20, color: AppColors.accentInk),
-            SizedBox(width: 8),
-            Text('اسأل يلا نطلع'),
+            const SizedBox(width: 8),
+            const Text('اسأل يلا نطلع'),
           ],
         ),
         actions: [CloseCircleButton(onTap: _close), const SizedBox(width: 8)],

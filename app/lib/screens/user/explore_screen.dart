@@ -170,7 +170,7 @@ class _VideosCard extends StatelessWidget {
           child: Row(
             children: [
               Icon(CupertinoIcons.play_rectangle, size: 24, color: AppColors.onLabel),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,12 +207,12 @@ class _AskCard extends StatelessWidget {
           child: Row(
             children: [
               Icon(CupertinoIcons.sparkles, size: 22, color: AppColors.accentInk),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('اسأل يلا نطلع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    const Text('اسأل يلا نطلع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     Text('«اريد كافيه هادي بيه واي فاي ومفتوح هسة»', style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
@@ -247,8 +247,8 @@ class _SearchPill extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(CupertinoIcons.search, size: 21),
-              SizedBox(width: 10),
+              const Icon(CupertinoIcons.search, size: 21),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'مطاعم، كافيهات، مناطق…',

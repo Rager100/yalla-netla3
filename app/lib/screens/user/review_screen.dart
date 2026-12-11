@@ -192,7 +192,7 @@ class _Hero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('شاركنا تجربتك', style: Txt.title3),
+                    const Text('شاركنا تجربتك', style: Txt.title3),
                     Text('رأيك يساعد غيرك يختار وين يطلع', style: Txt.footnote),
                   ],
                 ),
@@ -374,12 +374,12 @@ class _Feed extends StatelessWidget {
           ),
           if (friends.isEmpty)
             Padding(
-              padding: EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: 6),
               child: Text('ضيف ربعك بكودهم وشوف وين يطلعون وشنو يقيّمون.', style: Txt.secondary),
             )
           else if (feed.isEmpty)
             Padding(
-              padding: EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: 6),
               child: Text('ربعك ما قيّموا شي بعد.', style: Txt.secondary),
             )
           else
