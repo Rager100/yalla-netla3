@@ -221,6 +221,9 @@ String friendlyError(Object e) {
     if (m.contains('invalid login')) return 'الإيميل أو الرمز غلط';
     if (m.contains('already registered')) return 'هذا الإيميل مسجّل من قبل';
     if (m.contains('email not confirmed')) return 'أكّد إيميلك أول، دز لك رابط';
+    if (m.contains('not authorized')) return 'ما گدرنا ندزلك إيميل التأكيد هسة. جرّب بعد شوية';
+    if (m.contains('rate limit') || m.contains('too many')) return 'محاولات كثيرة، جرّب بعد شوية';
+    if (m.contains('email') && m.contains('invalid')) return 'الإيميل مو صحيح، اكتب إيميلك الحقيقي';
     if (m.contains('password')) return 'الرمز لازم يكون 6 أحرف على الأقل';
     return e.message;
   }

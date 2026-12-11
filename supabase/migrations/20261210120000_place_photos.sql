@@ -29,7 +29,6 @@ update public.places set
   cover_url = 'https://images.unsplash.com/photo-1561651823-34feb02250e4',
   gallery = array[
     'https://images.unsplash.com/photo-1561651823-34feb02250e4',
-    'https://images.unsplash.com/photo-1592861956120-e524fc739696',
     'https://images.unsplash.com/photo-1555396273-367ea4eb4db5'
   ]
 where id = 'sham-restaurant';
