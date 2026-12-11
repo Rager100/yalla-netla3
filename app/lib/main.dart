@@ -190,6 +190,8 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
       title: 'يلا نطلع',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      // Light/dark switches in one frame: our own colours change at once too.
+      themeAnimationDuration: Duration.zero,
       scrollBehavior: const _IosScrollBehavior(),
       locale: const Locale('ar', 'IQ'),
       supportedLocales: const [Locale('ar', 'IQ'), Locale('ar')],

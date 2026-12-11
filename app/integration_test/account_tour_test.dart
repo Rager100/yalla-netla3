@@ -22,6 +22,8 @@ const _password = String.fromEnvironment('TOUR_PASSWORD');
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // Draw frames continuously, like the real app, so each shot shows the page just opened.
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
   final log = File('${Directory.systemTemp.path}/tour.log');
 
   void note(String s) => log.writeAsStringSync('${DateTime.now().toIso8601String()} $s\n', mode: FileMode.append);
@@ -63,6 +65,7 @@ void main() {
     await visit('/account/profile', '08-profile');
     await visit('/account/settings', '09-settings');
     appearance.value = Appearance.dark;
+    await wait(tester, 1);
     await visit('/account', '10-account-dark');
     await visit('/account/settings', '11-settings-dark');
     await visit('/account/bookings', '12-bookings-dark');

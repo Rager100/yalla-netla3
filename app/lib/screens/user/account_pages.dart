@@ -386,7 +386,7 @@ class LevelsScreen extends StatelessWidget {
                   ],
                 ),
                 subtitle: Text(l.perk),
-                trailing: Text('${formatCount(l.min)}+', style: Txt.footnote),
+                trailing: Text(l.min == 0 ? 'البداية' : '${formatCount(l.min)} نقطة', style: Txt.footnote),
               ),
           ],
         ),
