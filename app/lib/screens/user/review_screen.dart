@@ -130,7 +130,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                         subtitle: Text(a.sub),
                         trailing: Text(
                           plusPoints(a.points),
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.accentInk),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.accentInk),
                         ),
                       ),
                   ],
@@ -184,11 +184,11 @@ class _Hero extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: const BoxDecoration(color: AppColors.accentTint, shape: BoxShape.circle),
-                child: const Icon(CupertinoIcons.star_fill, color: AppColors.accentInk, size: 24),
+                decoration: BoxDecoration(color: AppColors.accentTint, shape: BoxShape.circle),
+                child: Icon(CupertinoIcons.star_fill, color: AppColors.accentInk, size: 24),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -239,7 +239,7 @@ class _PointsChip extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.grouped, borderRadius: BorderRadius.circular(12)),
       child: Column(
         children: [
-          Text(plusPoints(points), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+          Text(plusPoints(points), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
           Text(label, style: Txt.footnote),
         ],
       ),
@@ -269,7 +269,7 @@ class _Challenge extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          const Text('قيّم $monthlyGoal أماكن هالشهر واربح خصم 15% بأماكن مختارة.', style: Txt.secondary),
+          Text('قيّم $monthlyGoal أماكن هالشهر واربح خصم 15% بأماكن مختارة.', style: Txt.secondary),
           const SizedBox(height: 12),
           Semantics(
             label: 'التقدم $progress من $monthlyGoal',
@@ -313,7 +313,7 @@ class _Board extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           if (rows.isEmpty)
-            const Text('لسه ماكو نقاط هالشهر. اكتب تقييم وكون الأول!', style: Txt.secondary)
+            Text('لسه ماكو نقاط هالشهر. اكتب تقييم وكون الأول!', style: Txt.secondary)
           else
             for (final r in rows)
               Container(
@@ -373,12 +373,12 @@ class _Feed extends StatelessWidget {
             ],
           ),
           if (friends.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text('ضيف ربعك بكودهم وشوف وين يطلعون وشنو يقيّمون.', style: Txt.secondary),
             )
           else if (feed.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text('ربعك ما قيّموا شي بعد.', style: Txt.secondary),
             )

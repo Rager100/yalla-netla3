@@ -52,7 +52,7 @@ class AccountScreen extends StatelessWidget {
           header: const Text('مكافآت يلا نطلع'),
           children: [
             CupertinoListTile(
-              leading: const TileIcon(CupertinoIcons.star_circle_fill, AppColors.accentInk),
+              leading: TileIcon(CupertinoIcons.star_circle_fill, AppColors.accentInk),
               title: const Text('محفظة النقاط'),
               additionalInfo: app.signedIn ? Text('${formatCount(points)} نقطة') : null,
               trailing: const CupertinoListTileChevron(),
@@ -116,6 +116,26 @@ class AccountScreen extends StatelessWidget {
               ),
             ),
             CupertinoListTile(
+              leading: const TileIcon(CupertinoIcons.circle_lefthalf_fill, Color(0xFF5856D6)),
+              title: const Text('المظهر'),
+              trailing: ValueListenableBuilder<Appearance>(
+                valueListenable: appearance,
+                builder: (_, current, __) => CupertinoSlidingSegmentedControl<Appearance>(
+                  groupValue: current,
+                  onValueChanged: (v) {
+                    if (v != null) appearance.value = v;
+                  },
+                  children: {
+                    for (final a in Appearance.values)
+                      a: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(a.label, style: const TextStyle(fontSize: 13)),
+                      ),
+                  },
+                ),
+              ),
+            ),
+            CupertinoListTile(
               leading: const TileIcon(CupertinoIcons.question_circle_fill, Color(0xFF8E8E93)),
               title: const Text('الدعم والمساعدة'),
               trailing: const CupertinoListTileChevron(),
@@ -131,7 +151,7 @@ class AccountScreen extends StatelessWidget {
             hasLeading: false,
             children: [
               CupertinoListTile(
-                title: const Text('تسجيل خروج', style: TextStyle(color: AppColors.danger)),
+                title: Text('تسجيل خروج', style: TextStyle(color: AppColors.danger)),
                 onTap: () async {
                   if (!await confirmDestructive(context, title: 'تطلع من حسابك؟', action: 'تسجيل خروج')) return;
                   if (!context.mounted) return;
@@ -142,7 +162,7 @@ class AccountScreen extends StatelessWidget {
             ],
           ),
         const SizedBox(height: 8),
-        const Center(child: Text('يلا نطلع · بغداد', style: Txt.caption)),
+        Center(child: Text('يلا نطلع · بغداد', style: Txt.caption)),
       ],
     );
   }
@@ -164,10 +184,10 @@ class AccountScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('رصيدك', style: Txt.footnote),
+                Text('رصيدك', style: Txt.footnote),
                 Text(
                   '${formatCount(points)} نقطة',
-                  style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: AppColors.accentInk),
+                  style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: AppColors.accentInk),
                 ),
                 if (next != null) ...[
                   const SizedBox(height: 10),
@@ -176,7 +196,7 @@ class AccountScreen extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: (points / next.min).clamp(0.0, 1.0),
                       minHeight: 8,
-                      backgroundColor: Colors.white,
+                      backgroundColor: AppColors.surface,
                       color: AppColors.accent,
                     ),
                   ),
@@ -202,7 +222,7 @@ class AccountScreen extends StatelessWidget {
                   for (final e in list)
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         border: Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)),
                       ),
                       child: Row(
@@ -218,7 +238,7 @@ class AccountScreen extends StatelessWidget {
                           ),
                           Text(
                             plusPoints(e.amount),
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.accentInk),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.accentInk),
                           ),
                         ],
                       ),
@@ -260,7 +280,7 @@ class AccountScreen extends StatelessWidget {
                             Text(l.title, style: Txt.headline),
                             if (l == current) ...[
                               const SizedBox(width: 8),
-                              const Text(
+                              Text(
                                 'مستواك',
                                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accentInk),
                               ),
@@ -320,7 +340,7 @@ class _ProfileCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(CupertinoIcons.right_chevron, size: 17, color: Color(0xFFC7C7CC)),
+              Icon(CupertinoIcons.right_chevron, size: 17, color: AppColors.chevron),
             ],
           ),
         ),
@@ -422,7 +442,7 @@ class _MyBookingsState extends State<_MyBookings> {
                             if (context.mounted) toastError(context, e);
                           }
                         },
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.all(10),
                           child: Text('إلغاء', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.danger)),
                         ),

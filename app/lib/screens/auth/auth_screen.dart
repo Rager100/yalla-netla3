@@ -123,7 +123,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   label: const Text('المتابعة بـ Apple'),
                 ),
                 const SizedBox(height: 18),
-                const Row(
+                Row(
                   children: [
                     Expanded(child: Divider()),
                     Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('أو بالإيميل', style: Txt.footnote)),
@@ -191,11 +191,11 @@ class _AuthScreenState extends State<AuthScreen> {
               FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy
-                    ? const CupertinoActivityIndicator(color: Colors.white)
+                    ? CupertinoActivityIndicator(color: AppColors.onLabel)
                     : Text(_signUp ? 'سوّي حساب' : 'دخول'),
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'حسابك يحفظ نقاطك وطلعاتك وحجوزاتك على كل أجهزتك.',
                 style: Txt.footnote,
                 textAlign: TextAlign.center,

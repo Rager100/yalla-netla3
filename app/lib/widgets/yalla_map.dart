@@ -40,14 +40,25 @@ const _soften = <double>[
   0, 0, 0, 1, 0, //
 ];
 
+// Dark mode: a softened grey inversion, so streets and labels read on black.
+const _night = <double>[
+  -0.18, -0.6, -0.06, 0, 228, //
+  -0.18, -0.6, -0.06, 0, 228, //
+  -0.18, -0.6, -0.06, 0, 232, //
+  0, 0, 0, 1, 0, //
+];
+
 /// OpenStreetMap tiles. Before a large public launch, move to a commercial
 /// tile provider (MapTiler, Stadia, …): OSM's own servers are for light use.
-TileLayer baseTiles() => TileLayer(
-      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      userAgentPackageName: 'app.yallanetla3.ios',
-      maxNativeZoom: 19,
-      tileBuilder: (context, tile, image) => ColorFiltered(colorFilter: const ColorFilter.matrix(_soften), child: tile),
-    );
+TileLayer baseTiles() {
+  final matrix = AppColors.isDark ? _night : _soften;
+  return TileLayer(
+    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    userAgentPackageName: 'app.yallanetla3.ios',
+    maxNativeZoom: 19,
+    tileBuilder: (context, tile, image) => ColorFiltered(colorFilter: ColorFilter.matrix(matrix), child: tile),
+  );
+}
 
 /// Always-visible attribution, as OpenStreetMap requires.
 class OsmAttribution extends StatelessWidget {
@@ -63,8 +74,8 @@ class OsmAttribution extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.all(6),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(4)),
-          child: const Text(
+          decoration: BoxDecoration(color: AppColors.bg.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(4)),
+          child: Text(
             '© OpenStreetMap',
             textDirection: TextDirection.ltr,
             style: TextStyle(fontSize: 10, color: AppColors.secondary),
@@ -92,12 +103,12 @@ class PlacePin extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: selected ? AppColors.label : Colors.white,
+        color: selected ? AppColors.label : AppColors.surface,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2.5),
+        border: Border.all(color: AppColors.surface, width: 2.5),
         boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 3))],
       ),
-      child: Icon(place.category.icon, size: selected ? 22 : 18, color: selected ? Colors.white : ink),
+      child: Icon(place.category.icon, size: selected ? 22 : 18, color: selected ? AppColors.onLabel : ink),
     );
   }
 }

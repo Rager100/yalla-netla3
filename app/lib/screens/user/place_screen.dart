@@ -88,7 +88,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(CupertinoIcons.map_pin_ellipse, size: 40, color: AppColors.secondary),
+                      Icon(CupertinoIcons.map_pin_ellipse, size: 40, color: AppColors.secondary),
                       const SizedBox(height: 12),
                       const Text('هذا المكان مو موجود.', style: Txt.headline),
                       const SizedBox(height: 16),
@@ -130,7 +130,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
               child: Text(place.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
             actions: [HeartButton(place: place), const SizedBox(width: 8)],
-            shape: _collapsed ? const Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)) : null,
+            shape: _collapsed ? Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)) : null,
             flexibleSpace: FlexibleSpaceBar(
               stretchModes: const [StretchMode.zoomBackground],
               background: _Gallery(place: place),
@@ -152,7 +152,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 const SizedBox(height: 6),
                 OpenStatusText(place, size: 15),
                 if (place.hours.isEmpty && open != null && open.trim().isNotEmpty)
-                  Text('مفتوح لحد $open', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk)),
+                  Text('مفتوح لحد $open', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk)),
                 if (place.pricePerPerson != null) ...[
                   const SizedBox(height: 2),
                   Text(spendLabel(place.pricePerPerson!), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
@@ -282,7 +282,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(CupertinoIcons.location_fill, size: 16, color: AppColors.secondary),
+                    Icon(CupertinoIcons.location_fill, size: 16, color: AppColors.secondary),
                     const SizedBox(width: 6),
                     Expanded(child: Text('${place.area}، بغداد', style: Txt.secondary)),
                     Tappable(
@@ -324,7 +324,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     }
                     final list = snap.data ?? const <Review>[];
                     if (list.isEmpty) {
-                      return const Padding(
+                      return Padding(
                         padding: EdgeInsets.symmetric(vertical: 16),
                         child: Text('ماكو تقييمات بالتطبيق بعد. كون أول واحد!', style: Txt.secondary),
                       );
@@ -448,7 +448,7 @@ class _Action extends StatelessWidget {
               Container(
                 width: 54,
                 height: 54,
-                decoration: const BoxDecoration(color: AppColors.fill, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: AppColors.fill, shape: BoxShape.circle),
                 child: Icon(icon, size: 22, color: AppColors.label),
               ),
               const SizedBox(height: 6),
@@ -529,7 +529,7 @@ class _ReviewTile extends StatelessWidget {
     final video = review.videoPath;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.separator, width: 0.5))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.separator, width: 0.5))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -556,10 +556,10 @@ class _ReviewTile extends StatelessWidget {
           if (review.liked.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('عجبه: ${review.liked.join('، ')}', style: const TextStyle(fontSize: 13, color: AppColors.accentInk)),
+              child: Text('عجبه: ${review.liked.join('، ')}', style: TextStyle(fontSize: 13, color: AppColors.accentInk)),
             ),
           if (review.disliked.isNotEmpty)
-            Text('ما عجبه: ${review.disliked.join('، ')}', style: const TextStyle(fontSize: 13, color: AppColors.amberInk)),
+            Text('ما عجبه: ${review.disliked.join('، ')}', style: TextStyle(fontSize: 13, color: AppColors.amberInk)),
           if (photo != null) ...[
             const SizedBox(height: 10),
             ClipRRect(
@@ -624,7 +624,7 @@ class _OfferStrip extends StatelessWidget {
         decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
         child: Row(
           children: [
-            const Icon(CupertinoIcons.gift_fill, color: AppColors.accentInk),
+            Icon(CupertinoIcons.gift_fill, color: AppColors.accentInk),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -640,7 +640,7 @@ class _OfferStrip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(17)),
-              child: const Text('خذ الكود', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+              child: Text('خذ الكود', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.onLabel)),
             ),
           ],
         ),
@@ -671,14 +671,14 @@ class _Highlights extends StatelessWidget {
           if (good.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text.rich(TextSpan(children: [
-              const TextSpan(text: 'يمدحون: ', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+              TextSpan(text: 'يمدحون: ', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.accentInk)),
               TextSpan(text: good.join('، ')),
             ]), style: const TextStyle(fontSize: 14)),
           ],
           if (bad.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text.rich(TextSpan(children: [
-              const TextSpan(text: 'ينتقدون: ', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.amberInk)),
+              TextSpan(text: 'ينتقدون: ', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.amberInk)),
               TextSpan(text: bad.join('، ')),
             ]), style: const TextStyle(fontSize: 14)),
           ],
@@ -724,7 +724,7 @@ class _BookBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.bg,
         border: Border(top: BorderSide(color: AppColors.separator, width: 0.5)),
       ),

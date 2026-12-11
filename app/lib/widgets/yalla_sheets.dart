@@ -56,7 +56,7 @@ class DayStrip extends StatelessWidget {
               final day = DateTime(today.year, today.month, today.day + i);
               final active = day == sel;
               final top = i == 0 ? 'اليوم' : (i == 1 ? 'باچر' : weekdayName(day));
-              final fg = active ? Colors.white : AppColors.label;
+              final fg = active ? AppColors.onLabel : AppColors.label;
               return Tappable(
                 label: formatDate(day),
                 selected: active,
@@ -75,7 +75,7 @@ class DayStrip extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(top, style: TextStyle(fontSize: 12, color: active ? Colors.white : AppColors.secondary)),
+                      Text(top, style: TextStyle(fontSize: 12, color: active ? AppColors.onLabel : AppColors.secondary)),
                       const SizedBox(height: 2),
                       Text('${day.day}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: fg)),
                     ],
@@ -146,7 +146,7 @@ class CountStepper extends StatelessWidget {
 }
 
 Widget _busyOr(bool busy, String label) => busy
-    ? const SizedBox(width: 22, height: 22, child: CupertinoActivityIndicator(color: Colors.white))
+    ? SizedBox(width: 22, height: 22, child: CupertinoActivityIndicator(color: AppColors.onLabel))
     : Text(label);
 
 // ─────────────────────────────────────────────────────────────── review
@@ -299,13 +299,13 @@ class _ReviewFormState extends State<_ReviewForm> {
                               radius: 31,
                             ),
                             if (on)
-                              const PositionedDirectional(
+                              PositionedDirectional(
                                 bottom: 0,
                                 end: 0,
                                 child: CircleAvatar(
                                   radius: 10,
                                   backgroundColor: AppColors.label,
-                                  child: Icon(CupertinoIcons.checkmark_alt, size: 13, color: Colors.white),
+                                  child: Icon(CupertinoIcons.checkmark_alt, size: 13, color: AppColors.onLabel),
                                 ),
                               ),
                           ],
@@ -421,7 +421,7 @@ class _ReviewFormState extends State<_ReviewForm> {
           child: _busyOr(_busy, 'انشر التقييم · ${plusPoints(preview)} نقطة'),
         ),
         const SizedBox(height: 10),
-        const Text('تقييمك ينشر باسمك ويشوفه صاحب المكان.', style: Txt.footnote, textAlign: TextAlign.center),
+        Text('تقييمك ينشر باسمك ويشوفه صاحب المكان.', style: Txt.footnote, textAlign: TextAlign.center),
       ],
     );
   }
@@ -694,7 +694,7 @@ class _BookingFormState extends State<_BookingForm> {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: active ? Colors.white : AppColors.label,
+                          color: active ? AppColors.onLabel : AppColors.label,
                           decoration: past ? TextDecoration.lineThrough : null,
                         ),
                       ),
@@ -726,7 +726,7 @@ class _BookingFormState extends State<_BookingForm> {
           ),
         ),
         const SizedBox(height: 10),
-        const Text('الحجز ببلاش. المكان يأكده ويوصلك إشعار.', style: Txt.footnote, textAlign: TextAlign.center),
+        Text('الحجز ببلاش. المكان يأكده ويوصلك إشعار.', style: Txt.footnote, textAlign: TextAlign.center),
       ],
     );
   }
@@ -860,7 +860,7 @@ class _OfferViewState extends State<_OfferView> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text('تورّي الكود للكاشير، وتاخذ العرض و+20 نقطة.', style: Txt.footnote, textAlign: TextAlign.center),
+          Text('تورّي الكود للكاشير، وتاخذ العرض و+20 نقطة.', style: Txt.footnote, textAlign: TextAlign.center),
         ] else
           _CodeView(code: c, onRenew: _claim),
       ],
@@ -910,7 +910,7 @@ class _CodeView extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         if (expired) ...[
-          const Text('خلص وقت الكود', style: TextStyle(fontSize: 15, color: AppColors.danger, fontWeight: FontWeight.w600)),
+          Text('خلص وقت الكود', style: TextStyle(fontSize: 15, color: AppColors.danger, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
           OutlinedButton(onPressed: onRenew, child: const Text('كود جديد')),
         ] else
@@ -930,7 +930,7 @@ class _Done extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: [
-          const Icon(CupertinoIcons.checkmark_seal_fill, size: 44, color: AppColors.accentInk),
+          Icon(CupertinoIcons.checkmark_seal_fill, size: 44, color: AppColors.accentInk),
           const SizedBox(height: 8),
           const Text('انمسح الكود، بالعافية!', style: Txt.title3),
           Text('ربحت ${plusPoints(20)} نقطة، وتقييمك على هذا المكان راح يطلع «زيارة مؤكدة».',
@@ -1020,7 +1020,7 @@ Future<void> showMenuSheet(BuildContext context, Place place, List<MenuItem> ite
           for (final i in e.value) MenuRow(item: i),
         ],
         const SizedBox(height: 10),
-        const Text('الأسعار من المكان وممكن تتغير.', style: Txt.footnote, textAlign: TextAlign.center),
+        Text('الأسعار من المكان وممكن تتغير.', style: Txt.footnote, textAlign: TextAlign.center),
       ],
     ),
   );
@@ -1051,7 +1051,7 @@ class MenuRow extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(6)),
-                        child: const Text('الأكثر طلباً', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+                        child: Text('الأكثر طلباً', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
                       ),
                     ],
                   ],
@@ -1065,7 +1065,7 @@ class MenuRow extends StatelessWidget {
             Tappable(
               label: 'احذف ${item.name}',
               onTap: del,
-              child: const SizedBox(width: 40, height: 40, child: Icon(CupertinoIcons.trash, size: 18, color: AppColors.danger)),
+              child: SizedBox(width: 40, height: 40, child: Icon(CupertinoIcons.trash, size: 18, color: AppColors.danger)),
             ),
         ],
       ),
@@ -1155,7 +1155,7 @@ class EventCard extends StatelessWidget {
                             eventWhen(event.startsAt),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accentInk),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accentInk),
                           ),
                         ),
                       ],
@@ -1176,7 +1176,7 @@ class EventCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(16)),
-                          child: const Text('احجز مكان', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                          child: Text('احجز مكان', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.onLabel)),
                         ),
                       ),
                   ],
@@ -1267,7 +1267,7 @@ class _AddFriendFormState extends State<_AddFriendForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('اكتب كود صديقك. يلگاه بحسابي ← الربع.', style: Txt.secondary),
+        Text('اكتب كود صديقك. يلگاه بحسابي ← الربع.', style: Txt.secondary),
         const SizedBox(height: 12),
         TextField(
           controller: _code,
@@ -1283,7 +1283,7 @@ class _AddFriendFormState extends State<_AddFriendForm> {
           onSubmitted: (_) => _find(),
         ),
         if (_busy) const Padding(padding: EdgeInsets.all(12), child: CupertinoActivityIndicator()),
-        if (_error != null) Text(_error!, style: const TextStyle(fontSize: 15, color: AppColors.danger)),
+        if (_error != null) Text(_error!, style: TextStyle(fontSize: 15, color: AppColors.danger)),
         if (f != null) ...[
           const SizedBox(height: 8),
           Row(
@@ -1381,7 +1381,7 @@ class _FriendsListState extends State<_FriendsList> {
                               if (context.mounted) toastError(context, e);
                             }
                           },
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.all(8),
                             child: Text('الغي', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger)),
                           ),

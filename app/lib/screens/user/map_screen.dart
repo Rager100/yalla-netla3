@@ -210,11 +210,15 @@ class _MapScreenState extends State<MapScreen> {
             left: 0,
             right: 0,
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xF5FFFFFF), Color(0xCCFFFFFF), Color(0x00FFFFFF)],
+                  colors: [
+                    AppColors.mapVeil.withValues(alpha: 0.96),
+                    AppColors.mapVeil.withValues(alpha: 0.8),
+                    AppColors.mapVeil.withValues(alpha: 0),
+                  ],
                 ),
               ),
               child: SafeArea(
@@ -290,7 +294,7 @@ class _MapScreenState extends State<MapScreen> {
               child: Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 16, offset: Offset(0, 4))],
                 ),
@@ -323,7 +327,7 @@ class _MapCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 16, offset: Offset(0, 4))],
         ),

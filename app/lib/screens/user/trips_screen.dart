@@ -179,7 +179,7 @@ class _TripsBody extends StatelessWidget {
                 const SizedBox(height: 10),
                 const Text('ماكو طلعات جاية', style: Txt.headline),
                 const SizedBox(height: 2),
-                const Text('اختار أماكن بالترتيب وخلّي الخطة جاهزة قبل لا تطلعون.', style: Txt.secondary),
+                Text('اختار أماكن بالترتيب وخلّي الخطة جاهزة قبل لا تطلعون.', style: Txt.secondary),
                 const SizedBox(height: 14),
                 FilledButton(onPressed: onNewTrip, child: const Text('خطط طلعة')),
               ],
@@ -293,7 +293,7 @@ class _TripCard extends StatelessWidget {
                     start: 12,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
                       child: Text(_countdown(trip.date), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                     ),
                   ),
@@ -330,10 +330,10 @@ class _TripCard extends StatelessWidget {
                               width: 20,
                               height: 20,
                               alignment: Alignment.center,
-                              decoration: const BoxDecoration(color: AppColors.label, shape: BoxShape.circle),
+                              decoration: BoxDecoration(color: AppColors.label, shape: BoxShape.circle),
                               child: Text(
                                 '${i + 1}',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.onLabel),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -406,12 +406,12 @@ class _SaveTile extends StatelessWidget {
                 children: [
                   collage(),
                   if (favorites && photos.isNotEmpty)
-                    const PositionedDirectional(
+                    PositionedDirectional(
                       top: 8,
                       start: 8,
                       child: CircleAvatar(
                         radius: 14,
-                        backgroundColor: Colors.white,
+                        backgroundColor: AppColors.surface,
                         child: Icon(CupertinoIcons.heart_fill, size: 15, color: AppColors.heart),
                       ),
                     ),
@@ -461,7 +461,7 @@ class _NewListTile extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const Text('قائمة جديدة', style: Txt.headline),
-          const Text('جمّع أماكن على كيفك', style: Txt.footnote),
+          Text('جمّع أماكن على كيفك', style: Txt.footnote),
         ],
       ),
     );
@@ -499,7 +499,7 @@ class _PastTripRow extends StatelessWidget {
               ),
             ),
             if (first == null || reviewed.contains(first.id))
-              const Text('قيّمت ✓', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.accentInk))
+              Text('قيّمت ✓', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.accentInk))
             else
               Tappable(
                 label: 'قيّم ${first.name} واربح ${Points.review} نقطة',
@@ -577,7 +577,7 @@ class _OrderedPlacePicker extends StatelessWidget {
                         border: Border.all(color: on ? AppColors.label : AppColors.border, width: 1.5),
                       ),
                       child: on
-                          ? Text('${idx + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white))
+                          ? Text('${idx + 1}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.onLabel))
                           : null,
                     ),
                   ],
@@ -638,13 +638,13 @@ class _NewTripFormState extends State<_NewTripForm> {
         const FieldLabel('اليوم', top: 6),
         DayStrip(selected: _date, days: 30, onChanged: (d) => setState(() => _date = d)),
         FieldLabel('الأماكن بالترتيب${_stops.isEmpty ? '' : ' (${_stops.length})'}'),
-        const Text('دوس على الأماكن بالترتيب اللي راح تروحولها.', style: Txt.footnote),
+        Text('دوس على الأماكن بالترتيب اللي راح تروحولها.', style: Txt.footnote),
         const SizedBox(height: 6),
         _OrderedPlacePicker(selected: _stops, onChanged: (v) => setState(() => _stops = v)),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: !valid || _busy ? null : _save,
-          child: _busy ? const CupertinoActivityIndicator(color: Colors.white) : const Text('احفظ الطلعة'),
+          child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text('احفظ الطلعة'),
         ),
       ],
     );
@@ -699,7 +699,7 @@ class _NewListFormState extends State<_NewListForm> {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _name.text.trim().isEmpty || _busy ? null : _save,
-          child: _busy ? const CupertinoActivityIndicator(color: Colors.white) : const Text('احفظ القائمة'),
+          child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text('احفظ القائمة'),
         ),
       ],
     );

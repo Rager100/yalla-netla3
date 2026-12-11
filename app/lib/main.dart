@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:yalla_netla3/config.dart';
@@ -27,6 +28,7 @@ import 'package:yalla_netla3/theme/yalla_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseKey);
+  await loadAppearance();
   final repo = Repository();
   runApp(
     MultiProvider(
@@ -97,8 +99,70 @@ final _router = GoRouter(
   ],
 );
 
-class YallaApp extends StatelessWidget {
+const _appearanceKey = 'appearance';
+
+/// Reads the saved light/dark choice before the first frame.
+Future<void> loadAppearance() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_appearanceKey);
+    appearance.value = Appearance.values.firstWhere((a) => a.name == saved, orElse: () => Appearance.system);
+  } catch (_) {
+    // first run or storage unavailable: follow the system
+  }
+  appearance.addListener(() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_appearanceKey, appearance.value.name);
+    } catch (_) {}
+  });
+}
+
+class YallaApp extends StatefulWidget {
   const YallaApp({super.key});
+
+  @override
+  State<YallaApp> createState() => _YallaAppState();
+}
+
+class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    appearance.addListener(_syncBrightness);
+    AppColors.isDark = _wantsDark();
+  }
+
+  @override
+  void dispose() {
+    appearance.removeListener(_syncBrightness);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => _syncBrightness();
+
+  bool _wantsDark() => switch (appearance.value) {
+        Appearance.dark => true,
+        Appearance.light => false,
+        Appearance.system => WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark,
+      };
+
+  /// Colours are read while building, so a switch rebuilds every element
+  /// (keeping all state: tabs, scroll positions, open pages).
+  void _syncBrightness() {
+    final dark = _wantsDark();
+    if (dark == AppColors.isDark) return;
+    setState(() => AppColors.isDark = dark);
+    void rebuild(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(rebuild);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(rebuild);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -114,9 +178,11 @@ class YallaApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      // Dark status-bar icons on the white UI; photo headers override this.
-      builder: (context, child) =>
-          AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child ?? const SizedBox()),
+      // Status-bar icons that read on the canvas; photo headers override this.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppColors.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: child ?? const SizedBox(),
+      ),
       routerConfig: _router,
     );
   }
@@ -132,7 +198,7 @@ class _IosScrollBehavior extends MaterialScrollBehavior {
       const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 }
 
-/// iOS tab bar: translucent white with blur, black active tab, filled icon when active.
+/// iOS tab bar: translucent with blur, label-coloured active tab, filled icon when active.
 class NavShell extends StatelessWidget {
   const NavShell({super.key, required this.shell});
 
@@ -158,8 +224,8 @@ class NavShell extends StatelessWidget {
         activeColor: AppColors.label,
         inactiveColor: AppColors.secondary,
         iconSize: 26,
-        backgroundColor: const Color(0xF0FFFFFF),
-        border: const Border(top: BorderSide(color: Color(0x4D000000), width: 0.0)),
+        backgroundColor: AppColors.barBg,
+        border: Border(top: BorderSide(color: AppColors.barLine, width: 0.0)),
         onTap: (i) {
           HapticFeedback.selectionClick();
           shell.goBranch(i, initialLocation: i == shell.currentIndex);

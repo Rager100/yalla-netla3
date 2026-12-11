@@ -167,20 +167,21 @@ class _VideosCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(16)),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(CupertinoIcons.play_rectangle, size: 24, color: Colors.white),
+              Icon(CupertinoIcons.play_rectangle, size: 24, color: AppColors.onLabel),
               SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('فيديوهات من الأماكن', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
-                    Text('شوف المكان قبل لا تروح، من الناس اللي راحوا', style: TextStyle(fontSize: 13, color: Color(0xFFD1D1D6))),
+                    Text('فيديوهات من الأماكن', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.onLabel)),
+                    Text('شوف المكان قبل لا تروح، من الناس اللي راحوا',
+                        style: TextStyle(fontSize: 13, color: AppColors.onLabel.withValues(alpha: 0.75))),
                   ],
                 ),
               ),
-              Icon(CupertinoIcons.right_chevron, size: 16, color: Colors.white),
+              Icon(CupertinoIcons.right_chevron, size: 16, color: AppColors.onLabel),
             ],
           ),
         ),
@@ -203,7 +204,7 @@ class _AskCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
-          child: const Row(
+          child: Row(
             children: [
               Icon(CupertinoIcons.sparkles, size: 22, color: AppColors.accentInk),
               SizedBox(width: 10),
@@ -239,12 +240,12 @@ class _SearchPill extends StatelessWidget {
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(26),
             border: Border.all(color: AppColors.border),
             boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 3))],
           ),
-          child: const Row(
+          child: Row(
             children: [
               Icon(CupertinoIcons.search, size: 21),
               SizedBox(width: 10),
@@ -276,7 +277,7 @@ class _Categories extends StatelessWidget {
             child: Container(
               height: 80,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(Gap.radius),
                 border: Border.all(color: AppColors.border),
               ),
@@ -324,11 +325,11 @@ class _PointsPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(CupertinoIcons.star_circle_fill, size: 17, color: AppColors.accentInk),
+            Icon(CupertinoIcons.star_circle_fill, size: 17, color: AppColors.accentInk),
             const SizedBox(width: 5),
             Text(
               p == null ? 'نقاطي' : formatCount(p),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.accentInk),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.accentInk),
             ),
           ],
         ),
@@ -358,12 +359,12 @@ class _MapTeaser extends StatelessWidget {
                 height: 40,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(20)),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(CupertinoIcons.map_fill, size: 16, color: Colors.white),
-                    SizedBox(width: 6),
-                    Text('افتح الخريطة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                    Icon(CupertinoIcons.map_fill, size: 16, color: AppColors.onLabel),
+                    const SizedBox(width: 6),
+                    Text('افتح الخريطة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onLabel)),
                   ],
                 ),
               ),
@@ -456,8 +457,8 @@ class _NextTripCardState extends State<_NextTripCard> {
                       child: Container(
                         width: 36,
                         height: 36,
-                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                        child: const Icon(CupertinoIcons.right_chevron, size: 17, color: AppColors.label),
+                        decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+                        child: Icon(CupertinoIcons.right_chevron, size: 17, color: AppColors.label),
                       ),
                     ),
                     PositionedDirectional(

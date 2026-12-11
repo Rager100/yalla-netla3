@@ -1,41 +1,67 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// Design tokens v4 — light, iOS-native, photo-first.
+/// Design tokens v5: light and dark, iOS-native, photo-first.
 ///
-/// White canvas and iOS system greys, black primary actions, the brand green
-/// as a fill (always with black text on it) and a darker green for text/icons
-/// on white. Every text pair below measures at least 4.5:1, icons at least 3:1.
+/// Light: white canvas and iOS system greys, black primary actions, the brand
+/// green as a fill (always with black text on it) and a darker green for
+/// text/icons. Dark: iOS dark system colours, white primary actions, the same
+/// green fill and a brighter green for text. Every text pair measures at least
+/// 4.5:1 and icons at least 3:1 in both.
+///
+/// The colours are read while building, so the app root sets [isDark] and then
+/// rebuilds the whole tree when the appearance changes (see YallaApp).
 class AppColors {
-  static const bg = Color(0xFFFFFFFF);
-  static const grouped = Color(0xFFF2F2F7); // iOS systemGroupedBackground
-  static const fill = Color(0xFFF2F2F7); // inputs, chips
-  static const fillStrong = Color(0xFFE5E5EA);
-  static const separator = Color(0xFFE5E5EA);
-  static const border = Color(0xFFD1D1D6);
+  static bool isDark = false;
+  static Color _c(int light, int dark) => Color(isDark ? dark : light);
 
-  static const label = Color(0xFF000000);
-  static const secondary = Color(0xFF6C6C70); // 5.2:1 on white
+  static Color get bg => _c(0xFFFFFFFF, 0xFF000000);
+  static Color get surface => _c(0xFFFFFFFF, 0xFF1C1C1E); // cards and sheets over bg
+  static Color get grouped => _c(0xFFF2F2F7, 0xFF000000); // iOS systemGroupedBackground
+  static Color get fill => _c(0xFFF2F2F7, 0xFF1C1C1E); // inputs, chips
+  static Color get fillStrong => _c(0xFFE5E5EA, 0xFF2C2C2E);
+  static Color get separator => _c(0xFFE5E5EA, 0xFF38383A);
+  static Color get border => _c(0xFFD1D1D6, 0xFF48484A);
+  static Color get chevron => _c(0xFFC7C7CC, 0xFF5A5A5F);
+  static Color get barBg => _c(0xF0FFFFFF, 0xF0161618); // translucent tab bar
+  static Color get barLine => _c(0x4D000000, 0x29FFFFFF);
+  static Color get mapVeil => _c(0xFFFFFFFF, 0xFF000000); // fades over the map edge
 
-  static const accent = Color(0xFF3BD67F); // brand green: fills only
-  static const accentInk = Color(0xFF0B7A3E); // brand green for text on white (5.4:1)
-  static const accentTint = Color(0xFFE8FAF0);
-  static const star = Color(0xFF12A05C);
-  static const starEmpty = Color(0xFFD9D9DE);
-  static const heart = Color(0xFFE5484D);
-  static const danger = Color(0xFFD92D20);
-  static const amberInk = Color(0xFF9A5B00); // "closing soon", pending (5.0:1 on its tint)
-  static const amberTint = Color(0xFFFFF4E5);
+  static Color get label => _c(0xFF000000, 0xFFFFFFFF);
+  static Color get onLabel => _c(0xFFFFFFFF, 0xFF000000); // text and icons on a `label` fill
+  static Color get secondary => _c(0xFF6C6C70, 0xFF98989F); // 5.2:1 on white, 7.0:1 on black
+
+  static const accent = Color(0xFF3BD67F); // brand green: fills only, black on top in both modes
+  static Color get accentInk => _c(0xFF0B7A3E, 0xFF3BD67F); // green text: 5.4:1 on white, 11:1 on black
+  static Color get accentTint => _c(0xFFE8FAF0, 0xFF0F2A1C);
+  static Color get star => _c(0xFF12A05C, 0xFF30D158);
+  static Color get starEmpty => _c(0xFFD9D9DE, 0xFF3A3A3C);
+  static Color get heart => _c(0xFFE5484D, 0xFFFF453A);
+  static Color get danger => _c(0xFFD92D20, 0xFFFF453A);
+  static Color get amberInk => _c(0xFF9A5B00, 0xFFFFB340); // "closing soon", pending
+  static Color get amberTint => _c(0xFFFFF4E5, 0xFF33240A);
   static const me = Color(0xFF0A84FF); // iOS blue: "you are here"
-  static const hud = Color(0xFF1C1C1E); // toasts
+  static Color get hud => _c(0xFF1C1C1E, 0xFF3A3A3C); // toasts
 
-  static const catFood = Color(0xFFFFF1E6);
-  static const catFoodInk = Color(0xFFB4460B);
-  static const catCafe = Color(0xFFE5F6F8);
-  static const catCafeInk = Color(0xFF0B6E80);
-  static const catFun = Color(0xFFF1ECFF);
-  static const catFunInk = Color(0xFF6A3FD1);
+  static Color get catFood => _c(0xFFFFF1E6, 0xFF3A2414);
+  static Color get catFoodInk => _c(0xFFB4460B, 0xFFFF9F5A);
+  static Color get catCafe => _c(0xFFE5F6F8, 0xFF0F3038);
+  static Color get catCafeInk => _c(0xFF0B6E80, 0xFF5AD1E6);
+  static Color get catFun => _c(0xFFF1ECFF, 0xFF2A2244);
+  static Color get catFunInk => _c(0xFF6A3FD1, 0xFFB39DFF);
 }
+
+/// The user's choice in حسابي → المظهر. Saved on the device.
+enum Appearance {
+  system('تلقائي'),
+  light('فاتح'),
+  dark('داكن');
+
+  const Appearance(this.label);
+  final String label;
+}
+
+final appearance = ValueNotifier<Appearance>(Appearance.system);
 
 class Gap {
   static const pad = 20.0;
@@ -52,20 +78,24 @@ class Txt {
   static const body = TextStyle(fontSize: 17, height: 1.45);
   static const callout = TextStyle(fontSize: 16, height: 1.4);
   static const subhead = TextStyle(fontSize: 15, height: 1.4);
-  static const secondary = TextStyle(fontSize: 15, height: 1.4, color: AppColors.secondary);
-  static const footnote = TextStyle(fontSize: 13, height: 1.35, color: AppColors.secondary);
-  static const caption = TextStyle(fontSize: 12, height: 1.3, color: AppColors.secondary);
+  static TextStyle get secondary => TextStyle(fontSize: 15, height: 1.4, color: AppColors.secondary);
+  static TextStyle get footnote => TextStyle(fontSize: 13, height: 1.35, color: AppColors.secondary);
+  static TextStyle get caption => TextStyle(fontSize: 12, height: 1.3, color: AppColors.secondary);
 }
 
 ThemeData buildTheme() {
-  const scheme = ColorScheme.light(
+  final dark = AppColors.isDark;
+  final scheme = (dark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(
     primary: AppColors.label,
-    onPrimary: Colors.white,
+    onPrimary: AppColors.onLabel,
     secondary: AppColors.accent,
     onSecondary: Colors.black,
     surface: AppColors.bg,
     onSurface: AppColors.label,
     surfaceContainerHighest: AppColors.fill,
+    surfaceContainerLow: dark ? AppColors.surface : null,
+    surfaceContainer: dark ? AppColors.surface : null,
+    surfaceContainerHigh: dark ? AppColors.fillStrong : null,
     outline: AppColors.border,
     error: AppColors.danger,
   );
@@ -78,14 +108,14 @@ ThemeData buildTheme() {
     platform: TargetPlatform.iOS,
     splashFactory: NoSplash.splashFactory,
     splashColor: Colors.transparent,
-    highlightColor: const Color(0x0F000000),
+    highlightColor: dark ? const Color(0x14FFFFFF) : const Color(0x0F000000),
     hoverColor: Colors.transparent,
     scaffoldBackgroundColor: AppColors.bg,
-    cupertinoOverrideTheme: const CupertinoThemeData(
-      brightness: Brightness.light,
+    cupertinoOverrideTheme: CupertinoThemeData(
+      brightness: dark ? Brightness.dark : Brightness.light,
       primaryColor: AppColors.label,
       scaffoldBackgroundColor: AppColors.bg,
-      barBackgroundColor: Color(0xF2FFFFFF),
+      barBackgroundColor: dark ? const Color(0xF2161618) : const Color(0xF2FFFFFF),
     ),
   );
 
@@ -93,9 +123,9 @@ ThemeData buildTheme() {
 
   return base.copyWith(
     textTheme: text,
-    iconTheme: const IconThemeData(color: AppColors.label),
-    dividerTheme: const DividerThemeData(color: AppColors.separator, thickness: 0.5, space: 0.5),
-    appBarTheme: const AppBarTheme(
+    iconTheme: IconThemeData(color: AppColors.label),
+    dividerTheme: DividerThemeData(color: AppColors.separator, thickness: 0.5, space: 0.5),
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.bg,
       foregroundColor: AppColors.label,
       surfaceTintColor: Colors.transparent,
@@ -107,9 +137,9 @@ ThemeData buildTheme() {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.label,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.onLabel,
         disabledBackgroundColor: AppColors.border,
-        disabledForegroundColor: Colors.white,
+        disabledForegroundColor: AppColors.onLabel,
         minimumSize: const Size.fromHeight(52),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
@@ -118,7 +148,7 @@ ThemeData buildTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.label,
-        side: const BorderSide(color: AppColors.label, width: 1.2),
+        side: BorderSide(color: AppColors.label, width: 1.2),
         minimumSize: const Size(0, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         shape: const StadiumBorder(),
@@ -135,31 +165,31 @@ ThemeData buildTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.fill,
-      hintStyle: const TextStyle(color: AppColors.secondary, fontSize: 16),
+      hintStyle: TextStyle(color: AppColors.secondary, fontSize: 16),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.label, width: 1.2),
+        borderSide: BorderSide(color: AppColors.label, width: 1.2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.danger, width: 1.2),
+        borderSide: BorderSide(color: AppColors.danger, width: 1.2),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.danger, width: 1.2),
+        borderSide: BorderSide(color: AppColors.danger, width: 1.2),
       ),
     ),
-    textSelectionTheme: const TextSelectionThemeData(cursorColor: AppColors.accentInk),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: AppColors.bg,
+    textSelectionTheme: TextSelectionThemeData(cursorColor: AppColors.accentInk),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: dark ? AppColors.surface : AppColors.bg,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
-      dragHandleColor: Color(0xFFC7C7CC),
-      dragHandleSize: Size(36, 5),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      dragHandleColor: AppColors.chevron,
+      dragHandleSize: const Size(36, 5),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.hud,
@@ -168,6 +198,6 @@ ThemeData buildTheme() {
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.label),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: AppColors.label),
   );
 }

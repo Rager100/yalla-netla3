@@ -166,7 +166,7 @@ class _VenueCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 RatingRow(value: place.rating, count: place.reviewCount),
                 const SizedBox(height: 2),
-                place.hours.isEmpty ? const Text('أضف ساعات الدوام من «تعديل»', style: Txt.footnote) : OpenStatusText(place),
+                place.hours.isEmpty ? Text('أضف ساعات الدوام من «تعديل»', style: Txt.footnote) : OpenStatusText(place),
               ],
             ),
           ),
@@ -214,9 +214,9 @@ class _NumbersTab extends StatelessWidget {
                       const Text('جابلك يلا نطلع آخر 30 يوم',
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accent)),
                       Text('${formatCount(s.broughtGuests)} زبون',
-                          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: Colors.white)),
+                          style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: AppColors.onLabel)),
                       Text('${s.bookings} حجزوا من التطبيق، و${s.redemptions} مسحوا كود عرضك عند الكاشير',
-                          style: const TextStyle(fontSize: 14, color: Color(0xFFD1D1D6))),
+                          style: TextStyle(fontSize: 14, color: AppColors.onLabel.withValues(alpha: 0.75))),
                     ],
                   ),
                 ),
@@ -321,7 +321,7 @@ class _WeekChart extends StatelessWidget {
           const Text('الحجوزات حسب اليوم', style: Txt.headline),
           const SizedBox(height: 10),
           if (maxV == 0)
-            const Text('ماكو حجوزات بآخر 30 يوم بعد.', style: Txt.footnote)
+            Text('ماكو حجوزات بآخر 30 يوم بعد.', style: Txt.footnote)
           else
             SizedBox(
               height: 96,
@@ -400,7 +400,7 @@ class _ReplyCard extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(18)),
               child: Text('رد على ${review.authorName}',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onLabel)),
             ),
           ),
         ],
@@ -554,7 +554,7 @@ class _BookingCard extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 44),
                       foregroundColor: AppColors.danger,
-                      side: const BorderSide(color: AppColors.danger),
+                      side: BorderSide(color: AppColors.danger),
                     ),
                     onPressed: () => onStatus(BookingStatus.cancelled),
                     child: const Text('اعتذر'),
@@ -673,7 +673,7 @@ class _ItemCard extends StatelessWidget {
             onTap: onAction,
             child: Padding(
               padding: const EdgeInsets.all(8),
-              child: Text(action, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger)),
+              child: Text(action, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger)),
             ),
           ),
         ],
@@ -731,7 +731,7 @@ class _OfferFormState extends State<_OfferForm> {
           ),
         ),
         const SizedBox(height: 8),
-        const Text('العرض يبقى 30 يوم. كل زبون ياخذه مرة باليوم بكود يمسحه الكاشير.', style: Txt.footnote),
+        Text('العرض يبقى 30 يوم. كل زبون ياخذه مرة باليوم بكود يمسحه الكاشير.', style: Txt.footnote),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _busy || _title.text.trim().length < 3
@@ -1057,7 +1057,7 @@ class _VenueFormState extends State<_VenueForm> {
           for (final t in closes) PillChip(label: clockWords(t), active: _close == t, onTap: () => setState(() => _close = t)),
         ]),
         const SizedBox(height: 6),
-        const Text('نفس الساعات لكل أيام الأسبوع.', style: Txt.footnote),
+        Text('نفس الساعات لكل أيام الأسبوع.', style: Txt.footnote),
         const FieldLabel('الخدمات'),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final a in Amenity.values)

@@ -153,8 +153,8 @@ class CloseCircleButton extends StatelessWidget {
           child: Container(
             width: 30,
             height: 30,
-            decoration: const BoxDecoration(color: AppColors.fill, shape: BoxShape.circle),
-            child: const Icon(CupertinoIcons.xmark, size: 15, color: AppColors.secondary),
+            decoration: BoxDecoration(color: AppColors.fill, shape: BoxShape.circle),
+            child: Icon(CupertinoIcons.xmark, size: 15, color: AppColors.secondary),
           ),
         ),
       ),
@@ -184,10 +184,10 @@ class RoundIconButton extends StatelessWidget {
           child: Container(
             width: size,
             height: size,
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
               shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 2))],
+              boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 2))],
             ),
             child: Icon(icon, size: size * 0.5, color: color ?? AppColors.label),
           ),
@@ -199,17 +199,17 @@ class RoundIconButton extends StatelessWidget {
 
 /// Network photo with a tinted placeholder and a short fade-in.
 class PlaceImage extends StatelessWidget {
-  const PlaceImage({super.key, required this.url, this.fallback = AppColors.fill, this.width, this.height, this.radius = 0});
+  const PlaceImage({super.key, required this.url, this.fallback, this.width, this.height, this.radius = 0});
 
   final String? url;
-  final Color fallback;
+  final Color? fallback;
   final double? width;
   final double? height;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = ColoredBox(color: Color.alphaBlend(fallback.withValues(alpha: 0.30), AppColors.fill));
+    final placeholder = ColoredBox(color: Color.alphaBlend((fallback ?? AppColors.fill).withValues(alpha: 0.30), AppColors.fill));
     final u = url;
     final Widget child = u == null
         ? placeholder
@@ -340,10 +340,10 @@ class HeartButton extends StatelessWidget {
           child: Container(
             width: size,
             height: size,
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
               shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 2))],
+              boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 2))],
             ),
             child: Icon(
               fav ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
@@ -632,18 +632,19 @@ class LargeTitlePage extends StatelessWidget {
     required this.children,
     this.trailing,
     this.onRefresh,
-    this.background = AppColors.bg,
+    this.background,
   });
 
   final String title;
   final List<Widget> children;
   final Widget? trailing;
   final Future<void> Function()? onRefresh;
-  final Color background;
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
     final refresh = onRefresh;
+    final background = this.background ?? AppColors.bg;
     // CupertinoPageScaffold lets the bar stay invisible until content scrolls
     // under it (as on iOS) and scrolls to the top when the status bar is tapped.
     return CupertinoPageScaffold(
@@ -655,7 +656,7 @@ class LargeTitlePage extends StatelessWidget {
             trailing: trailing,
             transitionBetweenRoutes: false,
             backgroundColor: background.withValues(alpha: 0.94),
-            border: const Border(bottom: BorderSide(color: Color(0x4D000000), width: 0.0)),
+            border: Border(bottom: BorderSide(color: AppColors.barLine, width: 0.0)),
           ),
           if (refresh != null) CupertinoSliverRefreshControl(onRefresh: refresh),
           SliverPadding(
@@ -679,7 +680,7 @@ class PillChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = active ? Colors.white : AppColors.label;
+    final fg = active ? AppColors.onLabel : AppColors.label;
     final i = icon;
     return Tappable(
       selected: active,
@@ -762,7 +763,7 @@ class ErrorRetry extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Gap.pad, vertical: 32),
       child: Column(
         children: [
-          const Icon(CupertinoIcons.wifi, size: 36, color: AppColors.secondary),
+          Icon(CupertinoIcons.wifi, size: 36, color: AppColors.secondary),
           const SizedBox(height: 10),
           Text(message, style: Txt.secondary, textAlign: TextAlign.center),
           const SizedBox(height: 14),
@@ -813,7 +814,7 @@ class Avatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.accentTint),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.accentTint),
       child: Text(
         name.isEmpty ? '؟' : name.characters.first,
         style: TextStyle(fontSize: size * 0.42, fontWeight: FontWeight.w700, color: AppColors.accentInk),
@@ -831,7 +832,7 @@ class VerifiedBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(8)),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(CupertinoIcons.checkmark_seal_fill, size: 13, color: AppColors.accentInk),
@@ -882,18 +883,18 @@ class TileIcon extends StatelessWidget {
 
 /// The brand mark: a pin with an outward arrow ("نطلع").
 class YallaMark extends StatelessWidget {
-  const YallaMark({super.key, this.size = 32, this.pin = AppColors.accent, this.arrow = AppColors.label});
+  const YallaMark({super.key, this.size = 32, this.pin = AppColors.accent, this.arrow});
 
   final double size;
   final Color pin;
-  final Color arrow;
+  final Color? arrow;
 
   @override
   Widget build(BuildContext context) => Align(
         alignment: AlignmentDirectional.centerStart,
         widthFactor: 1,
         heightFactor: 1,
-        child: CustomPaint(size: Size.square(size), painter: _MarkPainter(pin, arrow)),
+        child: CustomPaint(size: Size.square(size), painter: _MarkPainter(pin, arrow ?? AppColors.label)),
       );
 }
 

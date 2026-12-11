@@ -147,7 +147,7 @@ class _AskScreenState extends State<AskScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(CupertinoIcons.sparkles, size: 20, color: AppColors.accentInk),
@@ -156,7 +156,7 @@ class _AskScreenState extends State<AskScreen> {
           ],
         ),
         actions: [CloseCircleButton(onTap: _close), const SizedBox(width: 8)],
-        shape: const Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)),
+        shape: Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)),
       ),
       body: Column(
         children: [
@@ -185,7 +185,7 @@ class _AskScreenState extends State<AskScreen> {
           ),
           Container(
             padding: EdgeInsets.fromLTRB(12, 8, 12, 8 + bottom),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.separator, width: 0.5))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.separator, width: 0.5))),
             child: Row(
               children: [
                 Expanded(
@@ -208,8 +208,8 @@ class _AskScreenState extends State<AskScreen> {
                   child: Container(
                     width: 44,
                     height: 44,
-                    decoration: const BoxDecoration(color: AppColors.label, shape: BoxShape.circle),
-                    child: const Icon(CupertinoIcons.arrow_up, color: Colors.white, size: 20),
+                    decoration: BoxDecoration(color: AppColors.label, shape: BoxShape.circle),
+                    child: Icon(CupertinoIcons.arrow_up, color: AppColors.onLabel, size: 20),
                   ),
                 ),
               ],
@@ -247,7 +247,7 @@ class _Bubble extends StatelessWidget {
                   bottomEnd: Radius.circular(user ? 4 : 18),
                 ),
               ),
-              child: Text(msg.text, style: TextStyle(fontSize: 16, height: 1.5, color: user ? Colors.white : AppColors.label)),
+              child: Text(msg.text, style: TextStyle(fontSize: 16, height: 1.5, color: user ? AppColors.onLabel : AppColors.label)),
             ),
           ),
           for (final p in msg.places)

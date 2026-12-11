@@ -90,7 +90,7 @@ class _RedeemScreenState extends State<RedeemScreen> {
                       return Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(color: AppColors.amberTint, borderRadius: BorderRadius.circular(16)),
-                        child: Text(friendlyError(snap.error!), style: const TextStyle(fontSize: 16, color: AppColors.amberInk)),
+                        child: Text(friendlyError(snap.error!), style: TextStyle(fontSize: 16, color: AppColors.amberInk)),
                       );
                     }
                     final p = snap.data!;
@@ -120,12 +120,12 @@ class _RedeemScreenState extends State<RedeemScreen> {
                         ),
                         const SizedBox(height: 20),
                         if (expired)
-                          const Text('خلص وقت هذا الكود. خلي الزبون يطلّع كود جديد من التطبيق.',
+                          Text('خلص وقت هذا الكود. خلي الزبون يطلّع كود جديد من التطبيق.',
                               style: TextStyle(fontSize: 16, color: AppColors.danger))
                         else
                           FilledButton(
                             onPressed: _busy ? null : _confirm,
-                            child: _busy ? const CupertinoActivityIndicator(color: Colors.white) : const Text('أكّد وانطي العرض'),
+                            child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text('أكّد وانطي العرض'),
                           ),
                         const SizedBox(height: 10),
                         Text('الزبون ياخذ ${plusPoints(20)} نقطة، وينحسب بأرقام مطعمك.', style: Txt.footnote, textAlign: TextAlign.center),
@@ -157,7 +157,7 @@ class _Result extends StatelessWidget {
           decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
           child: Column(
             children: [
-              const Icon(CupertinoIcons.checkmark_seal_fill, size: 48, color: AppColors.accentInk),
+              Icon(CupertinoIcons.checkmark_seal_fill, size: 48, color: AppColors.accentInk),
               const SizedBox(height: 8),
               const Text('تم', style: Txt.title2),
               Text('انطي $customer: $offer', style: Txt.callout, textAlign: TextAlign.center),
@@ -180,7 +180,7 @@ Future<void> showCodeEntry(BuildContext context) async {
     builder: (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('اكتب الكود اللي يطلع تحت الـ QR بتلفون الزبون، أو امسح الـ QR بكاميرا تلفونك.', style: Txt.secondary),
+        Text('اكتب الكود اللي يطلع تحت الـ QR بتلفون الزبون، أو امسح الـ QR بكاميرا تلفونك.', style: Txt.secondary),
         const SizedBox(height: 12),
         TextField(
           controller: ctrl,
