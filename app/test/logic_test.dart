@@ -204,7 +204,7 @@ void main() {
       final b = rated('b', 4.8);
       final c = rated('c', 4.5);
       final grill = rated('grill', 5.0, cat: PlaceCategory.restaurant);
-      final fresh = Place(
+      const fresh = Place(
         id: 'new',
         name: 'new',
         area: 'زيونة',
@@ -213,7 +213,7 @@ void main() {
         priceLevel: 2,
         rating: 0,
         reviewCount: 0,
-        color: const Color(0xFF333333),
+        color: Color(0xFF333333),
       );
       final all = [a, b, c, grill, fresh];
       expect(categoryRank(all, b), (1, 3));
