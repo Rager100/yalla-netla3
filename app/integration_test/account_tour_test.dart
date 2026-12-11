@@ -71,11 +71,14 @@ void main() {
     await visit('/account/levels', '07-levels');
     await visit('/account/profile', '08-profile');
     await visit('/account/settings', '09-settings');
+    await visit('/account/admin', '13-admin', seconds: 4);
+    await visit('/owner', '14-owner', seconds: 5);
     appearance.value = Appearance.dark;
     await wait(tester, 1);
     await visit('/account', '10-account-dark');
     await visit('/account/settings', '11-settings-dark');
     await visit('/account/bookings', '12-bookings-dark');
+    await visit('/owner', '15-owner-dark', seconds: 4);
     appearance.value = Appearance.system;
     await wait(tester, 1);
     note('done');
