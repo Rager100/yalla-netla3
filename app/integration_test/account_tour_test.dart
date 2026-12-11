@@ -21,13 +21,16 @@ const _password = String.fromEnvironment('TOUR_PASSWORD');
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  /// Lets real time pass (network, images) while frames keep coming.
+  /// Lets real time pass (network, images): in a live test the app draws its own frames.
   Future<void> wait(WidgetTester tester, [int seconds = 3]) async {
-    final end = DateTime.now().add(Duration(seconds: seconds));
-    while (DateTime.now().isBefore(end)) {
-      await tester.pump(const Duration(milliseconds: 100));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    }
+    await tester.pump();
+    await Future<void>.delayed(Duration(seconds: seconds));
+    await tester.pump();
+  }
+
+  Future<void> shot(String name) async {
+    debugPrint('tour: $name ${DateTime.now().toIso8601String()}');
+    await binding.takeScreenshot(name);
   }
 
   Future<void> open(WidgetTester tester, String text) async {
@@ -39,11 +42,11 @@ void main() {
   }
 
   Future<void> back(WidgetTester tester) async {
-    await tester.pageBack();
+    await tester.tap(find.byType(CupertinoNavigationBarBackButton).last);
     await wait(tester, 2);
   }
 
-  testWidgets('account tour', (tester) async {
+  testWidgets('account tour', timeout: const Timeout(Duration(minutes: 6)), (tester) async {
     if (_email.isEmpty || _password.isEmpty) {
       markTestSkipped('Pass TOUR_EMAIL and TOUR_PASSWORD with --dart-define.');
       return;
@@ -52,13 +55,13 @@ void main() {
     await wait(tester, 4);
     await Supabase.instance.client.auth.signInWithPassword(email: _email, password: _password);
     await wait(tester, 5);
-    await binding.takeScreenshot('01-home');
+    await shot('01-home');
 
     await tester.tap(find.byIcon(CupertinoIcons.person_crop_circle));
     await wait(tester, 4);
-    await binding.takeScreenshot('02-account');
+    await shot('02-account');
 
-    for (final (row, shot) in [
+    for (final (row, name) in [
       ('محفظة النقاط', '03-wallet'),
       ('حجوزاتي', '04-bookings'),
       ('تقييماتي', '05-reviews'),
@@ -66,24 +69,24 @@ void main() {
       ('المستويات والمزايا', '07-levels'),
     ]) {
       await open(tester, row);
-      await binding.takeScreenshot(shot);
+      await shot(name);
       await back(tester);
     }
 
     await tester.tap(find.byType(Avatar).first); // the profile header
     await wait(tester);
-    await binding.takeScreenshot('08-profile');
+    await shot('08-profile');
     await back(tester);
 
     await open(tester, 'الإعدادات');
-    await binding.takeScreenshot('09-settings');
+    await shot('09-settings');
     appearance.value = Appearance.dark;
     await wait(tester, 2);
-    await binding.takeScreenshot('10-settings-dark');
+    await shot('10-settings-dark');
     await back(tester);
-    await binding.takeScreenshot('11-account-dark');
+    await shot('11-account-dark');
     await open(tester, 'محفظة النقاط');
-    await binding.takeScreenshot('12-wallet-dark');
+    await shot('12-wallet-dark');
     await back(tester);
     appearance.value = Appearance.system;
     await wait(tester, 1);
