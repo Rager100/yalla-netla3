@@ -364,6 +364,21 @@ class RatingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = count;
+    if (n == 0) {
+      // A place nobody has reviewed yet: no stars and no "0.0".
+      return Semantics(
+        label: 'مكان جديد، بعده بلا تقييمات',
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('جديد', style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+            const SizedBox(width: 5),
+            Text('· بعده بلا تقييمات', style: TextStyle(fontSize: size, color: AppColors.secondary)),
+          ],
+        ),
+      );
+    }
     return Semantics(
       label: 'التقييم ${value.toStringAsFixed(1)} من 5${n == null ? '' : '، ${formatCount(n)} تقييم'}',
       excludeSemantics: true,
@@ -493,7 +508,8 @@ class PlaceCard extends StatelessWidget {
     return SizedBox(
       width: width,
       child: Tappable(
-        label: '${place.name}، ${place.typeLabel}، ${place.area}، التقييم ${place.rating.toStringAsFixed(1)}',
+        label: '${place.name}، ${place.typeLabel}، ${place.area}، '
+            '${place.reviewCount == 0 ? 'جديد' : 'التقييم ${place.rating.toStringAsFixed(1)}'}',
         onTap: () => context.push('/place/${place.id}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

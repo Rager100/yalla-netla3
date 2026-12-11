@@ -204,10 +204,23 @@ void main() {
       final b = rated('b', 4.8);
       final c = rated('c', 4.5);
       final grill = rated('grill', 5.0, cat: PlaceCategory.restaurant);
-      final all = [a, b, c, grill];
+      final fresh = Place(
+        id: 'new',
+        name: 'new',
+        area: 'زيونة',
+        category: PlaceCategory.cafe,
+        typeLabel: 'كافيه',
+        priceLevel: 2,
+        rating: 0,
+        reviewCount: 0,
+        color: const Color(0xFF333333),
+      );
+      final all = [a, b, c, grill, fresh];
       expect(categoryRank(all, b), (1, 3));
       expect(categoryRank(all, a), (3, 3));
       expect(categoryRank(all, grill), (1, 1));
+      // Not reviewed yet: not ranked, and not counted.
+      expect(categoryRank(all, fresh), (0, 3));
     });
 
     test('Unsplash photos are resized, other URLs untouched', () {

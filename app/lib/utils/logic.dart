@@ -170,14 +170,16 @@ String formatTime12(String hhmm) {
   return '$h12:$m ${h < 12 ? 'ص' : 'م'}';
 }
 
-/// 1-based rank of [p] among places of the same category, best rated first,
-/// and how many places that category has: (rank, total).
+/// 1-based rank of [p] among the reviewed places of its category, best rated
+/// first, and how many reviewed places that category has: (rank, total).
+/// A place nobody has reviewed yet is not ranked: (0, total).
 (int, int) categoryRank(List<Place> all, Place p) {
-  final same = all.where((x) => x.category == p.category).toList()
+  final same = all.where((x) => x.category == p.category && x.reviewCount > 0).toList()
     ..sort((a, b) {
       final r = b.rating.compareTo(a.rating);
       return r != 0 ? r : b.reviewCount.compareTo(a.reviewCount);
     });
+  if (p.reviewCount == 0) return (0, same.length);
   final i = same.indexWhere((x) => x.id == p.id);
   return (i < 0 ? same.length + 1 : i + 1, same.length);
 }

@@ -151,7 +151,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 Text(place.name, style: Txt.title1),
                 const SizedBox(height: 6),
                 RatingRow(value: place.rating, count: place.reviewCount, size: 15),
-                if (total > 1) ...[
+                if (rank > 0 && total > 1) ...[
                   const SizedBox(height: 4),
                   Text('#$rank من $total $plural ببغداد', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ],
@@ -497,6 +497,16 @@ class _ReviewsSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (place.reviewCount == 0) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('آراء الزباين', style: Txt.title3),
+          const SizedBox(height: 4),
+          Text('بعده ماكو تقييمات. كون أول واحد يقيّم هالمكان.', style: Txt.secondary),
+        ],
+      );
+    }
     return Semantics(
       label: 'التقييم ${place.rating.toStringAsFixed(1)} من 5، ${formatCount(place.reviewCount)} تقييم',
       excludeSemantics: true,
