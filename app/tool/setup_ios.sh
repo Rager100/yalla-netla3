@@ -32,6 +32,27 @@ if ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$P" >/dev/null 2>&1; 
   /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string yallanetla3" "$P"
 fi
 
+# Sign in with Apple: the entitlement file, wired into the Runner target only.
+ENT=ios/Runner/Runner.entitlements
+if [ ! -f "$ENT" ]; then
+  cat > "$ENT" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+</dict>
+</plist>
+PLIST
+fi
+PBX=ios/Runner.xcodeproj/project.pbxproj
+if ! grep -q "CODE_SIGN_ENTITLEMENTS" "$PBX"; then
+  BUNDLE_ID="$BUNDLE_ID" perl -pi -e 's/^(\s*)(PRODUCT_BUNDLE_IDENTIFIER = \Q$ENV{BUNDLE_ID}\E;)$/$1$2\n$1CODE_SIGN_ENTITLEMENTS = Runner\/Runner.entitlements;/' "$PBX"
+fi
+
 # App icon: draw it once at 1024 px, then fill every size the icon set lists.
 # The App Store rejects icons with an alpha channel, so flatten through JPEG.
 ICONSET=ios/Runner/Assets.xcassets/AppIcon.appiconset

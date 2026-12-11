@@ -56,7 +56,7 @@ jobs:
 
       - name: Generate iOS project
         # Same setup as on a Mac: bundle id, display name, permission texts
-        # (photos, camera, microphone, location), deep links and the app icon.
+        # (photos, camera, microphone, location), deep links, Sign in with Apple and the app icon.
         run: bash tool/setup_ios.sh "$BUNDLE_ID"
 
       - name: Build Flutter (no signing yet)
