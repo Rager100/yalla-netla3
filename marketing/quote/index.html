@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عرض سعر · وين نطلع</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1d1b3a; --muted:#5d5b76; --accent:#2D2A6E; --lav:#A9A5F5; --tint:#ECEBF7; --rose:#B5617E; --line:#e3e1ef; --bg:#f4f3fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; font-size:15px; line-height:1.6; }
+  .layout { display:grid; grid-template-columns: 340px 1fr; gap:24px; max-width:1220px; margin:0 auto; padding:24px; align-items:start; }
+  @media (max-width: 900px) { .layout { grid-template-columns:1fr; padding:12px; } }
+
+  /* form */
+  .form { background:#fff; border-radius:16px; padding:20px; position:sticky; top:16px; border:1px solid var(--line); }
+  .form h2 { font-family:'El Messiri', serif; font-size:22px; margin:0 0 4px; color:var(--accent); }
+  .form .hint { color:var(--muted); font-size:13px; margin:0 0 14px; }
+  label { display:block; font-weight:600; font-size:13px; margin:12px 0 4px; }
+  input[type=text], input[type=tel], input[type=number], select { width:100%; font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  input:focus, select:focus { outline:2px solid var(--lav); border-color:var(--accent); }
+  .row { display:flex; gap:8px; }
+  .row > * { flex:1; }
+  .plans { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .plans button, .seg button { font:inherit; font-weight:600; padding:9px 6px; border-radius:10px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .plans button[aria-pressed=true], .seg button[aria-pressed=true] { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .plans small { display:block; font-weight:400; font-size:12px; opacity:.8; }
+  .seg { display:flex; gap:6px; }
+  .seg button { flex:1; }
+  .check { display:flex; gap:8px; align-items:flex-start; margin-top:12px; font-size:14px; font-weight:500; }
+  .check input { margin-top:5px; accent-color:var(--accent); }
+  .actions { display:grid; gap:8px; margin-top:18px; }
+  .btn { font:inherit; font-weight:700; padding:11px; border-radius:12px; border:0; cursor:pointer; }
+  .btn.primary { background:var(--accent); color:#fff; }
+  .btn.ghost { background:var(--tint); color:var(--accent); }
+  .toast { font-size:13px; color:var(--rose); min-height:20px; text-align:center; }
+
+  /* quote */
+  .sheet { background:#fff; border-radius:16px; overflow:hidden; border:1px solid var(--line); }
+  .head { background:var(--accent); color:#fff; padding:28px 32px; display:flex; justify-content:space-between; gap:16px; align-items:center; position:relative; overflow:hidden; }
+  .brand { display:flex; gap:12px; align-items:center; position:relative; }
+  .brand b { font-family:'El Messiri', serif; font-size:30px; line-height:1; }
+  .brand span { display:block; font-size:13px; opacity:.8; }
+  .meta { text-align:left; font-size:13px; opacity:.9; position:relative; }
+  .meta strong { font-family:'El Messiri', serif; font-size:24px; display:block; opacity:1; }
+  .head svg.trail { position:absolute; inset:0; width:100%; height:100%; opacity:.1; }
+  .body { padding:26px 32px 30px; }
+  .to { display:grid; grid-template-columns:1fr 1fr; gap:12px; background:var(--tint); border-radius:12px; padding:14px 18px; }
+  .to div small { color:var(--muted); display:block; font-size:12px; }
+  .to div b { font-size:16px; }
+  h3 { font-family:'El Messiri', serif; font-size:20px; margin:26px 0 10px; color:var(--accent); }
+  .compare { width:100%; border-collapse:separate; border-spacing:0; font-size:14px; }
+  .compare th, .compare td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:center; }
+  .compare th:first-child, .compare td:first-child { text-align:right; }
+  .compare thead th { font-weight:700; vertical-align:bottom; }
+  .compare thead th .p { display:block; font-family:'El Messiri', serif; font-size:17px; color:var(--accent); }
+  .compare thead th .price { display:block; font-weight:600; color:var(--muted); font-size:12px; }
+  .compare .sel { background:var(--tint); }
+  .compare thead th.sel { border-radius:12px 12px 0 0; }
+  .yes { color:var(--accent); font-weight:700; }
+  .no { color:#c3c1d4; }
+  .soon { display:inline-block; font-size:11px; font-weight:600; color:var(--rose); border:1px solid var(--rose); border-radius:20px; padding:0 6px; margin-inline-start:4px; }
+  .lines { width:100%; border-collapse:collapse; font-size:14.5px; }
+  .lines td { padding:10px 4px; border-bottom:1px solid var(--line); }
+  .lines td:last-child { text-align:left; white-space:nowrap; font-weight:600; }
+  .lines tr.minus td:last-child { color:var(--rose); }
+  .lines tr.total td { border-bottom:0; font-size:18px; font-weight:700; padding-top:14px; }
+  .lines tr.total td:last-child { font-family:'El Messiri', serif; font-size:24px; color:var(--accent); }
+  .founder { margin-top:16px; border:1.5px dashed var(--rose); border-radius:12px; padding:14px 18px; }
+  .founder b { color:var(--rose); }
+  .timeline { display:flex; gap:8px; margin-top:10px; }
+  .timeline div { flex:1; background:var(--tint); border-radius:10px; padding:10px; text-align:center; font-size:13px; }
+  .timeline div strong { display:block; font-family:'El Messiri', serif; font-size:18px; color:var(--accent); }
+  ul.terms { padding-inline-start:20px; margin:6px 0 0; color:var(--muted); font-size:13.5px; }
+  ul.terms li { margin:3px 0; }
+  .foot { display:flex; justify-content:space-between; gap:16px; margin-top:26px; padding-top:16px; border-top:1px solid var(--line); font-size:13.5px; }
+  .foot small { color:var(--muted); display:block; }
+  .sign { min-width:200px; text-align:center; }
+  .sign .line { border-bottom:1px solid var(--ink); height:40px; margin-bottom:4px; }
+
+  @media (max-width: 600px) {
+    .head { padding:20px 18px; flex-direction:column; align-items:flex-start; }
+    .meta { text-align:right; }
+    .body { padding:18px 14px 22px; }
+    .to { grid-template-columns:1fr; }
+    .compare { font-size:12.5px; }
+    .compare th, .compare td { padding:7px 3px; }
+    .compare td:first-child { width:46%; }
+    .compare thead th .p { font-size:14px; }
+    .compare thead th .price { font-size:10.5px; }
+  }
+  @media print {
+    @page { size:A4; margin:10mm; }
+    body { background:#fff; font-size:13px; }
+    .form, .toast { display:none !important; }
+    .layout { display:block; padding:0; max-width:none; }
+    .sheet { border:0; border-radius:0; }
+    .head { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .to, .compare .sel, .timeline div { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <form class="form" id="f" onsubmit="return false">
+    <h2>جهّز عرض السعر</h2>
+    <p class="hint">املي المعلومات، والعرض يتحدث يمك. بعدين اطبعه PDF أو انسخ رسالة الواتساب.</p>
+
+    <label for="venue">اسم المكان</label>
+    <input id="venue" type="text" placeholder="مثلاً: كافيه الجادرية">
+    <div class="row">
+      <div><label for="owner">اسم صاحب المكان</label><input id="owner" type="text" placeholder="اختياري"></div>
+      <div><label for="area">المنطقة</label><input id="area" type="text" placeholder="الكرادة"></div>
+    </div>
+
+    <label>الباقة</label>
+    <div class="plans" id="plans"></div>
+
+    <label>الدفع</label>
+    <div class="seg" id="billing">
+      <button type="button" data-v="monthly" aria-pressed="true">شهري</button>
+      <button type="button" data-v="annual" aria-pressed="false">سنوي (12 بسعر 10)</button>
+    </div>
+
+    <label for="branches">عدد الفروع</label>
+    <input id="branches" type="number" min="1" max="20" value="1">
+
+    <label class="check"><input id="founder" type="checkbox"> عرض الشريك المؤسس (أول 100 مكان)</label>
+
+    <label for="validity">العرض صالح لـ</label>
+    <select id="validity"><option value="7">7 أيام</option><option value="14" selected>14 يوم</option><option value="30">30 يوم</option></select>
+
+    <div class="row">
+      <div><label for="rep">اسم المندوب</label><input id="rep" type="text"></div>
+      <div><label for="phone">رقمه</label><input id="phone" type="tel" dir="ltr" placeholder="07xx xxx xxxx"></div>
+    </div>
+
+    <label class="check"><input id="showSoon" type="checkbox" checked> أظهر المزايا الجاية بعلامة «قريباً»</label>
+
+    <div class="actions">
+      <button class="btn primary" type="button" id="print">اطبع / احفظ PDF</button>
+      <button class="btn ghost" type="button" id="wa">انسخ رسالة واتساب</button>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </form>
+
+  <article class="sheet" id="sheet">
+    <div class="head">
+      <svg class="trail" viewBox="0 0 800 160" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 140 C 160 150 200 40 380 60 S 640 150 820 10" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="0.1 30"/></svg>
+      <div class="brand">
+        <svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true"><circle cx="14" cy="48" r="6.5" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M22 44 C 30 40 30 30 38 26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 7.5"/><path d="M46 6c-7.7 0-14 6.2-14 13.9C32 30 46 42 46 42s14-12 14-22.1C60 12.2 53.7 6 46 6z" fill="#B5617E"/><circle cx="46" cy="19.5" r="5" fill="#2D2A6E"/></svg>
+        <div><b>وين نطلع</b><span>دليل طلعات بغداد · Yalla Outing</span></div>
+      </div>
+      <div class="meta"><strong>عرض سعر</strong><span id="qno"></span><br><span id="qdate"></span></div>
+    </div>
+
+    <div class="body">
+      <div class="to">
+        <div><small>مقدّم إلى</small><b id="o-venue">—</b></div>
+        <div><small>صاحب المكان · المنطقة</small><b id="o-owner">—</b></div>
+      </div>
+
+      <h3>الباقات</h3>
+      <table class="compare" id="compare"></table>
+
+      <h3>تفاصيل العرض</h3>
+      <table class="lines" id="lines"></table>
+      <div id="founderBox"></div>
+
+      <h3>الشروط</h3>
+      <ul class="terms" id="terms"></ul>
+
+      <div class="foot">
+        <div><small>للتواصل</small><b id="o-rep">—</b></div>
+        <div class="sign"><div class="line"></div><small>توقيع صاحب المكان</small></div>
+      </div>
+    </div>
+  </article>
+</div>
+
+<script>
+const PLANS = [
+  { id:'free',     name:'مجاني', price:0 },
+  { id:'verified', name:'موثّق', price:50000 },
+  { id:'growth',   name:'نمو',   price:150000 },
+  { id:'premium',  name:'مميز',  price:350000 },
+];
+// [feature, minimum plan index, coming soon?]
+const FEATURES = [
+  ['صفحة المكان بالصور والمنيو والأوقات', 0, false],
+  ['يستلم تقييمات الزباين', 0, false],
+  ['يعدّل صفحته ومنيوه بنفسه من لوحة المطعم', 1, false],
+  ['يرد على التقييمات', 1, false],
+  ['أرقام الشهر: شافوا، اتصلوا، راسلوا، طلبوا الطريق', 1, false],
+  ['علامة «موثّق» على الصفحة', 1, true],
+  ['حجز طاولات من التطبيق', 2, false],
+  ['عروض بكود QR يمسحه الكاشير', 2, false],
+  ['يطلع بأول النتائج بمنطقته', 2, true],
+  ['إشعار العرض للناس القريبين', 2, true],
+  ['ظهور بقسم «مميزة» بالصفحة الرئيسية', 3, false],
+  ['ريل من صانع محتوى كل شهر', 3, false],
+  ['مقارنة بالأماكن المنافسة بمنطقته', 3, true],
+];
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-US') + ' د.ع';
+const state = { plan:'growth', billing:'monthly' };
+
+// Keep the rep's own details between quotes.
+['rep','phone'].forEach(k => { $(k).value = localStorage.getItem('wn-'+k) || ''; });
+
+$('plans').innerHTML = PLANS.map(p => `<button type="button" data-v="${p.id}" aria-pressed="${p.id===state.plan}">${p.name}<small>${p.price ? (p.price/1000)+' ألف/شهر' : 'ببلاش'}</small></button>`).join('');
+$('plans').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.plan = b.dataset.v; render(); });
+$('billing').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.billing = b.dataset.v; render(); });
+$('f').addEventListener('input', () => { ['rep','phone'].forEach(k => localStorage.setItem('wn-'+k, $(k).value)); render(); });
+
+function quoteNo() {
+  const d = new Date();
+  const ymd = d.getFullYear().toString().slice(2) + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+  let seed = ($('venue').value || 'x').split('').reduce((a,c)=>a + c.charCodeAt(0), 0) % 1000;
+  return 'WN-' + ymd + '-' + String(seed).padStart(3,'0');
+}
+const arDate = d => d.toLocaleDateString('ar-IQ', { year:'numeric', month:'long', day:'numeric' });
+
+function compute() {
+  const plan = PLANS.find(p => p.id === state.plan);
+  const branches = Math.max(1, Math.min(20, parseInt($('branches').value) || 1));
+  const founder = $('founder').checked && plan.price > 0;
+  const base = plan.price;
+  const extra = branches - 1;
+  const branchPrice = Math.round(base * 0.7);
+  const monthly = base + extra * branchPrice;
+  return { plan, branches, founder, base, extra, branchPrice, monthly, annual: monthly * 10 };
+}
+
+function render() {
+  const c = compute();
+  const showSoon = $('showSoon').checked;
+  document.querySelectorAll('#plans button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state.plan));
+  document.querySelectorAll('#billing button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state.billing));
+
+  $('qno').textContent = quoteNo();
+  const today = new Date();
+  const until = new Date(today.getTime() + parseInt($('validity').value) * 86400000);
+  $('qdate').textContent = arDate(today) + ' · صالح لحد ' + arDate(until);
+  $('o-venue').textContent = $('venue').value || '—';
+  $('o-owner').textContent = [$('owner').value, $('area').value].filter(Boolean).join(' · ') || '—';
+  $('o-rep').textContent = [$('rep').value, $('phone').value].filter(Boolean).join(' · ') || '—';
+
+  const sel = PLANS.findIndex(p => p.id === state.plan);
+  const rows = FEATURES.filter(f => showSoon || !f[2]);
+  $('compare').innerHTML =
+    '<thead><tr><th></th>' + PLANS.map((p,i) => `<th class="${i===sel?'sel':''}"><span class="p">${p.name}</span><span class="price">${p.price ? (p.price/1000)+' ألف/شهر' : 'ببلاش'}</span></th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(([t, min, soon]) => `<tr><td>${t}${soon ? '<span class="soon">قريباً</span>' : ''}</td>` +
+      PLANS.map((p,i) => `<td class="${i===sel?'sel':''}">${i >= min ? '<span class="yes" aria-label="موجود">✓</span>' : '<span class="no" aria-label="غير موجود">—</span>'}</td>`).join('') + '</tr>').join('') + '</tbody>';
+
+  let html = `<tr><td>باقة «${c.plan.name}» · الفرع الأول</td><td>${fmt(c.base)} / شهر</td></tr>`;
+  if (c.extra > 0) html += `<tr><td>${c.extra === 1 ? 'فرع إضافي' : c.extra + ' فروع إضافية'} (خصم 30%: ${fmt(c.branchPrice)} لكل فرع)</td><td>${fmt(c.extra * c.branchPrice)} / شهر</td></tr>`;
+  if (state.billing === 'annual' && c.monthly > 0) {
+    html += `<tr><td>12 شهر</td><td>${fmt(c.monthly * 12)}</td></tr>`;
+    html += `<tr class="minus"><td>الدفع السنوي: شهرين ببلاش</td><td>− ${fmt(c.monthly * 2)}</td></tr>`;
+    html += `<tr class="total"><td>المجموع السنوي</td><td>${fmt(c.annual)}</td></tr>`;
+  } else {
+    html += `<tr class="total"><td>المجموع الشهري</td><td>${fmt(c.monthly)}</td></tr>`;
+  }
+  $('lines').innerHTML = html;
+
+  $('founderBox').innerHTML = c.founder ? `<div class="founder"><b>عرض الشريك المؤسس</b> · لأول 100 مكان يشترك قبل الإطلاق. الأشهر المجانية تبدي من يوم الإطلاق الرسمي.
+    <div class="timeline">
+      <div><strong>3 أشهر</strong>ببلاش</div>
+      <div><strong>6 أشهر</strong>${fmt(Math.round(c.monthly/2))} بالشهر</div>
+      <div><strong>بعدها</strong>${fmt(c.monthly)} بالشهر، أو باقة أرخص، أو المجاني</div>
+    </div>
+    <div style="margin-top:8px;font-size:13px;color:var(--muted)">توفّر خلال أول 9 أشهر: <b style="color:var(--rose)">${fmt(c.monthly*3 + Math.round(c.monthly/2)*6)}</b></div></div>` : '';
+
+  const terms = [
+    'الأسعار بالدينار العراقي.',
+    'الدفع مقدّم. إذا ما اندفع الاشتراك، المكان يرجع للباقة المجانية وصفحته تبقى.',
+    'عمولة الحجز: 1,000 دينار بس على الحجز اللي الزبون يحضر بيه فعلاً.',
+    'الاشتراك يشتري ظهور ومزايا، مو تقييمات. التقييمات تبقى من الزباين.',
+    'يگدر يغير باقته أو يلغيها بأي وقت، والتغيير يمشي من الشهر الجاي.',
+  ];
+  if (showSoon && rows.some(r => r[2])) terms.splice(3, 0, 'المزايا المعلّمة «قريباً» تنضاف للباقة أول ما تنطلق، بدون زيادة بالسعر.');
+  $('terms').innerHTML = terms.map(t => `<li>${t}</li>`).join('');
+}
+
+function toast(t) { $('toast').textContent = t; setTimeout(() => $('toast').textContent = '', 2500); }
+$('print').addEventListener('click', () => window.print());
+$('wa').addEventListener('click', async () => {
+  const c = compute();
+  const venue = $('venue').value || 'مكانكم';
+  let msg = `هلا ${$('owner').value || ''}، مثل ما اتفقنا هذا عرض سعر «وين نطلع» لـ${venue}:\n\n`;
+  msg += `• الباقة: ${c.plan.name}${c.branches > 1 ? ` (${c.branches} فروع)` : ''}\n`;
+  msg += state.billing === 'annual' && c.monthly > 0 ? `• سنوي: ${fmt(c.annual)} (12 شهر بسعر 10)\n` : `• شهري: ${fmt(c.monthly)}\n`;
+  if (c.founder) msg += `• كشريك مؤسس: 3 أشهر ببلاش من يوم الإطلاق، وبعدها 6 أشهر بـ${fmt(Math.round(c.monthly/2))} بالشهر\n`;
+  msg += `• عمولة الحجز 1,000 دينار بس على الحجز اللي يحضر\n\nرقم العرض ${quoteNo()}، صالح ${$('validity').value} يوم.`;
+  if ($('rep').value) msg += `\n${$('rep').value}${$('phone').value ? ' · ' + $('phone').value : ''}`;
+  try { await navigator.clipboard.writeText(msg.replace(/هلا ،/, 'هلا،')); toast('انسخت الرسالة'); }
+  catch { toast('ما گدرت أنسخ، جرب من متصفح ثاني'); }
+});
+render();
+</script>
+</body>
+</html>
