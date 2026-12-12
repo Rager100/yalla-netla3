@@ -181,7 +181,7 @@ Future<void> showCodeEntry(BuildContext context) async {
     builder: (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('اكتب الكود اللي يطلع تحت الـ QR بتلفون الزبون، أو امسح الـ QR بكاميرا تلفونك.', style: Txt.secondary),
+        Text('اكتب الكود اللي يطلع تحت الـ QR بتلفون الزبون.', style: Txt.secondary),
         const SizedBox(height: 12),
         TextField(
           controller: ctrl,
@@ -199,7 +199,8 @@ Future<void> showCodeEntry(BuildContext context) async {
     ),
   );
   ctrl.dispose();
-  if (code != null && code.length >= 4 && context.mounted) {
-    context.push('/redeem/${code.toUpperCase()}');
+  final parsed = parseRedeemCode(code);
+  if (parsed != null && context.mounted) {
+    context.push('/redeem/$parsed');
   }
 }

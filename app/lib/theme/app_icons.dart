@@ -25,6 +25,7 @@ class AppIcons {
   static const IconData arrow_up = IconData(0xe08e, fontFamily: _bold);
   static const IconData battery_charging = IconData(0xe0ba, fontFamily: _regular);
   static const IconData bell_fill = IconData(0xe0ce, fontFamily: _fill);
+  static const IconData bolt = IconData(0xe2de, fontFamily: _regular);
   static const IconData bolt_fill = IconData(0xe2de, fontFamily: _fill);
   static const IconData bookmark = IconData(0xe0ea, fontFamily: _regular);
   static const IconData building_2_fill = IconData(0xe102, fontFamily: _fill);

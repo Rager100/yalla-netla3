@@ -339,4 +339,17 @@ void main() {
       expect(p.likedCounts['القهوة'], 3);
     });
   });
+
+  group('parseRedeemCode', () {
+    test('reads the app link, a web link and a bare code', () {
+      expect(parseRedeemCode('yallanetla3://app/redeem/ab12cd'), 'AB12CD');
+      expect(parseRedeemCode('https://yallanetla3.app/redeem/AB12CD/'), 'AB12CD');
+      expect(parseRedeemCode('  xy34zw '), 'XY34ZW');
+    });
+    test('rejects other QR codes', () {
+      expect(parseRedeemCode('https://example.com/menu'), isNull);
+      expect(parseRedeemCode('WIFI:S:cafe;P:1234;;'), isNull);
+      expect(parseRedeemCode(null), isNull);
+    });
+  });
 }

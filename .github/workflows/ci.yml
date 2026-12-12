@@ -31,7 +31,7 @@ jobs:
           flutter create . --platforms=android,web --project-name yalla_netla3 --org app.yallanetla3
           rm -f test/widget_test.dart
           # release builds need network access; "my location" on the map needs location
-          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <application|' android/app/src/main/AndroidManifest.xml
           # brand icons, drawn by tool/make_icons.py
           cp -r tool/icons/android/. android/app/src/main/res/
           cp -r tool/icons/web/. web/

@@ -14,6 +14,7 @@ import 'package:yalla_netla3/screens/auth/auth_screen.dart';
 import 'package:yalla_netla3/screens/admin/admin_screen.dart';
 import 'package:yalla_netla3/screens/owner/owner_screen.dart';
 import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
+import 'package:yalla_netla3/screens/owner/scan_screen.dart';
 import 'package:yalla_netla3/screens/user/ask_screen.dart';
 import 'package:yalla_netla3/screens/user/videos_screen.dart';
 import 'package:yalla_netla3/screens/user/account_pages.dart';
@@ -113,6 +114,11 @@ final _router = GoRouter(
     GoRoute(
       path: '/videos',
       pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const VideosScreen()),
+    ),
+    // The cashier's in-app scanner for guests' offer codes.
+    GoRoute(
+      path: '/scan',
+      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const ScanCodeScreen()),
     ),
     // A guest's offer code, opened by scanning their QR (yallanetla3://app/redeem/CODE).
     GoRoute(

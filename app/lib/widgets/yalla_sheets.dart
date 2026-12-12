@@ -546,11 +546,58 @@ class _MediaTile extends StatelessWidget {
 /// Table booking form. Returns true when a booking was created.
 Future<bool?> showBookingSheet(BuildContext context, Place place, {DateTime? day, String? note}) async {
   if (!await requireSignIn(context) || !context.mounted) return null;
+  final points = context.read<AppState>().profile?.points ?? 0;
+  if (points < Points.bookingMin) {
+    await showAppSheet<void>(context, title: 'الحجز لأعضاء «مستكشف»', builder: (_) => _BookingLocked(points: points));
+    return null;
+  }
   return showAppSheet<bool>(
     context,
     title: 'احجز طاولة',
     builder: (_) => _BookingForm(place: place, day: day, note: note),
   );
+}
+
+class _BookingLocked extends StatelessWidget {
+  const _BookingLocked({required this.points});
+  final int points;
+
+  @override
+  Widget build(BuildContext context) {
+    final left = Points.bookingMin - points;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Icon(AppIcons.lock_fill, size: 40, color: AppColors.rose),
+        const SizedBox(height: 10),
+        Text('حجز الطاولات يفتح من مستوى «مستكشف» (${Points.bookingMin} نقطة)، حتى الأماكن تستلم حجوزات من ناس جربوا التطبيق فعلاً.',
+            style: Txt.body, textAlign: TextAlign.center),
+        const SizedBox(height: 16),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: (points / Points.bookingMin).clamp(0, 1).toDouble(),
+            minHeight: 10,
+            color: AppColors.accentInk,
+            backgroundColor: AppColors.accentTint,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text('عندك $points نقطة · باقيلك $left', style: Txt.secondary, textAlign: TextAlign.center),
+        const SizedBox(height: 14),
+        Text('قيّم مكان (+${Points.review})، ضيف صورة (+${Points.photo}) أو فيديو (+${Points.video})، واستخدم عرض بالمكان (+${Points.visit}).',
+            style: Txt.footnote, textAlign: TextAlign.center),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: () {
+            Navigator.pop(context);
+            context.go('/review');
+          },
+          child: const Text('اكتب تقييم واجمع نقاط'),
+        ),
+      ],
+    );
+  }
 }
 
 const _slots = ['12:00', '13:00', '14:00', '15:00', '17:00', '18:00', '19:00', '20:00', '20:30', '21:00', '21:30', '22:00'];
@@ -915,7 +962,7 @@ class _CodeView extends StatelessWidget {
           const SizedBox(height: 10),
           OutlinedButton(onPressed: onRenew, child: const Text('كود جديد')),
         ] else
-          Text('صالح $mm:$ss دقيقة · الكاشير يمسحه بكاميرا تلفونه', style: Txt.footnote, textAlign: TextAlign.center),
+          Text('صالح $mm:$ss دقيقة · ورّيه للكاشير، يمسحه من تطبيق يلا نطلع أو يكتب الكود', style: Txt.footnote, textAlign: TextAlign.center),
       ],
     );
   }

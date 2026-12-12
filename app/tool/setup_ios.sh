@@ -21,7 +21,7 @@ P=ios/Runner/Info.plist
 pb() { /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$P" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$1 $3" "$P"; }
 pb CFBundleDisplayName string "يلا نطلع"
 pb NSPhotoLibraryUsageDescription string "حتى ترفع صور وفيديو بتقييماتك."
-pb NSCameraUsageDescription string "حتى تصوّر المكان وترفعه ويا تقييمك."
+pb NSCameraUsageDescription string "حتى تصوّر المكان ويا تقييمك، وحتى صاحب المكان يمسح أكواد العروض."
 pb NSMicrophoneUsageDescription string "لتسجيل صوت الفيديو اللي ترفعه ويا تقييمك."
 pb NSLocationWhenInUseUsageDescription string "حتى نوريك موقعك والأماكن القريبة منك على الخريطة."
 pb ITSAppUsesNonExemptEncryption bool false

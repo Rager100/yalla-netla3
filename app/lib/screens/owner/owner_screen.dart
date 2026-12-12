@@ -103,7 +103,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
                 place: place,
                 stats: _stats,
                 bookings: _bookings,
-                onScan: () => showCodeEntry(context),
+                onScan: () => context.push('/scan'),
                 onOffer: () => _newOffer(place),
                 onBookings: () => setState(() => _tab = 1),
                 onEdit: () => _editVenue(place),

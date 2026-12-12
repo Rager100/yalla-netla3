@@ -8,6 +8,9 @@ class Points {
   static const video = 30;
   static const visit = 20; // an offer code redeemed at the cashier
 
+  /// Booking a table needs the «مستكشف» level (enforced by the database too).
+  static const bookingMin = 250;
+
   static int forReview({bool photo = false, bool video = false}) =>
       review + (photo ? Points.photo : 0) + (video ? Points.video : 0);
 }
@@ -387,4 +390,14 @@ AskQuery parseAsk(String text, Iterable<String> areas) {
   final loose = run(strictMood: false, strictAmenities: false, strictOpen: true);
   if (loose.isNotEmpty) return (places: loose.take(3).toList(), relaxed: true);
   return (places: run(strictMood: false, strictAmenities: false, strictOpen: false).take(3).toList(), relaxed: true);
+}
+
+/// The offer code inside whatever a QR held: the app link
+/// (yallanetla3://app/redeem/AB12CD), a web link ending in /redeem/AB12CD, or
+/// the bare code. Null when it is not one of ours.
+String? parseRedeemCode(String? raw) {
+  if (raw == null) return null;
+  final t = raw.trim();
+  final m = RegExp(r'/redeem/([A-Za-z0-9]{4,10})/?$').firstMatch(t) ?? RegExp(r'^([A-Za-z0-9]{4,10})$').firstMatch(t);
+  return m?.group(1)?.toUpperCase();
 }
