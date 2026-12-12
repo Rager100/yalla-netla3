@@ -185,13 +185,13 @@ class _AccountScreenState extends State<AccountScreen> {
               title: const Text('المساعدة والدعم'),
               trailing: const CupertinoListTileChevron(),
               onTap: () => launchUrl(
-                Uri.parse('mailto:${AppConfig.supportEmail}?subject=${Uri.encodeComponent('دعم يلا نطلع')}'),
+                Uri.parse('mailto:${AppConfig.supportEmail}?subject=${Uri.encodeComponent('دعم وين نطلع')}'),
               ),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        Center(child: Text('يلا نطلع · بغداد', style: Txt.caption)),
+        Center(child: Text('وين نطلع · بغداد', style: Txt.caption)),
       ],
     );
   }

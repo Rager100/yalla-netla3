@@ -962,7 +962,7 @@ class _CodeView extends StatelessWidget {
           const SizedBox(height: 10),
           OutlinedButton(onPressed: onRenew, child: const Text('كود جديد')),
         ] else
-          Text('صالح $mm:$ss دقيقة · ورّيه للكاشير، يمسحه من تطبيق يلا نطلع أو يكتب الكود', style: Txt.footnote, textAlign: TextAlign.center),
+          Text('صالح $mm:$ss دقيقة · ورّيه للكاشير، يمسحه من تطبيق وين نطلع أو يكتب الكود', style: Txt.footnote, textAlign: TextAlign.center),
       ],
     );
   }

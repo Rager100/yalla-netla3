@@ -200,7 +200,7 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'يلا نطلع',
+      title: 'وين نطلع',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       // Light/dark switches in one frame: our own colours change at once too.

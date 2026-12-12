@@ -200,7 +200,7 @@ class _AskCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
       child: Tappable(
-        label: 'اسأل يلا نطلع',
+        label: 'اسأل وين نطلع',
         onTap: () => context.push('/ask'),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -213,7 +213,7 @@ class _AskCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('اسأل يلا نطلع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    const Text('اسأل وين نطلع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     Text('«اريد كافيه هادي بيه واي فاي ومفتوح هسة»', style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),

@@ -1,4 +1,4 @@
-// «اسأل يلا نطلع»: turns a customer's question into a short Iraqi-Arabic answer plus place ids.
+// «اسأل وين نطلع»: turns a customer's question into a short Iraqi-Arabic answer plus place ids.
 //
 // Needs the secret ANTHROPIC_API_KEY (Supabase dashboard → Edge Functions → Secrets).
 // Optional: ASK_MODEL (default claude-opus-5-5), ASK_DAILY_LIMIT (default 30 questions per user per day).

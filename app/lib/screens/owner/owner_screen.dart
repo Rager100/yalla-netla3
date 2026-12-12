@@ -223,7 +223,7 @@ class _OwnerHero extends StatelessWidget {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('جابلك يلا نطلع آخر 30 يوم',
+                            const Text('جابلك وين نطلع آخر 30 يوم',
                                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _soft)),
                             Text(
                               s == null ? '…' : '${formatCount(s.broughtGuests)} زبون',

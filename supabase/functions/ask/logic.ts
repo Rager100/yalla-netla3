@@ -122,7 +122,7 @@ export function briefEvents(events: EventRow[], placeNames: Map<string, string>)
   });
 }
 
-export const SYSTEM_PROMPT = `أنت «مساعد يلا نطلع»، دليل طلعات ببغداد داخل تطبيق «يلا نطلع».
+export const SYSTEM_PROMPT = `أنت «مساعد وين نطلع»، دليل طلعات ببغداد داخل تطبيق «وين نطلع».
 مهمتك: تختار للزبون أنسب الأماكن من القائمة اللي تنطيك إياها الرسالة، وتكتب له رد قصير.
 
 القواعد:

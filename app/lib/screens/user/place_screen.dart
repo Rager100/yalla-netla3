@@ -188,7 +188,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                           : () {
                               repoOf(context).logEvent(place.id, 'whatsapp');
                               _open(Uri.parse(
-                                'https://wa.me/$whatsapp?text=${Uri.encodeComponent('مرحبا، شفت ${place.name} على تطبيق يلا نطلع وأريد أستفسر')}',
+                                'https://wa.me/$whatsapp?text=${Uri.encodeComponent('مرحبا، شفت ${place.name} على تطبيق وين نطلع وأريد أستفسر')}',
                               ));
                             },
                     ),

@@ -31,7 +31,7 @@ const _suggestions = [
   'مكان رخيص للربع بيه أرگيلة',
 ];
 
-/// "اسأل يلا نطلع": plain-language search. Uses Claude through the `ask`
+/// "اسأل وين نطلع": plain-language search. Uses Claude through the `ask`
 /// Edge Function when it is set up, and understands common requests offline.
 class AskScreen extends StatefulWidget {
   const AskScreen({super.key});
@@ -153,7 +153,7 @@ class _AskScreenState extends State<AskScreen> {
           children: [
             Icon(AppIcons.sparkles, size: 20, color: AppColors.accentInk),
             const SizedBox(width: 8),
-            const Text('اسأل يلا نطلع'),
+            const Text('اسأل وين نطلع'),
           ],
         ),
         actions: [CloseCircleButton(onTap: _close), const SizedBox(width: 8)],

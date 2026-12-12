@@ -121,7 +121,7 @@ class _MapScreenState extends State<MapScreen> {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        if (mounted) toast(context, 'اسمح لـ«يلا نطلع» يوصل لموقعك من الإعدادات');
+        if (mounted) toast(context, 'اسمح لـ«وين نطلع» يوصل لموقعك من الإعدادات');
         return;
       }
       final pos = await Geolocator.getCurrentPosition(

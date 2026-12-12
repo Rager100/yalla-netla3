@@ -47,7 +47,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
       }
     }
     if (mounted && _wrong == null) {
-      setState(() => _wrong = 'هذا مو كود يلا نطلع. خلي الزبون يفتح العرض ويطلّع الكود.');
+      setState(() => _wrong = 'هذا مو كود وين نطلع. خلي الزبون يفتح العرض ويطلّع الكود.');
     }
   }
 
