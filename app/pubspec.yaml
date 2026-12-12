@@ -21,7 +21,6 @@ dependencies:
   image_picker: ^1.1.2
   intl: any
   cupertino_icons: ^2.0.0
-  phosphor_flutter: ^2.1.0
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   geolocator: ^14.2.0
@@ -47,3 +46,13 @@ flutter:
       fonts:
         - asset: assets/fonts/ElMessiri-Bold.ttf
           weight: 700
+    # Icons (Phosphor, MIT): see lib/theme/app_icons.dart.
+    - family: PhosphorRegular
+      fonts:
+        - asset: assets/fonts/Phosphor-Regular.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/Phosphor-Fill.ttf
+    - family: PhosphorBold
+      fonts:
+        - asset: assets/fonts/Phosphor-Bold.ttf
