@@ -38,7 +38,9 @@ void main() {
     await Supabase.instance.client.auth.signInWithPassword(email: _email, password: _password);
     await wait(tester, 5);
     note('signed in');
-    GoRouter router() => GoRouter.of(tester.element(find.byType(app.NavShell)));
+    // Grab the router while the tab shell is on screen: /place sits outside it.
+    final nav = GoRouter.of(tester.element(find.byType(app.NavShell)));
+    GoRouter router() => nav;
 
     router().push('/place/$_place');
     await wait(tester, 5);
