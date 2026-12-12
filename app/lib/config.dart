@@ -11,5 +11,5 @@ class AppConfig {
     defaultValue: 'sb_publishable_NvNUob26LPwTxX6yRzg4wg_DAb4F7t8',
   );
   static const mediaBucket = 'review-media';
-  static const supportEmail = 'support@yallanetla3.app';
+  static const supportEmail = 'salihalshmarry1@gmail.com';
 }
