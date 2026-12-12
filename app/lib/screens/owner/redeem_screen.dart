@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
@@ -157,7 +158,7 @@ class _Result extends StatelessWidget {
           decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
           child: Column(
             children: [
-              Icon(CupertinoIcons.checkmark_seal_fill, size: 48, color: AppColors.accentInk),
+              Icon(AppIcons.checkmark_seal_fill, size: 48, color: AppColors.accentInk),
               const SizedBox(height: 8),
               const Text('تم', style: Txt.title2),
               Text('انطي $customer: $offer', style: Txt.callout, textAlign: TextAlign.center),

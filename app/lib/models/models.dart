@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'package:yalla_netla3/theme/app_icons.dart';
+
 enum PlaceCategory {
   restaurant('مطاعم', 'مطعم'),
   cafe('كافيهات', 'كافيه'),
@@ -15,26 +17,26 @@ enum PlaceCategory {
   static PlaceCategory parse(String v) =>
       PlaceCategory.values.firstWhere((c) => c.name == v, orElse: () => PlaceCategory.restaurant);
 
-  /// Line icons that sit well next to CupertinoIcons.
+  /// Line icons that sit well next to AppIcons.
   IconData get icon => switch (this) {
         PlaceCategory.restaurant => Icons.restaurant_outlined,
         PlaceCategory.cafe => Icons.local_cafe_outlined,
-        PlaceCategory.entertainment => CupertinoIcons.gamecontroller,
+        PlaceCategory.entertainment => AppIcons.gamecontroller,
       };
 }
 
 /// Services a place offers, stored by name in `places.amenities`.
 enum Amenity {
-  wifi('واي فاي', CupertinoIcons.wifi),
-  generator('مولدة', CupertinoIcons.bolt_fill),
-  parking('باركينگ', CupertinoIcons.car_fill),
-  family('عوائل', CupertinoIcons.person_3_fill),
-  outdoor('جلسات خارجية', CupertinoIcons.tree),
-  shisha('أرگيلة', CupertinoIcons.flame),
-  outlets('شواحن', CupertinoIcons.battery_charging),
-  screen('شاشة مباريات', CupertinoIcons.tv),
-  kids('ألعاب أطفال', CupertinoIcons.smiley),
-  prayer('مكان صلاة', CupertinoIcons.moon_stars);
+  wifi('واي فاي', AppIcons.wifi),
+  generator('مولدة', AppIcons.bolt_fill),
+  parking('باركينگ', AppIcons.car_fill),
+  family('عوائل', AppIcons.person_3_fill),
+  outdoor('جلسات خارجية', AppIcons.tree),
+  shisha('أرگيلة', AppIcons.flame),
+  outlets('شواحن', AppIcons.battery_charging),
+  screen('شاشة مباريات', AppIcons.tv),
+  kids('ألعاب أطفال', AppIcons.smiley),
+  prayer('مكان صلاة', AppIcons.moon_stars);
 
   const Amenity(this.label, this.icon);
   final String label;
@@ -592,10 +594,10 @@ class Redemption {
 }
 
 enum EventKind {
-  match('مباراة', CupertinoIcons.sportscourt),
-  music('موسيقى', CupertinoIcons.music_note_2),
-  opening('افتتاح', CupertinoIcons.sparkles),
-  other('فعالية', CupertinoIcons.calendar);
+  match('مباراة', AppIcons.sportscourt),
+  music('موسيقى', AppIcons.music_note_2),
+  opening('افتتاح', AppIcons.sparkles),
+  other('فعالية', AppIcons.calendar);
 
   const EventKind(this.label, this.icon);
   final String label;

@@ -8,6 +8,7 @@ import 'package:video_player/video_player.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
@@ -87,7 +88,7 @@ class _VideosScreenState extends State<VideosScreen> {
                   width: 40,
                   height: 40,
                   decoration: const BoxDecoration(color: Color(0x66000000), shape: BoxShape.circle),
-                  child: const Icon(CupertinoIcons.xmark, color: Colors.white, size: 18),
+                  child: const Icon(AppIcons.xmark, color: Colors.white, size: 18),
                 ),
               ),
             ),
@@ -165,7 +166,7 @@ class _VideoPageState extends State<_VideoPage> {
           else
             const Center(child: CupertinoActivityIndicator(color: Colors.white)),
           if (c != null && c.value.isInitialized && !c.value.isPlaying)
-            const Center(child: Icon(CupertinoIcons.play_fill, color: Colors.white, size: 64)),
+            const Center(child: Icon(AppIcons.play_fill, color: Colors.white, size: 64)),
           const Positioned(
             left: 0,
             right: 0,
@@ -215,7 +216,7 @@ class _VideoPageState extends State<_VideoPage> {
                         children: [
                           Text('شوف ${place.name}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                           const SizedBox(width: 6),
-                          const Icon(CupertinoIcons.right_chevron, size: 14),
+                          const Icon(AppIcons.right_chevron, size: 14),
                         ],
                       ),
                     ),
@@ -245,7 +246,7 @@ class _Empty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(CupertinoIcons.videocam, size: 56, color: Colors.white),
+            const Icon(AppIcons.videocam, size: 56, color: Colors.white),
             const SizedBox(height: 14),
             Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
             const SizedBox(height: 6),

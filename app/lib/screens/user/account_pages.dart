@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
@@ -160,7 +161,7 @@ class ProfileScreen extends StatelessWidget {
                 CupertinoListTile(
                   title: const Text('كود الصداقة'),
                   additionalInfo: Text(code, textDirection: TextDirection.ltr),
-                  trailing: Icon(CupertinoIcons.doc_on_doc, size: 18, color: AppColors.secondary),
+                  trailing: Icon(AppIcons.doc_on_doc, size: 18, color: AppColors.secondary),
                   onTap: () => _copyCode(context, code),
                 ),
               CupertinoListTile(
@@ -324,7 +325,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 header: const Text('آخر الحركات'),
                 children: [
                   if (list.isEmpty)
-                    const EmptyNote('ماكو حركات بعد. اكتب أول تقييم وخذ 20 نقطة!', icon: CupertinoIcons.star)
+                    const EmptyNote('ماكو حركات بعد. اكتب أول تقييم وخذ 20 نقطة!', icon: AppIcons.star)
                   else
                     for (final e in list)
                       CupertinoListTile(
@@ -372,7 +373,7 @@ class LevelsScreen extends StatelessWidget {
             for (final l in levels)
               _Row(
                 leading: Icon(
-                  app.signedIn && l.min <= points ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
+                  app.signedIn && l.min <= points ? AppIcons.checkmark_circle_fill : AppIcons.circle,
                   size: 24,
                   color: app.signedIn && l.min <= points ? AppColors.accentInk : AppColors.chevron,
                 ),
@@ -458,7 +459,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
               final list = snap.data ?? const <Booking>[];
               if (list.isEmpty) {
                 return _section(children: [
-                  const EmptyNote('ماكو حجوزات بعد. احجز طاولة من صفحة أي مكان، ببلاش.', icon: CupertinoIcons.ticket),
+                  const EmptyNote('ماكو حجوزات بعد. احجز طاولة من صفحة أي مكان، ببلاش.', icon: AppIcons.ticket),
                   _Row(
                     title: Text('دوّر على مكان', style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
                     onTap: () => context.go('/'),
@@ -565,7 +566,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
               final list = snap.data ?? const <Review>[];
               if (list.isEmpty) {
                 return _section(children: [
-                  const EmptyNote('بعدك ما قيّمت أي مكان. كل تقييم ينطيك ${Points.review} نقطة.', icon: CupertinoIcons.star),
+                  const EmptyNote('بعدك ما قيّمت أي مكان. كل تقييم ينطيك ${Points.review} نقطة.', icon: AppIcons.star),
                   _Row(
                     title: Text('اكتب أول تقييم', style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
                     onTap: () => context.go('/review'),
@@ -608,7 +609,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                         ),
                         trailing: place == null
                             ? null
-                            : Icon(CupertinoIcons.chevron_forward, size: 17, color: AppColors.chevron),
+                            : Icon(AppIcons.chevron_forward, size: 17, color: AppColors.chevron),
                       );
                     }),
                 ],
@@ -673,7 +674,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
       trailing: app.signedIn
           ? GlassIconButton(
               symbol: 'person.badge.plus',
-              fallback: CupertinoIcons.person_add,
+              fallback: AppIcons.person_add,
               label: 'ضيف صديق',
               onPressed: _add,
             )
@@ -707,7 +708,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                     children: [
                       Text('انسخ', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk)),
                       const SizedBox(width: 6),
-                      Icon(CupertinoIcons.doc_on_doc, size: 18, color: AppColors.accentInk),
+                      Icon(AppIcons.doc_on_doc, size: 18, color: AppColors.accentInk),
                     ],
                   ),
                 ),
@@ -722,7 +723,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               return _section(
                 header: Text(list.isEmpty ? 'تتابعهم' : 'تتابعهم (${formatCount(list.length)})'),
                 children: [
-                  if (list.isEmpty) const EmptyNote('ما تتابع أحد بعد.', icon: CupertinoIcons.person_2),
+                  if (list.isEmpty) const EmptyNote('ما تتابع أحد بعد.', icon: AppIcons.person_2),
                   for (final f in list)
                     _Row(
                       leading: Avatar(name: f.name, size: 40),
@@ -731,7 +732,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                       trailing: _RowAction(text: 'إلغاء المتابعة', onTap: () => _unfollow(f)),
                     ),
                   _Row(
-                    leading: Icon(CupertinoIcons.person_add, size: 22, color: AppColors.accentInk),
+                    leading: Icon(AppIcons.person_add, size: 22, color: AppColors.accentInk),
                     title: Text('ضيف صديق بكوده', style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
                     onTap: _add,
                   ),
@@ -793,7 +794,7 @@ class SettingsScreen extends StatelessWidget {
             footer: const Text('تأكيد الحجوزات، وتذكير قبل الطلعة وبعدها.'),
             children: [
               CupertinoListTile(
-                leading: const TileIcon(CupertinoIcons.bell_fill, Color(0xFFFF3B30)),
+                leading: const TileIcon(AppIcons.bell_fill, Color(0xFFFF3B30)),
                 title: const Text('الإشعارات'),
                 trailing: AppSwitch(
                   value: profile?.notifications ?? false,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
@@ -181,7 +182,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   hintText: _signUp ? '6 أحرف على الأقل' : null,
                   suffixIcon: IconButton(
                     tooltip: _obscure ? 'اظهر الرمز' : 'اخفي الرمز',
-                    icon: Icon(_obscure ? CupertinoIcons.eye : CupertinoIcons.eye_slash, size: 20, color: AppColors.secondary),
+                    icon: Icon(_obscure ? AppIcons.eye : AppIcons.eye_slash, size: 20, color: AppColors.secondary),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),

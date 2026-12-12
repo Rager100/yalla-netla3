@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
@@ -131,7 +132,7 @@ class _AdminScreenState extends State<AdminScreen> {
       return const InlinePage(
         title: 'إدارة التطبيق',
         previousTitle: 'حسابي',
-        children: [EmptyNote('هالصفحة للمدير بس.', icon: CupertinoIcons.lock_fill)],
+        children: [EmptyNote('هالصفحة للمدير بس.', icon: AppIcons.lock_fill)],
       );
     }
     final account = _account;
@@ -187,7 +188,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 leading: Avatar(name: account.name, size: 36),
                 title: Text(account.name),
                 subtitle: Text(account.email, textDirection: TextDirection.ltr),
-                trailing: Icon(CupertinoIcons.checkmark_alt_circle_fill, color: AppColors.accentInk),
+                trailing: Icon(AppIcons.checkmark_alt_circle_fill, color: AppColors.accentInk),
               ),
           ],
         ),
@@ -204,7 +205,7 @@ class _AdminScreenState extends State<AdminScreen> {
                   title: Text(p.name),
                   subtitle: Text(p.area),
                   trailing: _place?.id == p.id
-                      ? Icon(CupertinoIcons.checkmark_alt, color: AppColors.accentInk)
+                      ? Icon(AppIcons.checkmark_alt, color: AppColors.accentInk)
                       : null,
                   onTap: () => setState(() => _place = p),
                 ),
@@ -212,7 +213,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 CupertinoListTile(
                   title: Text(_place!.name),
                   subtitle: Text(_place!.area),
-                  trailing: Icon(CupertinoIcons.checkmark_alt, color: AppColors.accentInk),
+                  trailing: Icon(AppIcons.checkmark_alt, color: AppColors.accentInk),
                 ),
             ],
           ),
@@ -267,7 +268,7 @@ class _AdminScreenState extends State<AdminScreen> {
                       padding: EdgeInsets.zero,
                       minimumSize: const Size(44, 44),
                       onPressed: () => _remove(m),
-                      child: Icon(CupertinoIcons.minus_circle_fill, color: AppColors.danger, semanticLabel: 'شيله'),
+                      child: Icon(AppIcons.minus_circle_fill, color: AppColors.danger, semanticLabel: 'شيله'),
                     ),
                   ),
               ],

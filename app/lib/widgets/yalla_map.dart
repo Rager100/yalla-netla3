@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
@@ -186,4 +187,4 @@ class MiniMap extends StatelessWidget {
 }
 
 /// Icon used by the "open in Maps" affordances.
-const directionsIcon = CupertinoIcons.arrow_turn_up_right;
+const directionsIcon = AppIcons.arrow_turn_up_right;

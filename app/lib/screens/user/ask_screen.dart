@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
@@ -150,7 +151,7 @@ class _AskScreenState extends State<AskScreen> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(CupertinoIcons.sparkles, size: 20, color: AppColors.accentInk),
+            Icon(AppIcons.sparkles, size: 20, color: AppColors.accentInk),
             const SizedBox(width: 8),
             const Text('اسأل يلا نطلع'),
           ],
@@ -209,7 +210,7 @@ class _AskScreenState extends State<AskScreen> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(color: AppColors.label, shape: BoxShape.circle),
-                    child: Icon(CupertinoIcons.arrow_up, color: AppColors.onLabel, size: 20),
+                    child: Icon(AppIcons.arrow_up, color: AppColors.onLabel, size: 20),
                   ),
                 ),
               ],

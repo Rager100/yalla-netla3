@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_map.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
@@ -26,7 +27,7 @@ extension on _Filter {
 
   IconData? get icon => switch (this) {
         _Filter.all => null,
-        _Filter.saved => CupertinoIcons.heart,
+        _Filter.saved => AppIcons.heart,
         _Filter.restaurant => PlaceCategory.restaurant.icon,
         _Filter.cafe => PlaceCategory.cafe.icon,
         _Filter.entertainment => PlaceCategory.entertainment.icon,
@@ -249,14 +250,14 @@ class _MapScreenState extends State<MapScreen> {
             child: Column(
               children: [
                 RoundIconButton(
-                  icon: CupertinoIcons.location_fill,
+                  icon: AppIcons.location_fill,
                   symbol: 'location.fill',
                   label: 'موقعي',
                   color: _locating ? AppColors.secondary : AppColors.me,
                   onTap: _locating ? null : _locate,
                 ),
                 RoundIconButton(
-                  icon: CupertinoIcons.scope,
+                  icon: AppIcons.scope,
                   symbol: 'scope',
                   label: 'اعرض كل الأماكن',
                   onTap: () => _fit(visible),

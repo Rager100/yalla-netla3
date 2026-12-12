@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
@@ -121,7 +122,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                             color: a.done ? AppColors.accent : AppColors.fill,
                           ),
                           child: Icon(
-                            a.done ? CupertinoIcons.checkmark_alt : CupertinoIcons.lock_fill,
+                            a.done ? AppIcons.checkmark_alt : AppIcons.lock_fill,
                             size: 15,
                             color: a.done ? AppColors.onAccent : AppColors.secondary,
                           ),
@@ -185,7 +186,7 @@ class _Hero extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(color: AppColors.accentTint, shape: BoxShape.circle),
-                child: Icon(CupertinoIcons.star_fill, color: AppColors.accentInk, size: 24),
+                child: Icon(AppIcons.star_fill, color: AppColors.accentInk, size: 24),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -212,13 +213,13 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: onWrite,
-            icon: const Icon(CupertinoIcons.square_pencil, size: 19),
+            icon: const Icon(AppIcons.square_pencil, size: 19),
             label: const Text('اكتب تقييم'),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: onWrite,
-            icon: const Icon(CupertinoIcons.camera, size: 19),
+            icon: const Icon(AppIcons.camera, size: 19),
             label: const Text('ارفع صورة أو فيديو'),
           ),
         ],
@@ -262,7 +263,7 @@ class _Challenge extends StatelessWidget {
         children: [
           Row(
             children: [
-              const TileIcon(CupertinoIcons.gift_fill, Color(0xFFAF52DE)),
+              const TileIcon(AppIcons.gift_fill, Color(0xFFAF52DE)),
               const SizedBox(width: 10),
               const Expanded(child: Text('تحدي الشهر', style: Txt.headline)),
               Text('$progress من $monthlyGoal', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
@@ -306,7 +307,7 @@ class _Board extends StatelessWidget {
         children: [
           const Row(
             children: [
-              TileIcon(CupertinoIcons.chart_bar_alt_fill, Color(0xFFFF9500)),
+              TileIcon(AppIcons.chart_bar_alt_fill, Color(0xFFFF9500)),
               SizedBox(width: 10),
               Expanded(child: Text('أكثر المقيّمين ببغداد هالشهر', style: Txt.headline)),
             ],
@@ -359,7 +360,7 @@ class _Feed extends StatelessWidget {
         children: [
           Row(
             children: [
-              const TileIcon(CupertinoIcons.person_2_fill, Color(0xFF0A84FF)),
+              const TileIcon(AppIcons.person_2_fill, Color(0xFF0A84FF)),
               const SizedBox(width: 10),
               const Expanded(child: Text('شنو صاير بالربع', style: Txt.headline)),
               Tappable(
@@ -368,7 +369,7 @@ class _Feed extends StatelessWidget {
                   final ok = await showAddFriendSheet(context);
                   if (ok == true) onAdded();
                 },
-                child: const SizedBox(width: 44, height: 44, child: Icon(CupertinoIcons.person_add, size: 22)),
+                child: const SizedBox(width: 44, height: 44, child: Icon(AppIcons.person_add, size: 22)),
               ),
             ],
           ),

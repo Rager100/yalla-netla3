@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_map.dart';
@@ -88,7 +89,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(CupertinoIcons.map_pin_ellipse, size: 40, color: AppColors.secondary),
+                      Icon(AppIcons.map_pin_ellipse, size: 40, color: AppColors.secondary),
                       const SizedBox(height: 12),
                       const Text('هذا المكان مو موجود.', style: Txt.headline),
                       const SizedBox(height: 16),
@@ -124,7 +125,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
             automaticallyImplyLeading: false,
             leading: Center(
               child: RoundIconButton(
-                icon: CupertinoIcons.left_chevron,
+                icon: AppIcons.left_chevron,
                 symbol: Directionality.of(context) == TextDirection.rtl ? 'chevron.right' : 'chevron.left',
                 label: 'رجوع',
                 onTap: _back,
@@ -170,7 +171,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _Action(
-                      icon: CupertinoIcons.phone_fill,
+                      icon: AppIcons.phone_fill,
                       label: 'اتصال',
                       onTap: phone == null || phone.isEmpty
                           ? null
@@ -180,7 +181,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                             },
                     ),
                     _Action(
-                      icon: CupertinoIcons.chat_bubble_text_fill,
+                      icon: AppIcons.chat_bubble_text_fill,
                       label: 'واتساب',
                       onTap: whatsapp == null || whatsapp.isEmpty
                           ? null
@@ -200,7 +201,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                       },
                     ),
                     _Action(
-                      icon: CupertinoIcons.doc_text_fill,
+                      icon: AppIcons.doc_text_fill,
                       label: 'المنيو',
                       onTap: () async {
                         final items = await _menu;
@@ -273,7 +274,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     runSpacing: 8,
                     children: [
                       for (final t in place.tags) _Tag(t),
-                      for (final m in place.moods) _Tag('يناسب ${m.audience}', icon: CupertinoIcons.person_2_fill),
+                      for (final m in place.moods) _Tag('يناسب ${m.audience}', icon: AppIcons.person_2_fill),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -290,7 +291,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Icon(CupertinoIcons.location_fill, size: 16, color: AppColors.secondary),
+                    Icon(AppIcons.location_fill, size: 16, color: AppColors.secondary),
                     const SizedBox(width: 6),
                     Expanded(child: Text('${place.area}، بغداد', style: Txt.secondary)),
                     Tappable(
@@ -314,7 +315,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 const SizedBox(height: 14),
                 OutlinedButton.icon(
                   onPressed: () => _writeReview(place),
-                  icon: const Icon(CupertinoIcons.square_pencil, size: 19),
+                  icon: const Icon(AppIcons.square_pencil, size: 19),
                   label: const Text('اكتب تقييم'),
                 ),
                 const SizedBox(height: 10),
@@ -600,7 +601,7 @@ class _ReviewTile extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(CupertinoIcons.play_circle_fill, size: 22),
+                    Icon(AppIcons.play_circle_fill, size: 22),
                     SizedBox(width: 6),
                     Text('شوف الفيديو', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   ],
@@ -642,7 +643,7 @@ class _OfferStrip extends StatelessWidget {
         decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
         child: Row(
           children: [
-            Icon(CupertinoIcons.gift_fill, color: AppColors.accentInk),
+            Icon(AppIcons.gift_fill, color: AppColors.accentInk),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -759,7 +760,7 @@ class _BookBar extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => showTaxiSheet(context, place),
                   style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16)),
-                  icon: const Icon(CupertinoIcons.car_fill, size: 18),
+                  icon: const Icon(AppIcons.car_fill, size: 18),
                   label: const Text('تكسي', maxLines: 1),
                 ),
               ),

@@ -7,6 +7,7 @@ import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
@@ -80,7 +81,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
         },
         children: [
           if (memberships.isEmpty)
-            const EmptyNote('حسابك مو مربوط بأي مكان.', icon: CupertinoIcons.building_2_fill)
+            const EmptyNote('حسابك مو مربوط بأي مكان.', icon: AppIcons.building_2_fill)
           else ...[
             if (memberships.length > 1) ...[
               const SizedBox(height: 4),
@@ -250,13 +251,13 @@ class _OwnerHero extends StatelessWidget {
               final pending = (snap.data ?? const []).where((e) => e.$1.status == BookingStatus.pending).length;
               return Row(
                 children: [
-                  Expanded(child: _QuickAction(icon: CupertinoIcons.qrcode_viewfinder, label: 'امسح كود', onTap: onScan, primary: true)),
+                  Expanded(child: _QuickAction(icon: AppIcons.qrcode_viewfinder, label: 'امسح كود', onTap: onScan, primary: true)),
                   const SizedBox(width: 8),
-                  Expanded(child: _QuickAction(icon: CupertinoIcons.calendar_badge_plus, label: 'الحجوزات', onTap: onBookings, badge: pending)),
+                  Expanded(child: _QuickAction(icon: AppIcons.calendar_badge_plus, label: 'الحجوزات', onTap: onBookings, badge: pending)),
                   const SizedBox(width: 8),
-                  Expanded(child: _QuickAction(icon: CupertinoIcons.tag_fill, label: 'عرض جديد', onTap: onOffer)),
+                  Expanded(child: _QuickAction(icon: AppIcons.tag_fill, label: 'عرض جديد', onTap: onOffer)),
                   const SizedBox(width: 8),
-                  Expanded(child: _QuickAction(icon: CupertinoIcons.pencil, label: 'تعديل', onTap: onEdit)),
+                  Expanded(child: _QuickAction(icon: AppIcons.pencil, label: 'تعديل', onTap: onEdit)),
                 ],
               );
             },
@@ -366,12 +367,12 @@ class _NumbersTab extends StatelessWidget {
                     crossAxisSpacing: 8,
                     childAspectRatio: 0.92,
                     children: [
-                      _Stat(value: s.views, label: 'شافوا مكانك', icon: CupertinoIcons.eye_fill, tint: const Color(0xFF5856D6), delta: _delta(s.views, s.viewsPrev)),
-                      _Stat(value: s.calls, label: 'اتصلوا', icon: CupertinoIcons.phone_fill, tint: const Color(0xFF34C759), delta: _delta(s.calls, s.callsPrev)),
-                      _Stat(value: s.whatsapp, label: 'راسلوك واتساب', icon: CupertinoIcons.chat_bubble_fill, tint: const Color(0xFF30B0C7), delta: _delta(s.whatsapp, s.whatsappPrev)),
-                      _Stat(value: s.directions, label: 'طلبوا الطريق', icon: CupertinoIcons.location_fill, tint: const Color(0xFF007AFF)),
-                      _Stat(value: s.bookings, label: 'حجوزات', icon: CupertinoIcons.calendar, tint: const Color(0xFFFF9500)),
-                      _Stat(value: s.reviews, label: 'تقييمات جديدة', icon: CupertinoIcons.star_fill, tint: AppColors.rose),
+                      _Stat(value: s.views, label: 'شافوا مكانك', icon: AppIcons.eye_fill, tint: const Color(0xFF5856D6), delta: _delta(s.views, s.viewsPrev)),
+                      _Stat(value: s.calls, label: 'اتصلوا', icon: AppIcons.phone_fill, tint: const Color(0xFF34C759), delta: _delta(s.calls, s.callsPrev)),
+                      _Stat(value: s.whatsapp, label: 'راسلوك واتساب', icon: AppIcons.chat_bubble_fill, tint: const Color(0xFF30B0C7), delta: _delta(s.whatsapp, s.whatsappPrev)),
+                      _Stat(value: s.directions, label: 'طلبوا الطريق', icon: AppIcons.location_fill, tint: const Color(0xFF007AFF)),
+                      _Stat(value: s.bookings, label: 'حجوزات', icon: AppIcons.calendar, tint: const Color(0xFFFF9500)),
+                      _Stat(value: s.reviews, label: 'تقييمات جديدة', icon: AppIcons.star_fill, tint: AppColors.rose),
                     ],
                   ),
                 ),
@@ -391,7 +392,7 @@ class _NumbersTab extends StatelessWidget {
             if (snap.connectionState == ConnectionState.waiting) {
               return const Padding(padding: EdgeInsets.all(20), child: CupertinoActivityIndicator());
             }
-            if (list.isEmpty) return const EmptyNote('رديت على كل التقييمات.', icon: CupertinoIcons.checkmark_seal);
+            if (list.isEmpty) return const EmptyNote('رديت على كل التقييمات.', icon: AppIcons.checkmark_seal);
             return Column(children: [for (final r in list) _ReplyCard(review: r, onReplied: onReplied)]);
           },
         ),
@@ -615,7 +616,7 @@ class _BookingsTab extends StatelessWidget {
         }
         if (snap.hasError) return ErrorRetry(message: friendlyError(snap.error!), onRetry: onRetry);
         final list = snap.data ?? const [];
-        if (list.isEmpty) return const EmptyNote('ماكو حجوزات جاية.', icon: CupertinoIcons.calendar);
+        if (list.isEmpty) return const EmptyNote('ماكو حجوزات جاية.', icon: AppIcons.calendar);
         return Column(
           children: [
             for (final (b, guest) in list) _BookingCard(booking: b, guest: guest, onStatus: (s) => onStatus(b, s)),

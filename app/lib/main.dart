@@ -26,6 +26,7 @@ import 'package:yalla_netla3/screens/user/search_screen.dart';
 import 'package:yalla_netla3/screens/user/trips_screen.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
@@ -238,12 +239,12 @@ class NavShell extends StatelessWidget {
 
   // (SF Symbol, selected SF Symbol, Cupertino icon, selected Cupertino icon, label)
   static const _items = [
-    ('house', 'house.fill', CupertinoIcons.house, CupertinoIcons.house_fill, 'الرئيسية'),
-    ('map', 'map.fill', CupertinoIcons.map, CupertinoIcons.map_fill, 'الخريطة'),
-    ('heart', 'heart.fill', CupertinoIcons.heart, CupertinoIcons.heart_fill, 'طلعاتي'),
-    ('star.bubble', 'star.bubble.fill', CupertinoIcons.square_pencil, CupertinoIcons.square_pencil_fill, 'قيّم'),
-    ('person.crop.circle', 'person.crop.circle.fill', CupertinoIcons.person_crop_circle,
-        CupertinoIcons.person_crop_circle_fill, 'حسابي'),
+    ('house', 'house.fill', AppIcons.house, AppIcons.house_fill, 'الرئيسية'),
+    ('map', 'map.fill', AppIcons.map, AppIcons.map_fill, 'الخريطة'),
+    ('heart', 'heart.fill', AppIcons.heart, AppIcons.heart_fill, 'طلعاتي'),
+    ('star.bubble', 'star.bubble.fill', AppIcons.square_pencil, AppIcons.square_pencil_fill, 'قيّم'),
+    ('person.crop.circle', 'person.crop.circle.fill', AppIcons.person_crop_circle,
+        AppIcons.person_crop_circle_fill, 'حسابي'),
   ];
 
   void _go(int i) {

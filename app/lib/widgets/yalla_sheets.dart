@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
@@ -131,7 +132,7 @@ class CountStepper extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        button(CupertinoIcons.minus, 'أقل', value > min, value - 1),
+        button(AppIcons.minus, 'أقل', value > min, value - 1),
         SizedBox(
           width: 44,
           child: Semantics(
@@ -139,7 +140,7 @@ class CountStepper extends StatelessWidget {
             child: Text('$value', textAlign: TextAlign.center, style: Txt.title3),
           ),
         ),
-        button(CupertinoIcons.plus, 'أكثر', value < max, value + 1),
+        button(AppIcons.plus, 'أكثر', value < max, value + 1),
       ],
     );
   }
@@ -305,7 +306,7 @@ class _ReviewFormState extends State<_ReviewForm> {
                                 child: CircleAvatar(
                                   radius: 10,
                                   backgroundColor: AppColors.label,
-                                  child: Icon(CupertinoIcons.checkmark_alt, size: 13, color: AppColors.onLabel),
+                                  child: Icon(AppIcons.checkmark_alt, size: 13, color: AppColors.onLabel),
                                 ),
                               ),
                           ],
@@ -341,7 +342,7 @@ class _ReviewFormState extends State<_ReviewForm> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Icon(
-                    n <= _rating ? CupertinoIcons.star_fill : CupertinoIcons.star,
+                    n <= _rating ? AppIcons.star_fill : AppIcons.star,
                     size: 40,
                     color: n <= _rating ? AppColors.star : AppColors.border,
                   ),
@@ -382,7 +383,7 @@ class _ReviewFormState extends State<_ReviewForm> {
           children: [
             Expanded(
               child: _MediaTile(
-                icon: CupertinoIcons.photo,
+                icon: AppIcons.photo,
                 label: 'أضف صورة',
                 pickedLabel: 'انضافت الصورة',
                 points: Points.photo,
@@ -399,7 +400,7 @@ class _ReviewFormState extends State<_ReviewForm> {
             const SizedBox(width: 10),
             Expanded(
               child: _MediaTile(
-                icon: CupertinoIcons.videocam,
+                icon: AppIcons.videocam,
                 label: 'أضف فيديو',
                 pickedLabel: 'انضاف الفيديو',
                 points: Points.video,
@@ -461,7 +462,7 @@ class _AspectStars extends StatelessWidget {
               width: 40,
               height: 40,
               child: Icon(
-                n <= value ? CupertinoIcons.star_fill : CupertinoIcons.star,
+                n <= value ? AppIcons.star_fill : AppIcons.star,
                 size: 24,
                 color: n <= value ? AppColors.star : AppColors.border,
               ),
@@ -526,7 +527,7 @@ class _MediaTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(picked ? CupertinoIcons.checkmark_circle_fill : icon, size: 24, color: picked ? AppColors.accentInk : AppColors.label),
+            Icon(picked ? AppIcons.checkmark_circle_fill : icon, size: 24, color: picked ? AppColors.accentInk : AppColors.label),
             const SizedBox(height: 4),
             Text(picked ? pickedLabel : label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             Text(
@@ -930,7 +931,7 @@ class _Done extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: [
-          Icon(CupertinoIcons.checkmark_seal_fill, size: 44, color: AppColors.accentInk),
+          Icon(AppIcons.checkmark_seal_fill, size: 44, color: AppColors.accentInk),
           const SizedBox(height: 8),
           const Text('انمسح الكود، بالعافية!', style: Txt.title3),
           Text('ربحت ${plusPoints(20)} نقطة، وتقييمك على هذا المكان راح يطلع «زيارة مؤكدة».',
@@ -1065,7 +1066,7 @@ class MenuRow extends StatelessWidget {
             Tappable(
               label: 'احذف ${item.name}',
               onTap: del,
-              child: SizedBox(width: 40, height: 40, child: Icon(CupertinoIcons.trash, size: 18, color: AppColors.danger)),
+              child: SizedBox(width: 40, height: 40, child: Icon(AppIcons.trash, size: 18, color: AppColors.danger)),
             ),
         ],
       ),

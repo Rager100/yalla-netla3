@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 
@@ -194,7 +195,7 @@ class CloseCircleButton extends StatelessWidget {
             width: 30,
             height: 30,
             decoration: BoxDecoration(color: AppColors.fill, shape: BoxShape.circle),
-            child: Icon(CupertinoIcons.xmark, size: 15, color: AppColors.secondary),
+            child: Icon(AppIcons.xmark, size: 15, color: AppColors.secondary),
           ),
         ),
       ),
@@ -335,12 +336,12 @@ class Stars extends StatelessWidget {
                 height: size,
                 child: Stack(
                   children: [
-                    Icon(CupertinoIcons.star_fill, size: size, color: AppColors.starEmpty),
+                    Icon(AppIcons.star_fill, size: size, color: AppColors.starEmpty),
                     ClipRect(
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         widthFactor: (value - i).clamp(0.0, 1.0),
-                        child: Icon(CupertinoIcons.star_fill, size: size, color: AppColors.star),
+                        child: Icon(AppIcons.star_fill, size: size, color: AppColors.star),
                       ),
                     ),
                   ],
@@ -458,7 +459,7 @@ class HeartButton extends StatelessWidget {
               boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 2))],
             ),
             child: Icon(
-              fav ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+              fav ? AppIcons.heart_fill : AppIcons.heart,
               size: size * 0.52,
               color: fav ? AppColors.heart : AppColors.label,
             ),
@@ -481,7 +482,7 @@ class AwardBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(CupertinoIcons.rosette, size: 13, color: AppColors.onAccent),
+          const Icon(AppIcons.rosette, size: 13, color: AppColors.onAccent),
           const SizedBox(width: 4),
           Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.onAccent)),
         ],
@@ -1072,7 +1073,7 @@ class ErrorRetry extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Gap.pad, vertical: 32),
       child: Column(
         children: [
-          Icon(CupertinoIcons.wifi, size: 36, color: AppColors.secondary),
+          Icon(AppIcons.wifi, size: 36, color: AppColors.secondary),
           const SizedBox(height: 10),
           Text(message, style: Txt.secondary, textAlign: TextAlign.center),
           const SizedBox(height: 14),
@@ -1160,7 +1161,7 @@ class VerifiedBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(CupertinoIcons.checkmark_seal_fill, size: 13, color: AppColors.accentInk),
+          Icon(AppIcons.checkmark_seal_fill, size: 13, color: AppColors.accentInk),
           const SizedBox(width: 4),
           Text('زيارة مؤكدة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
         ],
@@ -1191,17 +1192,17 @@ class StatusPill extends StatelessWidget {
 
 /// The SF Symbol each tile icon stands for: on an iPhone the tiles draw Apple's own glyphs.
 final Map<IconData, String> _sfNames = {
-  CupertinoIcons.bell_fill: 'bell.fill',
-  CupertinoIcons.building_2_fill: 'building.2.fill',
-  CupertinoIcons.person_badge_plus_fill: 'person.badge.plus.fill',
-  CupertinoIcons.chart_bar_alt_fill: 'chart.bar.fill',
-  CupertinoIcons.gear_solid: 'gearshape.fill',
-  CupertinoIcons.gift_fill: 'gift.fill',
-  CupertinoIcons.person_2_fill: 'person.2.fill',
-  CupertinoIcons.question_circle_fill: 'questionmark.circle.fill',
-  CupertinoIcons.star_circle_fill: 'star.circle.fill',
-  CupertinoIcons.star_fill: 'star.fill',
-  CupertinoIcons.ticket_fill: 'ticket.fill',
+  AppIcons.bell_fill: 'bell.fill',
+  AppIcons.building_2_fill: 'building.2.fill',
+  AppIcons.person_badge_plus_fill: 'person.badge.plus.fill',
+  AppIcons.chart_bar_alt_fill: 'chart.bar.fill',
+  AppIcons.gear_solid: 'gearshape.fill',
+  AppIcons.gift_fill: 'gift.fill',
+  AppIcons.person_2_fill: 'person.2.fill',
+  AppIcons.question_circle_fill: 'questionmark.circle.fill',
+  AppIcons.star_circle_fill: 'star.circle.fill',
+  AppIcons.star_fill: 'star.fill',
+  AppIcons.ticket_fill: 'ticket.fill',
 };
 
 /// iOS Settings-style coloured squircle with a white symbol, for list tiles.
@@ -1339,7 +1340,7 @@ class GlassBackButton extends StatelessWidget {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return GlassIconButton(
       symbol: rtl ? 'chevron.right' : 'chevron.left',
-      fallback: rtl ? CupertinoIcons.chevron_right : CupertinoIcons.chevron_left,
+      fallback: rtl ? AppIcons.chevron_right : AppIcons.chevron_left,
       label: to == null ? 'رجوع' : 'رجوع إلى $to',
       onPressed: () => Navigator.maybePop(context),
     );

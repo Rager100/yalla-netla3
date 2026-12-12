@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
@@ -69,7 +70,7 @@ class _TripsScreenState extends State<TripsScreen> {
       title: 'طلعاتي',
       trailing: GlassIconButton(
         symbol: 'plus',
-        fallback: CupertinoIcons.plus,
+        fallback: AppIcons.plus,
         label: 'طلعة جديدة',
         onPressed: _newTrip,
       ),
@@ -181,7 +182,7 @@ class _TripsBody extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(CupertinoIcons.calendar_badge_plus, size: 30, color: Colors.white),
+                      const Icon(AppIcons.calendar_badge_plus, size: 30, color: Colors.white),
                       const SizedBox(height: 10),
                       Text('ماكو طلعات جاية', style: Txt.title1.copyWith(color: Colors.white)),
                       const SizedBox(height: 2),
@@ -315,7 +316,7 @@ class _TripCard extends StatelessWidget {
                     top: 2,
                     end: 2,
                     child: RoundIconButton(
-                      icon: CupertinoIcons.ellipsis,
+                      icon: AppIcons.ellipsis,
                       label: 'خيارات ${trip.title}',
                       size: 32,
                       onTap: () => _delete(context),
@@ -387,7 +388,7 @@ class _SaveTile extends StatelessWidget {
           color: AppColors.fill,
           child: Center(
             child: Icon(
-              favorites ? CupertinoIcons.heart : CupertinoIcons.bookmark,
+              favorites ? AppIcons.heart : AppIcons.bookmark,
               size: 34,
               color: AppColors.secondary,
             ),
@@ -426,14 +427,14 @@ class _SaveTile extends StatelessWidget {
                       child: CircleAvatar(
                         radius: 14,
                         backgroundColor: AppColors.surface,
-                        child: Icon(CupertinoIcons.heart_fill, size: 15, color: AppColors.heart),
+                        child: Icon(AppIcons.heart_fill, size: 15, color: AppColors.heart),
                       ),
                     ),
                   if (del != null)
                     PositionedDirectional(
                       top: 0,
                       end: 0,
-                      child: RoundIconButton(icon: CupertinoIcons.ellipsis, label: 'خيارات $title', size: 30, onTap: del),
+                      child: RoundIconButton(icon: AppIcons.ellipsis, label: 'خيارات $title', size: 30, onTap: del),
                     ),
                 ],
               ),
@@ -470,7 +471,7 @@ class _NewListTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.border, width: 1.2),
               ),
-              child: const Center(child: Icon(CupertinoIcons.plus, size: 30)),
+              child: const Center(child: Icon(AppIcons.plus, size: 30)),
             ),
           ),
           const SizedBox(height: 8),

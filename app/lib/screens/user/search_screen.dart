@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
@@ -109,7 +110,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ChipsRow(children: [
               PillChip(
                 label: 'مفتوح هسة',
-                icon: CupertinoIcons.clock,
+                icon: AppIcons.clock,
                 active: _openNow,
                 onTap: () => setState(() => _openNow = !_openNow),
               ),
@@ -151,7 +152,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         ),
                         const SizedBox(height: 4),
                         if (results.isEmpty)
-                          const EmptyNote('جرّب كلمة ثانية أو شيل أحد الفلاتر.', icon: CupertinoIcons.search)
+                          const EmptyNote('جرّب كلمة ثانية أو شيل أحد الفلاتر.', icon: AppIcons.search)
                         else
                           for (final p in results) PlaceRow(place: p),
                       ],

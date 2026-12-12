@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:yalla_netla3/config.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
@@ -96,7 +97,7 @@ class _AccountScreenState extends State<AccountScreen> {
             backgroundColor: AppColors.grouped,
             children: [
               CupertinoListTile(
-                leading: const TileIcon(CupertinoIcons.person_badge_plus_fill, AppColors.accent),
+                leading: const TileIcon(AppIcons.person_badge_plus_fill, AppColors.accent),
                 title: const Text('إدارة التطبيق'),
                 subtitle: const Text('خلّي حساب صاحب مكان أو موظف'),
                 trailing: const CupertinoListTileChevron(),
@@ -109,7 +110,7 @@ class _AccountScreenState extends State<AccountScreen> {
             backgroundColor: AppColors.grouped,
             children: [
               CupertinoListTile(
-                leading: const TileIcon(CupertinoIcons.building_2_fill, Color(0xFFFF9500)),
+                leading: const TileIcon(AppIcons.building_2_fill, Color(0xFFFF9500)),
                 title: const Text('لوحة المطعم'),
                 subtitle: Text(app.memberships.map((m) => m.placeName).join('، ')),
                 trailing: const CupertinoListTileChevron(),
@@ -126,21 +127,21 @@ class _AccountScreenState extends State<AccountScreen> {
               header: const Text('نشاطي'),
               children: [
                 CupertinoListTile(
-                  leading: const TileIcon(CupertinoIcons.ticket_fill, Color(0xFF0A84FF)),
+                  leading: const TileIcon(AppIcons.ticket_fill, Color(0xFF0A84FF)),
                   title: const Text('حجوزاتي'),
                   additionalInfo: c == null || c.upcoming == 0 ? null : Text('${c.upcoming} جاية'),
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => _open('/account/bookings'),
                 ),
                 CupertinoListTile(
-                  leading: const TileIcon(CupertinoIcons.star_fill, Color(0xFFFF9500)),
+                  leading: const TileIcon(AppIcons.star_fill, Color(0xFFFF9500)),
                   title: const Text('تقييماتي'),
                   additionalInfo: c == null || c.reviews == 0 ? null : Text(formatCount(c.reviews)),
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => _open('/account/reviews'),
                 ),
                 CupertinoListTile(
-                  leading: const TileIcon(CupertinoIcons.person_2_fill, Color(0xFF34C759)),
+                  leading: const TileIcon(AppIcons.person_2_fill, Color(0xFF34C759)),
                   title: const Text('ربعي'),
                   additionalInfo: c == null || c.friends == 0 ? null : Text(formatCount(c.friends)),
                   trailing: const CupertinoListTileChevron(),
@@ -155,14 +156,14 @@ class _AccountScreenState extends State<AccountScreen> {
           header: const Text('المكافآت'),
           children: [
             CupertinoListTile(
-              leading: TileIcon(CupertinoIcons.star_circle_fill, AppColors.accentInk),
+              leading: TileIcon(AppIcons.star_circle_fill, AppColors.accentInk),
               title: const Text('محفظة النقاط'),
               additionalInfo: app.signedIn ? Text(formatCount(points)) : null,
               trailing: const CupertinoListTileChevron(),
               onTap: () => _open('/account/wallet'),
             ),
             CupertinoListTile(
-              leading: const TileIcon(CupertinoIcons.gift_fill, Color(0xFFAF52DE)),
+              leading: const TileIcon(AppIcons.gift_fill, Color(0xFFAF52DE)),
               title: const Text('المستويات والمزايا'),
               additionalInfo: Text(levelFor(points).title),
               trailing: const CupertinoListTileChevron(),
@@ -174,13 +175,13 @@ class _AccountScreenState extends State<AccountScreen> {
           backgroundColor: AppColors.grouped,
           children: [
             CupertinoListTile(
-              leading: const TileIcon(CupertinoIcons.gear_solid, Color(0xFF8E8E93)),
+              leading: const TileIcon(AppIcons.gear_solid, Color(0xFF8E8E93)),
               title: const Text('الإعدادات'),
               trailing: const CupertinoListTileChevron(),
               onTap: () => _open('/account/settings', personal: false),
             ),
             CupertinoListTile(
-              leading: const TileIcon(CupertinoIcons.question_circle_fill, Color(0xFF5856D6)),
+              leading: const TileIcon(AppIcons.question_circle_fill, Color(0xFF5856D6)),
               title: const Text('المساعدة والدعم'),
               trailing: const CupertinoListTileChevron(),
               onTap: () => launchUrl(
@@ -248,7 +249,7 @@ class _ProfileHeader extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(CupertinoIcons.chevron_forward, size: 17, color: AppColors.chevron),
+                  Icon(AppIcons.chevron_forward, size: 17, color: AppColors.chevron),
                 ],
               ),
             ),
