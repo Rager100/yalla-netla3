@@ -4,15 +4,17 @@ import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
 
 enum PlaceCategory {
-  restaurant(tr('مطاعم'), tr('مطعم')),
-  cafe(tr('كافيهات'), tr('كافيه')),
-  entertainment(tr('ترفيه'), tr('مكان ترفيه'));
+  restaurant('مطاعم', 'مطعم'),
+  cafe('كافيهات', 'كافيه'),
+  entertainment('ترفيه', 'مكان ترفيه');
 
-  const PlaceCategory(this.label, this.singular);
+  const PlaceCategory(this._label, this._singular);
 
   /// Plural label, used for filters and section titles ("مطاعم").
-  final String label;
-  final String singular;
+  final String _label;
+  String get label => tr(_label);
+  final String _singular;
+  String get singular => tr(_singular);
 
   static PlaceCategory parse(String v) =>
       PlaceCategory.values.firstWhere((c) => c.name == v, orElse: () => PlaceCategory.restaurant);
@@ -27,19 +29,20 @@ enum PlaceCategory {
 
 /// Services a place offers, stored by name in `places.amenities`.
 enum Amenity {
-  wifi(tr('واي فاي'), AppIcons.wifi),
-  generator(tr('مولدة'), AppIcons.bolt_fill),
-  parking(tr('باركينگ'), AppIcons.car_fill),
-  family(tr('عوائل'), AppIcons.person_3_fill),
-  outdoor(tr('جلسات خارجية'), AppIcons.tree),
-  shisha(tr('أرگيلة'), AppIcons.flame),
-  outlets(tr('شواحن'), AppIcons.battery_charging),
-  screen(tr('شاشة مباريات'), AppIcons.tv),
-  kids(tr('ألعاب أطفال'), AppIcons.smiley),
-  prayer(tr('مكان صلاة'), AppIcons.moon_stars);
+  wifi('واي فاي', AppIcons.wifi),
+  generator('مولدة', AppIcons.bolt_fill),
+  parking('باركينگ', AppIcons.car_fill),
+  family('عوائل', AppIcons.person_3_fill),
+  outdoor('جلسات خارجية', AppIcons.tree),
+  shisha('أرگيلة', AppIcons.flame),
+  outlets('شواحن', AppIcons.battery_charging),
+  screen('شاشة مباريات', AppIcons.tv),
+  kids('ألعاب أطفال', AppIcons.smiley),
+  prayer('مكان صلاة', AppIcons.moon_stars);
 
-  const Amenity(this.label, this.icon);
-  final String label;
+  const Amenity(this._label, this.icon);
+  final String _label;
+  String get label => tr(_label);
   final IconData icon;
 
   static Amenity? tryParse(String v) {
@@ -51,17 +54,19 @@ enum Amenity {
 }
 
 enum Mood {
-  family(tr('عائلي'), tr('العائلات')),
-  youth(tr('شباب'), tr('الشباب')),
-  romantic(tr('رومانسي'), tr('الأزواج')),
-  work(tr('شغل'), tr('الشغل والدراسة')),
-  night(tr('سهرة'), tr('السهرات'));
+  family('عائلي', 'العائلات'),
+  youth('شباب', 'الشباب'),
+  romantic('رومانسي', 'الأزواج'),
+  work('شغل', 'الشغل والدراسة'),
+  night('سهرة', 'السهرات');
 
-  const Mood(this.label, this.audience);
-  final String label;
+  const Mood(this._label, this._audience);
+  final String _label;
+  String get label => tr(_label);
 
   /// Who or what the place suits: "يناسب العائلات".
-  final String audience;
+  final String _audience;
+  String get audience => tr(_audience);
 
   static Mood? tryParse(String v) {
     for (final m in Mood.values) {
@@ -220,13 +225,14 @@ Map<String, int> _parseCounts(dynamic v) {
 
 /// What a review can rate besides the overall stars.
 enum Aspect {
-  food(tr('الأكل')),
-  service(tr('الخدمة')),
-  ambience(tr('الجلسة')),
-  value(tr('الأسعار'));
+  food('الأكل'),
+  service('الخدمة'),
+  ambience('الجلسة'),
+  value('الأسعار');
 
-  const Aspect(this.label);
-  final String label;
+  const Aspect(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 class Review {
@@ -327,12 +333,13 @@ class Trip {
 }
 
 enum BookingStatus {
-  pending(tr('بانتظار التأكيد')),
-  confirmed(tr('مؤكد')),
-  cancelled(tr('ملغي'));
+  pending('بانتظار التأكيد'),
+  confirmed('مؤكد'),
+  cancelled('ملغي');
 
-  const BookingStatus(this.label);
-  final String label;
+  const BookingStatus(this._label);
+  final String _label;
+  String get label => tr(_label);
 
   static BookingStatus parse(String v) =>
       BookingStatus.values.firstWhere((s) => s.name == v, orElse: () => BookingStatus.pending);
@@ -594,13 +601,14 @@ class Redemption {
 }
 
 enum EventKind {
-  match(tr('مباراة'), AppIcons.sportscourt),
-  music(tr('موسيقى'), AppIcons.music_note_2),
-  opening(tr('افتتاح'), AppIcons.sparkles),
-  other(tr('فعالية'), AppIcons.calendar);
+  match('مباراة', AppIcons.sportscourt),
+  music('موسيقى', AppIcons.music_note_2),
+  opening('افتتاح', AppIcons.sparkles),
+  other('فعالية', AppIcons.calendar);
 
-  const EventKind(this.label, this.icon);
-  final String label;
+  const EventKind(this._label, this.icon);
+  final String _label;
+  String get label => tr(_label);
   final IconData icon;
 
   static EventKind parse(String? v) =>

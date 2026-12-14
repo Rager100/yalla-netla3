@@ -58,12 +58,13 @@ class AppColors {
 
 /// The user's choice in حسابي → المظهر. Saved on the device.
 enum Appearance {
-  system(tr('تلقائي')),
-  light(tr('فاتح')),
-  dark(tr('داكن'));
+  system('تلقائي'),
+  light('فاتح'),
+  dark('داكن');
 
-  const Appearance(this.label);
-  final String label;
+  const Appearance(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 final appearance = ValueNotifier<Appearance>(Appearance.system);
