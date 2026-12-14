@@ -12,6 +12,7 @@ import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 class TripsScreen extends StatefulWidget {
   const TripsScreen({super.key});
@@ -56,10 +57,10 @@ class _TripsScreenState extends State<TripsScreen> {
 
   Future<void> _newTrip() async {
     if (!await requireSignIn(context) || !mounted) return;
-    final created = await showAppSheet<bool>(context, title: 'طلعة جديدة', builder: (_) => const _NewTripForm());
+    final created = await showAppSheet<bool>(context, title: tr('طلعة جديدة'), builder: (_) => const _NewTripForm());
     if (created == true && mounted) {
       _reload();
-      toast(context, 'انضافت الطلعة');
+      toast(context, tr('انضافت الطلعة'));
     }
   }
 
@@ -67,11 +68,11 @@ class _TripsScreenState extends State<TripsScreen> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     return LargeTitlePage(
-      title: 'طلعاتي',
+      title: tr('طلعاتي'),
       trailing: GlassIconButton(
         symbol: 'plus',
         fallback: AppIcons.plus,
-        label: 'طلعة جديدة',
+        label: tr('طلعة جديدة'),
         onPressed: _newTrip,
       ),
       onRefresh: app.signedIn
@@ -83,7 +84,7 @@ class _TripsScreenState extends State<TripsScreen> {
       children: [
         const SizedBox(height: 8),
         if (!app.signedIn)
-          const SignInPrompt(title: 'خطط طلعاتك', message: 'سجّل دخول حتى تخطط طلعاتك ويا الربع وتحفظ أماكنك المفضلة.')
+          const SignInPrompt(title: tr('خطط طلعاتك'), message: tr('سجّل دخول حتى تخطط طلعاتك ويا الربع وتحفظ أماكنك المفضلة.'))
         else
           FutureBuilder<_TripsData>(
             future: _data,
@@ -108,7 +109,7 @@ void _showPlaces(BuildContext context, String title, List<Place> places, {bool n
     title: title,
     builder: (ctx) => Column(
       children: [
-        if (places.isEmpty) const EmptyNote('ماكو أماكن هنا بعد.'),
+        if (places.isEmpty) const EmptyNote(tr('ماكو أماكن هنا بعد.')),
         for (var i = 0; i < places.length; i++)
           PlaceRow(
             place: places[i],
@@ -140,10 +141,10 @@ class _TripsBody extends StatelessWidget {
 
     final tiles = <Widget>[
       _SaveTile(
-        title: 'المفضلة',
+        title: tr('المفضلة'),
         places: favPlaces,
         favorites: true,
-        onTap: () => _showPlaces(context, 'المفضلة', favPlaces),
+        onTap: () => _showPlaces(context, tr('المفضلة'), favPlaces),
       ),
       for (final l in data.lists)
         _SaveTile(
@@ -151,7 +152,7 @@ class _TripsBody extends StatelessWidget {
           places: l.placeIds.map(app.placeById).whereType<Place>().toList(),
           onTap: () => _showPlaces(context, l.name, l.placeIds.map(app.placeById).whereType<Place>().toList()),
           onDelete: () async {
-            if (!await confirmDestructive(context, title: 'تحذف «${l.name}»؟', action: 'احذف القائمة')) return;
+            if (!await confirmDestructive(context, title: trf('تحذف «{0}»؟', [(l.name)]), action: tr('احذف القائمة'))) return;
             if (!context.mounted) return;
             try {
               await repoOf(context).deleteList(l.id);
@@ -167,7 +168,7 @@ class _TripsBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('الطلعات الجاية'),
+        const SectionHeader(tr('الطلعات الجاية')),
         const SizedBox(height: 12),
         if (upcoming.isEmpty)
           Container(
@@ -184,15 +185,15 @@ class _TripsBody extends StatelessWidget {
                     children: [
                       const Icon(AppIcons.calendar_badge_plus, size: 30, color: Colors.white),
                       const SizedBox(height: 10),
-                      Text('ماكو طلعات جاية', style: Txt.title1.copyWith(color: Colors.white)),
+                      Text(tr('ماكو طلعات جاية'), style: Txt.title1.copyWith(color: Colors.white)),
                       const SizedBox(height: 2),
-                      const Text('اختار أماكن بالترتيب وخلّي الخطة جاهزة قبل لا تطلعون.',
+                      const Text(tr('اختار أماكن بالترتيب وخلّي الخطة جاهزة قبل لا تطلعون.'),
                           style: TextStyle(fontSize: 15, height: 1.4, color: Color(0xD9FFFFFF))),
                       const SizedBox(height: 16),
                       FilledButton(
                         style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.accent),
                         onPressed: onNewTrip,
-                        child: const Text('خطط طلعة'),
+                        child: const Text(tr('خطط طلعة')),
                       ),
                     ],
                   ),
@@ -206,7 +207,7 @@ class _TripsBody extends StatelessWidget {
             child: _TripCard(trip: t, onDeleted: onChanged),
           ),
         const SizedBox(height: 22),
-        const SectionHeader('المحفوظات'),
+        const SectionHeader(tr('المحفوظات')),
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
@@ -229,7 +230,7 @@ class _TripsBody extends StatelessWidget {
         ),
         if (past.isNotEmpty) ...[
           const SizedBox(height: 14),
-          const SectionHeader('طلعات خلصت'),
+          const SectionHeader(tr('طلعات خلصت')),
           const SizedBox(height: 6),
           for (final t in past) _PastTripRow(trip: t, reviewed: data.reviewedPlaceIds, onReviewed: onChanged),
         ],
@@ -240,11 +241,11 @@ class _TripsBody extends StatelessWidget {
 
 String _countdown(DateTime d) {
   final days = dateOnly(d).difference(dateOnly(DateTime.now())).inDays;
-  if (days <= 0) return 'اليوم';
-  if (days == 1) return 'باچر';
-  if (days == 2) return 'بعد يومين';
-  if (days <= 10) return 'بعد $days أيام';
-  return 'بعد $days يوم';
+  if (days <= 0) return tr('اليوم');
+  if (days == 1) return tr('باچر');
+  if (days == 2) return tr('بعد يومين');
+  if (days <= 10) return trf('بعد {0} أيام', [days]);
+  return trf('بعد {0} يوم', [days]);
 }
 
 class _TripCard extends StatelessWidget {
@@ -253,7 +254,7 @@ class _TripCard extends StatelessWidget {
   final VoidCallback onDeleted;
 
   Future<void> _delete(BuildContext context) async {
-    if (!await confirmDestructive(context, title: 'تحذف «${trip.title}»؟', action: 'احذف الطلعة')) return;
+    if (!await confirmDestructive(context, title: trf('تحذف «{0}»؟', [(trip.title)]), action: tr('احذف الطلعة'))) return;
     if (!context.mounted) return;
     try {
       await repoOf(context).deleteTrip(trip.id);
@@ -270,7 +271,7 @@ class _TripCard extends StatelessWidget {
     final covers = stops.take(3).toList();
 
     return Tappable(
-      label: '${trip.title}، ${formatDate(trip.date)}، ${countLabel(stops.length)}',
+      label: trf('{0}، {1}، {2}', [(trip.title), (formatDate(trip.date)), (countLabel(stops.length))]),
       onTap: () => _showPlaces(context, trip.title, stops, numbered: true),
       child: Container(
         clipBehavior: Clip.antiAlias,
@@ -317,7 +318,7 @@ class _TripCard extends StatelessWidget {
                     end: 2,
                     child: RoundIconButton(
                       icon: AppIcons.ellipsis,
-                      label: 'خيارات ${trip.title}',
+                      label: trf('خيارات {0}', [(trip.title)]),
                       size: 32,
                       onTap: () => _delete(context),
                     ),
@@ -407,7 +408,7 @@ class _SaveTile extends StatelessWidget {
     }
 
     return Tappable(
-      label: '$title، ${places.isEmpty ? 'فارغة' : countLabel(places.length)}',
+      label: trf('{0}، {1}', [title, (places.isEmpty ? tr('فارغة') : countLabel(places.length))]),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -434,7 +435,7 @@ class _SaveTile extends StatelessWidget {
                     PositionedDirectional(
                       top: 0,
                       end: 0,
-                      child: RoundIconButton(icon: AppIcons.ellipsis, label: 'خيارات $title', size: 30, onTap: del),
+                      child: RoundIconButton(icon: AppIcons.ellipsis, label: trf('خيارات {0}', [title]), size: 30, onTap: del),
                     ),
                 ],
               ),
@@ -442,7 +443,7 @@ class _SaveTile extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(title, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text(places.isEmpty ? (favorites ? 'دوس القلب بأي مكان' : 'فارغة') : countLabel(places.length), style: Txt.footnote),
+          Text(places.isEmpty ? (favorites ? tr('دوس القلب بأي مكان') : tr('فارغة')) : countLabel(places.length), style: Txt.footnote),
         ],
       ),
     );
@@ -456,9 +457,9 @@ class _NewListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tappable(
-      label: 'قائمة جديدة',
+      label: tr('قائمة جديدة'),
       onTap: () async {
-        final ok = await showAppSheet<bool>(context, title: 'قائمة جديدة', builder: (_) => const _NewListForm());
+        final ok = await showAppSheet<bool>(context, title: tr('قائمة جديدة'), builder: (_) => const _NewListForm());
         if (ok == true) onCreated();
       },
       child: Column(
@@ -475,8 +476,8 @@ class _NewListTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text('قائمة جديدة', style: Txt.headline),
-          Text('جمّع أماكن على كيفك', style: Txt.footnote),
+          const Text(tr('قائمة جديدة'), style: Txt.headline),
+          Text(tr('جمّع أماكن على كيفك'), style: Txt.footnote),
         ],
       ),
     );
@@ -496,7 +497,7 @@ class _PastTripRow extends StatelessWidget {
     final photos = first?.photos ?? const <String>[];
 
     return Tappable(
-      label: '${trip.title}، ${formatDate(trip.date, withDay: false)}',
+      label: trf('{0}، {1}', [(trip.title), (formatDate(trip.date, withDay: false))]),
       onTap: first == null ? null : () => context.push('/place/${first.id}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Gap.pad, vertical: 8),
@@ -514,14 +515,14 @@ class _PastTripRow extends StatelessWidget {
               ),
             ),
             if (first == null || reviewed.contains(first.id))
-              Text('قيّمت ✓', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.accentInk))
+              Text(tr('قيّمت ✓'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.accentInk))
             else
               Tappable(
-                label: 'قيّم ${first.name} واربح ${Points.review} نقطة',
+                label: trf('قيّم {0} واربح {1} نقطة', [(first.name), (Points.review)]),
                 onTap: () async {
                   final pts = await showReviewSheet(context, placeId: first.id);
                   if (pts != null && context.mounted) {
-                    toast(context, 'شكراً! ربحت $pts نقطة');
+                    toast(context, trf('شكراً! ربحت {0} نقطة', [pts]));
                     onReviewed();
                   }
                 },
@@ -531,7 +532,7 @@ class _PastTripRow extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(17)),
                   child: Text(
-                    'قيّم ${plusPoints(Points.review)}',
+                    trf('قيّم {0}', [(plusPoints(Points.review))]),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.onAccent),
                   ),
                 ),
@@ -560,7 +561,7 @@ class _OrderedPlacePicker extends StatelessWidget {
             final on = idx >= 0;
             final photos = p.photos;
             return Tappable(
-              label: on ? '${p.name}، رقم ${idx + 1}' : p.name,
+              label: on ? trf('{0}، رقم {1}', [(p.name), (idx + 1)]) : p.name,
               selected: on,
               onTap: () {
                 HapticFeedback.selectionClick();
@@ -643,23 +644,23 @@ class _NewTripFormState extends State<_NewTripForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel('اسم الطلعة', top: 0),
+        const FieldLabel(tr('اسم الطلعة'), top: 0),
         TextField(
           controller: _title,
           maxLength: 80,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: 'مثلاً: طلعة الخميس ويا الربع'),
+          decoration: const InputDecoration(hintText: tr('مثلاً: طلعة الخميس ويا الربع')),
         ),
-        const FieldLabel('اليوم', top: 6),
+        const FieldLabel(tr('اليوم'), top: 6),
         DayStrip(selected: _date, days: 30, onChanged: (d) => setState(() => _date = d)),
-        FieldLabel('الأماكن بالترتيب${_stops.isEmpty ? '' : ' (${_stops.length})'}'),
-        Text('دوس على الأماكن بالترتيب اللي راح تروحولها.', style: Txt.footnote),
+        FieldLabel(trf('الأماكن بالترتيب{0}', [(_stops.isEmpty ? '' : ' (${_stops.length})')])),
+        Text(tr('دوس على الأماكن بالترتيب اللي راح تروحولها.'), style: Txt.footnote),
         const SizedBox(height: 6),
         _OrderedPlacePicker(selected: _stops, onChanged: (v) => setState(() => _stops = v)),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: !valid || _busy ? null : _save,
-          child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text('احفظ الطلعة'),
+          child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text(tr('احفظ الطلعة')),
         ),
       ],
     );
@@ -702,19 +703,19 @@ class _NewListFormState extends State<_NewListForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel('اسم القائمة', top: 0),
+        const FieldLabel(tr('اسم القائمة'), top: 0),
         TextField(
           controller: _name,
           maxLength: 60,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: 'مثلاً: كافيهات للدراسة'),
+          decoration: const InputDecoration(hintText: tr('مثلاً: كافيهات للدراسة')),
         ),
-        const FieldLabel('الأماكن', top: 6),
+        const FieldLabel(tr('الأماكن'), top: 6),
         _OrderedPlacePicker(selected: _places, onChanged: (v) => setState(() => _places = v)),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _name.text.trim().isEmpty || _busy ? null : _save,
-          child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text('احفظ القائمة'),
+          child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text(tr('احفظ القائمة')),
         ),
       ],
     );

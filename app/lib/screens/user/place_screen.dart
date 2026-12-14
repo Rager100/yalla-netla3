@@ -14,6 +14,7 @@ import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_map.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 const _galleryHeight = 320.0;
 
@@ -62,14 +63,14 @@ class _PlaceScreenState extends State<PlaceScreen> {
 
   Future<void> _open(Uri uri) async {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && mounted) toast(context, 'ما گدرنا نفتح الرابط');
+    if (!ok && mounted) toast(context, tr('ما گدرنا نفتح الرابط'));
   }
 
   Future<void> _writeReview(Place place) async {
     final pts = await showReviewSheet(context, placeId: place.id);
     if (pts != null && mounted) {
       setState(() => _reviews = _loadReviews());
-      toast(context, 'شكراً! ربحت $pts نقطة');
+      toast(context, trf('شكراً! ربحت {0} نقطة', [pts]));
     }
   }
 
@@ -91,9 +92,9 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     children: [
                       Icon(AppIcons.map_pin_ellipse, size: 40, color: AppColors.secondary),
                       const SizedBox(height: 12),
-                      const Text('هذا المكان مو موجود.', style: Txt.headline),
+                      const Text(tr('هذا المكان مو موجود.'), style: Txt.headline),
                       const SizedBox(height: 16),
-                      OutlinedButton(onPressed: () => context.go('/'), child: const Text('ارجع للرئيسية')),
+                      OutlinedButton(onPressed: () => context.go('/'), child: const Text(tr('ارجع للرئيسية'))),
                     ],
                   ),
                 ),
@@ -102,7 +103,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
     }
 
     final (rank, total) = categoryRank(app.places, place);
-    final plural = place.category == PlaceCategory.entertainment ? 'أماكن ترفيه' : place.category.label;
+    final plural = place.category == PlaceCategory.entertainment ? tr('أماكن ترفيه') : place.category.label;
     final phone = place.phone;
     final whatsapp = place.whatsapp;
     final offers = app.offersFor(place.id);
@@ -127,7 +128,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
               child: RoundIconButton(
                 icon: AppIcons.left_chevron,
                 symbol: Directionality.of(context) == TextDirection.rtl ? 'chevron.right' : 'chevron.left',
-                label: 'رجوع',
+                label: tr('رجوع'),
                 onTap: _back,
                 size: 34,
               ),
@@ -154,14 +155,14 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 RatingRow(value: place.rating, count: place.reviewCount, size: 15),
                 if (rank > 0 && total > 1) ...[
                   const SizedBox(height: 4),
-                  Text('#$rank من $total $plural ببغداد', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  Text(trf('#{0} من {1} {2} ببغداد', [rank, total, plural]), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ],
                 const SizedBox(height: 4),
                 Text('${place.typeLabel} · ${place.area}', style: Txt.secondary),
                 const SizedBox(height: 6),
                 OpenStatusText(place, size: 15),
                 if (place.hours.isEmpty && open != null && open.trim().isNotEmpty)
-                  Text('مفتوح لحد $open', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk)),
+                  Text(trf('مفتوح لحد {0}', [open]), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk)),
                 if (place.pricePerPerson != null) ...[
                   const SizedBox(height: 2),
                   Text(spendLabel(place.pricePerPerson!), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
@@ -172,7 +173,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   children: [
                     _Action(
                       icon: AppIcons.phone_fill,
-                      label: 'اتصال',
+                      label: tr('اتصال'),
                       onTap: phone == null || phone.isEmpty
                           ? null
                           : () {
@@ -182,7 +183,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     ),
                     _Action(
                       icon: AppIcons.chat_bubble_text_fill,
-                      label: 'واتساب',
+                      label: tr('واتساب'),
                       onTap: whatsapp == null || whatsapp.isEmpty
                           ? null
                           : () {
@@ -194,7 +195,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     ),
                     _Action(
                       icon: directionsIcon,
-                      label: 'الاتجاهات',
+                      label: tr('الاتجاهات'),
                       onTap: () {
                         repoOf(context).logEvent(place.id, 'directions');
                         openDirections(context, place);
@@ -202,7 +203,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     ),
                     _Action(
                       icon: AppIcons.doc_text_fill,
-                      label: 'المنيو',
+                      label: tr('المنيو'),
                       onTap: () async {
                         final items = await _menu;
                         if (context.mounted) showMenuSheet(context, place, items);
@@ -218,7 +219,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 const Divider(height: 0.5),
                 if (place.amenities.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  const Text('الخدمات', style: Txt.title3),
+                  const Text(tr('الخدمات'), style: Txt.title3),
                   const SizedBox(height: 10),
                   AmenityChips(place),
                   const SizedBox(height: 20),
@@ -236,14 +237,14 @@ class _PlaceScreenState extends State<PlaceScreen> {
                         const SizedBox(height: 20),
                         Row(
                           children: [
-                            const Expanded(child: Text('المنيو', style: Txt.title3)),
+                            const Expanded(child: Text(tr('المنيو'), style: Txt.title3)),
                             Tappable(
-                              label: 'كل المنيو',
+                              label: tr('كل المنيو'),
                               onTap: () => showMenuSheet(context, place, items),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 8),
                                 child: Text(
-                                  'كل المنيو (${items.length})',
+                                  trf('كل المنيو ({0})', [(items.length)]),
                                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
                                 ),
                               ),
@@ -259,7 +260,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 ),
                 if (events.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  const Text('فعاليات جاية', style: Txt.title3),
+                  const Text(tr('فعاليات جاية'), style: Txt.title3),
                   const SizedBox(height: 10),
                   for (final e in events) Padding(padding: const EdgeInsets.only(bottom: 10), child: EventCard(event: e)),
                   const SizedBox(height: 10),
@@ -267,24 +268,24 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 ],
                 if (place.tags.isNotEmpty || place.moods.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  const Text('عن المكان', style: Txt.title3),
+                  const Text(tr('عن المكان'), style: Txt.title3),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       for (final t in place.tags) _Tag(t),
-                      for (final m in place.moods) _Tag('يناسب ${m.audience}', icon: AppIcons.person_2_fill),
+                      for (final m in place.moods) _Tag(trf('يناسب {0}', [(m.audience)]), icon: AppIcons.person_2_fill),
                     ],
                   ),
                   const SizedBox(height: 20),
                   const Divider(height: 0.5),
                 ],
                 const SizedBox(height: 20),
-                const Text('الموقع', style: Txt.title3),
+                const Text(tr('الموقع'), style: Txt.title3),
                 const SizedBox(height: 10),
                 Tappable(
-                  label: 'افتح ${place.name} بالخرائط',
+                  label: trf('افتح {0} بالخرائط', [(place.name)]),
                   onTap: () => openDirections(context, place),
                   child: MiniMap(places: [place], focus: place, height: 170, zoom: 15),
                 ),
@@ -293,14 +294,14 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   children: [
                     Icon(AppIcons.location_fill, size: 16, color: AppColors.secondary),
                     const SizedBox(width: 6),
-                    Expanded(child: Text('${place.area}، بغداد', style: Txt.secondary)),
+                    Expanded(child: Text(trf('{0}، بغداد', [(place.area)]), style: Txt.secondary)),
                     Tappable(
-                      label: 'الاتجاهات',
+                      label: tr('الاتجاهات'),
                       onTap: () => openDirections(context, place),
                       child: const Padding(
                         padding: EdgeInsets.symmetric(vertical: 10),
                         child: Text(
-                          'الاتجاهات',
+                          tr('الاتجاهات'),
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
                         ),
                       ),
@@ -316,7 +317,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                 OutlinedButton.icon(
                   onPressed: () => _writeReview(place),
                   icon: const Icon(AppIcons.square_pencil, size: 19),
-                  label: const Text('اكتب تقييم'),
+                  label: const Text(tr('اكتب تقييم')),
                 ),
                 const SizedBox(height: 10),
                 FutureBuilder<List<Review>>(
@@ -335,7 +336,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     if (list.isEmpty) {
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: Text('ماكو تقييمات بالتطبيق بعد. كون أول واحد!', style: Txt.secondary),
+                        child: Text(tr('ماكو تقييمات بالتطبيق بعد. كون أول واحد!'), style: Txt.secondary),
                       );
                     }
                     final shown = _showAll ? list : list.take(3).toList();
@@ -351,7 +352,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                                 child: Text(
-                                  _showAll ? 'اعرض أقل' : 'كل التقييمات (${list.length})',
+                                  _showAll ? tr('اعرض أقل') : trf('كل التقييمات ({0})', [(list.length)]),
                                   style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
@@ -502,14 +503,14 @@ class _ReviewsSummary extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('آراء الزباين', style: Txt.title3),
+          const Text(tr('آراء الزباين'), style: Txt.title3),
           const SizedBox(height: 4),
-          Text('بعده ماكو تقييمات. كون أول واحد يقيّم هالمكان.', style: Txt.secondary),
+          Text(tr('بعده ماكو تقييمات. كون أول واحد يقيّم هالمكان.'), style: Txt.secondary),
         ],
       );
     }
     return Semantics(
-      label: 'التقييم ${place.rating.toStringAsFixed(1)} من 5، ${formatCount(place.reviewCount)} تقييم',
+      label: trf('التقييم {0} من 5، {1} تقييم', [(place.rating.toStringAsFixed(1)), (formatCount(place.reviewCount))]),
       excludeSemantics: true,
       child: Row(
         children: [
@@ -519,13 +520,13 @@ class _ReviewsSummary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('آراء الزباين', style: Txt.title3),
+                const Text(tr('آراء الزباين'), style: Txt.title3),
                 const SizedBox(height: 4),
                 Row(
                   children: [
                     Stars(value: place.rating, size: 16),
                     const SizedBox(width: 6),
-                    Text('${formatCount(place.reviewCount)} تقييم', style: Txt.footnote),
+                    Text(trf('{0} تقييم', [(formatCount(place.reviewCount))]), style: Txt.footnote),
                   ],
                 ),
               ],
@@ -569,16 +570,16 @@ class _ReviewTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Semantics(label: '${review.rating} من 5', excludeSemantics: true, child: Stars(value: review.rating.toDouble(), size: 15)),
+          Semantics(label: trf('{0} من 5', [(review.rating)]), excludeSemantics: true, child: Stars(value: review.rating.toDouble(), size: 15)),
           const SizedBox(height: 6),
           Text(review.body, style: Txt.callout),
           if (review.liked.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('عجبه: ${review.liked.join('، ')}', style: TextStyle(fontSize: 13, color: AppColors.accentInk)),
+              child: Text(trf('عجبه: {0}', [(review.liked.join(tr('، ')))]), style: TextStyle(fontSize: 13, color: AppColors.accentInk)),
             ),
           if (review.disliked.isNotEmpty)
-            Text('ما عجبه: ${review.disliked.join('، ')}', style: TextStyle(fontSize: 13, color: AppColors.amberInk)),
+            Text(trf('ما عجبه: {0}', [(review.disliked.join(tr('، ')))]), style: TextStyle(fontSize: 13, color: AppColors.amberInk)),
           if (photo != null) ...[
             const SizedBox(height: 10),
             ClipRRect(
@@ -594,7 +595,7 @@ class _ReviewTile extends StatelessWidget {
           ],
           if (video != null)
             Tappable(
-              label: 'شوف الفيديو',
+              label: tr('شوف الفيديو'),
               onTap: () => launchUrl(Uri.parse(repo.mediaUrl(video)), mode: LaunchMode.externalApplication),
               child: const Padding(
                 padding: EdgeInsets.only(top: 10),
@@ -603,7 +604,7 @@ class _ReviewTile extends StatelessWidget {
                   children: [
                     Icon(AppIcons.play_circle_fill, size: 22),
                     SizedBox(width: 6),
-                    Text('شوف الفيديو', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    Text(tr('شوف الفيديو'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -616,7 +617,7 @@ class _ReviewTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('رد المكان', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                  const Text(tr('رد المكان'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text(review.reply!.body, style: Txt.subhead),
                 ],
@@ -636,7 +637,7 @@ class _OfferStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tappable(
-      label: 'عرض: ${offer.title}',
+      label: trf('عرض: {0}', [(offer.title)]),
       onTap: () => showOfferSheet(context, offer),
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
@@ -650,7 +651,7 @@ class _OfferStrip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(offer.title, style: Txt.headline),
-                  Text(offer.minPoints > 0 ? 'من ${formatCount(offer.minPoints)} نقطة' : 'لكل الأعضاء · مرة باليوم', style: Txt.footnote),
+                  Text(offer.minPoints > 0 ? trf('من {0} نقطة', [(formatCount(offer.minPoints))]) : tr('لكل الأعضاء · مرة باليوم'), style: Txt.footnote),
                 ],
               ),
             ),
@@ -659,7 +660,7 @@ class _OfferStrip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(17)),
-              child: Text('خذ الكود', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.onLabel)),
+              child: Text(tr('خذ الكود'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.onLabel)),
             ),
           ],
         ),
@@ -686,19 +687,19 @@ class _Highlights extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('شنو يگولون الناس', style: Txt.headline),
+          const Text(tr('شنو يگولون الناس'), style: Txt.headline),
           if (good.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text.rich(TextSpan(children: [
-              TextSpan(text: 'يمدحون: ', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.accentInk)),
-              TextSpan(text: good.join('، ')),
+              TextSpan(text: tr('يمدحون: '), style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+              TextSpan(text: good.join(tr('، '))),
             ]), style: const TextStyle(fontSize: 14)),
           ],
           if (bad.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text.rich(TextSpan(children: [
-              TextSpan(text: 'ينتقدون: ', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.amberInk)),
-              TextSpan(text: bad.join('، ')),
+              TextSpan(text: tr('ينتقدون: '), style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.amberInk)),
+              TextSpan(text: bad.join(tr('، '))),
             ]), style: const TextStyle(fontSize: 14)),
           ],
           if (aspects.isNotEmpty) ...[
@@ -707,7 +708,7 @@ class _Highlights extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Semantics(
-                  label: '${a.label} ${v.toStringAsFixed(1)} من 5',
+                  label: trf('{0} {1} من 5', [(a.label), (v.toStringAsFixed(1))]),
                   excludeSemantics: true,
                   child: Row(
                     children: [
@@ -755,13 +756,13 @@ class _BookBar extends StatelessWidget {
             children: [
               // Short label, natural width: the booking button keeps the rest of the row.
               Semantics(
-                label: 'اطلب تكسي',
+                label: tr('اطلب تكسي'),
                 excludeSemantics: true,
                 child: OutlinedButton.icon(
                   onPressed: () => showTaxiSheet(context, place),
                   style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16)),
                   icon: const Icon(AppIcons.car_fill, size: 18),
-                  label: const Text('تكسي', maxLines: 1),
+                  label: const Text(tr('تكسي'), maxLines: 1),
                 ),
               ),
               const SizedBox(width: 10),
@@ -769,9 +770,9 @@ class _BookBar extends StatelessWidget {
                 child: FilledButton(
                   onPressed: () async {
                     final ok = await showBookingSheet(context, place);
-                    if (ok == true && context.mounted) toast(context, 'انرسل طلب الحجز. تابعه من حسابي ← حجوزاتي');
+                    if (ok == true && context.mounted) toast(context, tr('انرسل طلب الحجز. تابعه من حسابي ← حجوزاتي'));
                   },
-                  child: const Text('احجز طاولة · ببلاش', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: const Text(tr('احجز طاولة · ببلاش'), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
             ],

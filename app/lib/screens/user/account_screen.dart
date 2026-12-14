@@ -11,6 +11,7 @@ import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 /// حسابي: who you are at the top, then everything you own, one tap away.
 /// Every row opens a page inside this tab (the tab bar stays, swipe back returns).
@@ -67,7 +68,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final points = profile?.points ?? 0;
 
     return LargeTitlePage(
-      title: 'حسابي',
+      title: tr('حسابي'),
       background: AppColors.grouped,
       onRefresh: app.signedIn
           ? () async {
@@ -79,7 +80,7 @@ class _AccountScreenState extends State<AccountScreen> {
       children: [
         const SizedBox(height: 8),
         if (!app.signedIn)
-          const SignInPrompt(title: 'هلا بيك', message: 'سجّل دخول حتى تجمع نقاط، تحجز طاولات وتحفظ طلعاتك.')
+          const SignInPrompt(title: tr('هلا بيك'), message: tr('سجّل دخول حتى تجمع نقاط، تحجز طاولات وتحفظ طلعاتك.'))
         else
           FutureBuilder<_Counts>(
             future: _counts,
@@ -98,8 +99,8 @@ class _AccountScreenState extends State<AccountScreen> {
             children: [
               CupertinoListTile(
                 leading: const TileIcon(AppIcons.person_badge_plus_fill, AppColors.accent),
-                title: const Text('إدارة التطبيق'),
-                subtitle: const Text('خلّي حساب صاحب مكان أو موظف'),
+                title: const Text(tr('إدارة التطبيق')),
+                subtitle: const Text(tr('خلّي حساب صاحب مكان أو موظف')),
                 trailing: const CupertinoListTileChevron(),
                 onTap: () => context.push('/account/admin'),
               ),
@@ -111,8 +112,8 @@ class _AccountScreenState extends State<AccountScreen> {
             children: [
               CupertinoListTile(
                 leading: const TileIcon(AppIcons.building_2_fill, Color(0xFFFF9500)),
-                title: const Text('لوحة المطعم'),
-                subtitle: Text(app.memberships.map((m) => m.placeName).join('، ')),
+                title: const Text(tr('لوحة المطعم')),
+                subtitle: Text(app.memberships.map((m) => m.placeName).join(tr('، '))),
                 trailing: const CupertinoListTileChevron(),
                 onTap: () => context.push('/owner'),
               ),
@@ -124,25 +125,25 @@ class _AccountScreenState extends State<AccountScreen> {
             final c = snap.data;
             return CupertinoListSection.insetGrouped(
               backgroundColor: AppColors.grouped,
-              header: const Text('نشاطي'),
+              header: const Text(tr('نشاطي')),
               children: [
                 CupertinoListTile(
                   leading: const TileIcon(AppIcons.ticket_fill, Color(0xFF0A84FF)),
-                  title: const Text('حجوزاتي'),
-                  additionalInfo: c == null || c.upcoming == 0 ? null : Text('${c.upcoming} جاية'),
+                  title: const Text(tr('حجوزاتي')),
+                  additionalInfo: c == null || c.upcoming == 0 ? null : Text(trf('{0} جاية', [(c.upcoming)])),
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => _open('/account/bookings'),
                 ),
                 CupertinoListTile(
                   leading: const TileIcon(AppIcons.star_fill, Color(0xFFFF9500)),
-                  title: const Text('تقييماتي'),
+                  title: const Text(tr('تقييماتي')),
                   additionalInfo: c == null || c.reviews == 0 ? null : Text(formatCount(c.reviews)),
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => _open('/account/reviews'),
                 ),
                 CupertinoListTile(
                   leading: const TileIcon(AppIcons.person_2_fill, Color(0xFF34C759)),
-                  title: const Text('ربعي'),
+                  title: const Text(tr('ربعي')),
                   additionalInfo: c == null || c.friends == 0 ? null : Text(formatCount(c.friends)),
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => _open('/account/friends'),
@@ -153,18 +154,18 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         CupertinoListSection.insetGrouped(
           backgroundColor: AppColors.grouped,
-          header: const Text('المكافآت'),
+          header: const Text(tr('المكافآت')),
           children: [
             CupertinoListTile(
               leading: TileIcon(AppIcons.star_circle_fill, AppColors.accentInk),
-              title: const Text('محفظة النقاط'),
+              title: const Text(tr('محفظة النقاط')),
               additionalInfo: app.signedIn ? Text(formatCount(points)) : null,
               trailing: const CupertinoListTileChevron(),
               onTap: () => _open('/account/wallet'),
             ),
             CupertinoListTile(
               leading: const TileIcon(AppIcons.gift_fill, Color(0xFFAF52DE)),
-              title: const Text('المستويات والمزايا'),
+              title: const Text(tr('المستويات والمزايا')),
               additionalInfo: Text(levelFor(points).title),
               trailing: const CupertinoListTileChevron(),
               onTap: () => _open('/account/levels', personal: false),
@@ -176,13 +177,13 @@ class _AccountScreenState extends State<AccountScreen> {
           children: [
             CupertinoListTile(
               leading: const TileIcon(AppIcons.gear_solid, Color(0xFF8E8E93)),
-              title: const Text('الإعدادات'),
+              title: const Text(tr('الإعدادات')),
               trailing: const CupertinoListTileChevron(),
               onTap: () => _open('/account/settings', personal: false),
             ),
             CupertinoListTile(
               leading: const TileIcon(AppIcons.question_circle_fill, Color(0xFF5856D6)),
-              title: const Text('المساعدة والدعم'),
+              title: const Text(tr('المساعدة والدعم')),
               trailing: const CupertinoListTileChevron(),
               onTap: () => launchUrl(
                 Uri.parse('mailto:${AppConfig.supportEmail}?subject=${Uri.encodeComponent('دعم وين نطلع')}'),
@@ -191,7 +192,7 @@ class _AccountScreenState extends State<AccountScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        Center(child: Text('وين نطلع · بغداد', style: Txt.caption)),
+        Center(child: Text(tr('وين نطلع · بغداد'), style: Txt.caption)),
       ],
     );
   }
@@ -226,7 +227,7 @@ class _ProfileHeader extends StatelessWidget {
       child: Column(
         children: [
           Tappable(
-            label: 'الملف الشخصي',
+            label: tr('الملف الشخصي'),
             onTap: onProfile,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
@@ -241,7 +242,7 @@ class _ProfileHeader extends StatelessWidget {
                         Text(p?.displayName ?? '…', style: Txt.title3, maxLines: 1, overflow: TextOverflow.ellipsis),
                         const SizedBox(height: 2),
                         Text(
-                          p == null ? '' : '${levelFor(points).title} · عضو من ${formatMonthYear(p.createdAt)}',
+                          p == null ? '' : trf('{0} · عضو من {1}', [(levelFor(points).title), (formatMonthYear(p.createdAt))]),
                           style: Txt.footnote,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -258,11 +259,11 @@ class _ProfileHeader extends StatelessWidget {
           IntrinsicHeight(
             child: Row(
               children: [
-                _Stat(value: formatCount(points), label: 'نقطة', onTap: onPoints),
+                _Stat(value: formatCount(points), label: tr('نقطة'), onTap: onPoints),
                 VerticalDivider(width: 0.5, thickness: 0.5, indent: 12, endIndent: 12, color: AppColors.separator),
-                _Stat(value: c == null ? '–' : formatCount(c.reviews), label: 'تقييم', onTap: onReviews),
+                _Stat(value: c == null ? '–' : formatCount(c.reviews), label: tr('تقييم'), onTap: onReviews),
                 VerticalDivider(width: 0.5, thickness: 0.5, indent: 12, endIndent: 12, color: AppColors.separator),
-                _Stat(value: c == null ? '–' : formatCount(c.friends), label: 'بالربع', onTap: onFriends),
+                _Stat(value: c == null ? '–' : formatCount(c.friends), label: tr('بالربع'), onTap: onFriends),
               ],
             ),
           ),

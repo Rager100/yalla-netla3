@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 /// Design tokens v5: light and dark, iOS-native, photo-first.
 ///
@@ -57,9 +58,9 @@ class AppColors {
 
 /// The user's choice in حسابي → المظهر. Saved on the device.
 enum Appearance {
-  system('تلقائي'),
-  light('فاتح'),
-  dark('داكن');
+  system(tr('تلقائي')),
+  light(tr('فاتح')),
+  dark(tr('داكن'));
 
   const Appearance(this.label);
   final String label;

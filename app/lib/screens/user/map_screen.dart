@@ -12,13 +12,14 @@ import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_map.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 enum _Filter { all, saved, restaurant, cafe, entertainment }
 
 extension on _Filter {
   String get label => switch (this) {
-        _Filter.all => 'الكل',
-        _Filter.saved => 'محفوظاتي',
+        _Filter.all => tr('الكل'),
+        _Filter.saved => tr('محفوظاتي'),
         _Filter.restaurant => PlaceCategory.restaurant.label,
         _Filter.cafe => PlaceCategory.cafe.label,
         _Filter.entertainment => PlaceCategory.entertainment.label,
@@ -115,13 +116,13 @@ class _MapScreenState extends State<MapScreen> {
     setState(() => _locating = true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        if (mounted) toast(context, 'شغّل خدمة الموقع من إعدادات التلفون');
+        if (mounted) toast(context, tr('شغّل خدمة الموقع من إعدادات التلفون'));
         return;
       }
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        if (mounted) toast(context, 'اسمح لـ«وين نطلع» يوصل لموقعك من الإعدادات');
+        if (mounted) toast(context, tr('اسمح لـ«وين نطلع» يوصل لموقعك من الإعدادات'));
         return;
       }
       final pos = await Geolocator.getCurrentPosition(
@@ -132,7 +133,7 @@ class _MapScreenState extends State<MapScreen> {
       setState(() => _me = me);
       _map.move(me, 14);
     } catch (_) {
-      if (mounted) toast(context, 'ما گدرنا نلگى موقعك هسة');
+      if (mounted) toast(context, tr('ما گدرنا نلگى موقعك هسة'));
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -251,14 +252,14 @@ class _MapScreenState extends State<MapScreen> {
                 RoundIconButton(
                   icon: AppIcons.location_fill,
                   symbol: 'location.fill',
-                  label: 'موقعي',
+                  label: tr('موقعي'),
                   color: _locating ? AppColors.secondary : AppColors.me,
                   onTap: _locating ? null : _locate,
                 ),
                 RoundIconButton(
                   icon: AppIcons.scope,
                   symbol: 'scope',
-                  label: 'اعرض كل الأماكن',
+                  label: tr('اعرض كل الأماكن'),
                   onTap: () => _fit(visible),
                 ),
               ],
@@ -306,10 +307,10 @@ class _MapScreenState extends State<MapScreen> {
                 ),
                 child: Text(
                   app.placesLoading
-                      ? 'جاري تحميل الأماكن…'
+                      ? tr('جاري تحميل الأماكن…')
                       : _filter == _Filter.saved
-                          ? (app.signedIn ? 'ما حافظت أي مكان بعد. دوس القلب على أي مكان حتى يطلع هنا.' : 'سجّل دخول حتى تحفظ أماكنك.')
-                          : 'ماكو أماكن بهالقسم بعد.',
+                          ? (app.signedIn ? tr('ما حافظت أي مكان بعد. دوس القلب على أي مكان حتى يطلع هنا.') : tr('سجّل دخول حتى تحفظ أماكنك.'))
+                          : tr('ماكو أماكن بهالقسم بعد.'),
                   style: Txt.secondary,
                 ),
               ),
@@ -328,7 +329,7 @@ class _MapCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final photos = place.photos;
     return Tappable(
-      label: '${place.name}، ${place.typeLabel}، ${place.area}',
+      label: trf('{0}، {1}، {2}', [(place.name), (place.typeLabel), (place.area)]),
       onTap: () => context.push('/place/${place.id}'),
       child: Container(
         padding: const EdgeInsets.all(10),
@@ -358,7 +359,7 @@ class _MapCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Tappable(
-                    label: 'الاتجاهات إلى ${place.name}',
+                    label: trf('الاتجاهات إلى {0}', [(place.name)]),
                     onTap: () => openDirections(context, place),
                     child: Container(
                       height: 32,
@@ -369,7 +370,7 @@ class _MapCard extends StatelessWidget {
                         children: [
                           Icon(directionsIcon, size: 15),
                           SizedBox(width: 5),
-                          Text('الاتجاهات', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                          Text(tr('الاتجاهات'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),

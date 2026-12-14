@@ -8,6 +8,7 @@ import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 /// Centre of Baghdad, the default view.
 const baghdad = LatLng(33.3152, 44.3661);
@@ -16,7 +17,7 @@ LatLng? latLngOf(Place p) => p.hasLocation ? LatLng(p.lat!, p.lng!) : null;
 
 /// Apple Maps on iPhone, Google Maps elsewhere.
 Uri directionsUri(Place p) {
-  final q = Uri.encodeComponent('${p.name} ${p.area} بغداد');
+  final q = Uri.encodeComponent(trf('{0} {1} بغداد', [(p.name), (p.area)]));
   if (defaultTargetPlatform == TargetPlatform.iOS) {
     return p.hasLocation
         ? Uri.parse('https://maps.apple.com/?daddr=${p.lat},${p.lng}&q=$q')
@@ -29,7 +30,7 @@ Uri directionsUri(Place p) {
 
 Future<void> openDirections(BuildContext context, Place p) async {
   final ok = await launchUrl(directionsUri(p), mode: LaunchMode.externalApplication);
-  if (!ok && context.mounted) toast(context, 'ما گدرنا نفتح الخرائط');
+  if (!ok && context.mounted) toast(context, tr('ما گدرنا نفتح الخرائط'));
 }
 
 // 40% desaturation plus a slight lift: a calm base map that lets pins stand out.

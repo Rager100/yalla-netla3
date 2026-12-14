@@ -11,6 +11,7 @@ import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_map.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 int _byRating(Place a, Place b) {
   final r = b.rating.compareTo(a.rating);
@@ -34,7 +35,7 @@ class ExploreScreen extends StatelessWidget {
     final openNow = ranked.where((p) => openStatus(p.hours, now).isOpen).toList();
 
     return LargeTitlePage(
-      title: 'وين نطلع؟',
+      title: tr('وين نطلع؟'),
       trailing: _PointsPill(points: app.profile?.points),
       onRefresh: app.loadPlaces,
       children: [
@@ -44,7 +45,7 @@ class ExploreScreen extends StatelessWidget {
         const _Categories(),
         const SizedBox(height: 12),
         ChipsRow(children: [
-          PillChip(label: 'مفتوح هسة', icon: AppIcons.clock, active: false, onTap: () => context.push('/search?open=1')),
+          PillChip(label: tr('مفتوح هسة'), icon: AppIcons.clock, active: false, onTap: () => context.push('/search?open=1')),
           for (final a in const [Amenity.wifi, Amenity.generator, Amenity.parking, Amenity.family, Amenity.shisha, Amenity.screen])
             PillChip(label: a.label, icon: a.icon, active: false, onTap: () => context.push('/search?amenity=${a.name}')),
         ]),
@@ -60,9 +61,9 @@ class ExploreScreen extends StatelessWidget {
           if (openNow.isNotEmpty) ...[
             const SizedBox(height: 30),
             SectionHeader(
-              'مفتوح هسة',
-              subtitle: 'حسب ساعات دوامهم',
-              action: 'شوف الكل',
+              tr('مفتوح هسة'),
+              subtitle: tr('حسب ساعات دوامهم'),
+              action: tr('شوف الكل'),
               onAction: () => context.push('/search?open=1'),
             ),
             const SizedBox(height: 12),
@@ -70,7 +71,7 @@ class ExploreScreen extends StatelessWidget {
           ],
           if (app.offers.isNotEmpty) ...[
             const SizedBox(height: 30),
-            const SectionHeader('عروض اليوم', subtitle: 'خذ الكود وورّيه للكاشير'),
+            const SectionHeader(tr('عروض اليوم'), subtitle: tr('خذ الكود وورّيه للكاشير')),
             const SizedBox(height: 12),
             SizedBox(
               height: 195,
@@ -85,7 +86,7 @@ class ExploreScreen extends StatelessWidget {
           ],
           if (app.events.isNotEmpty) ...[
             const SizedBox(height: 30),
-            const SectionHeader('فعاليات هالأسبوع', subtitle: 'مباريات، موسيقى، وأكثر'),
+            const SectionHeader(tr('فعاليات هالأسبوع'), subtitle: tr('مباريات، موسيقى، وأكثر')),
             const SizedBox(height: 12),
             for (final e in app.events.take(4))
               Padding(
@@ -97,12 +98,12 @@ class ExploreScreen extends StatelessWidget {
           const _VideosCard(),
           if (featured.isNotEmpty) ...[
             const SizedBox(height: 30),
-            const SectionHeader('الأفضل ببغداد', subtitle: 'اختيار الناس 2026'),
+            const SectionHeader(tr('الأفضل ببغداد'), subtitle: tr('اختيار الناس 2026')),
             const SizedBox(height: 12),
-            PlaceCarousel(places: featured, cardWidth: 280, imageHeight: 200, badge: 'الأفضل 2026'),
+            PlaceCarousel(places: featured, cardWidth: 280, imageHeight: 200, badge: tr('الأفضل 2026')),
           ],
           const SizedBox(height: 22),
-          const SectionHeader('شنو مزاجك اليوم؟'),
+          const SectionHeader(tr('شنو مزاجك اليوم؟')),
           const SizedBox(height: 10),
           ChipsRow(children: [
             for (final m in Mood.values)
@@ -111,22 +112,22 @@ class ExploreScreen extends StatelessWidget {
           if (restaurants.isNotEmpty) ...[
             const SizedBox(height: 30),
             SectionHeader(
-              'مطاعم لازم تجربها',
-              action: 'شوف الكل',
+              tr('مطاعم لازم تجربها'),
+              action: tr('شوف الكل'),
               onAction: () => context.push('/search?cat=restaurant'),
             ),
             const SizedBox(height: 12),
             PlaceCarousel(places: restaurants),
           ],
           const SizedBox(height: 26),
-          const SectionHeader('استكشف على الخريطة', subtitle: 'كل الأماكن قربك'),
+          const SectionHeader(tr('استكشف على الخريطة'), subtitle: tr('كل الأماكن قربك')),
           const SizedBox(height: 12),
           _MapTeaser(places: places),
           if (cafes.isNotEmpty) ...[
             const SizedBox(height: 30),
             SectionHeader(
-              'كافيهات للقعدة والشغل',
-              action: 'شوف الكل',
+              tr('كافيهات للقعدة والشغل'),
+              action: tr('شوف الكل'),
               onAction: () => context.push('/search?cat=cafe'),
             ),
             const SizedBox(height: 12),
@@ -135,8 +136,8 @@ class ExploreScreen extends StatelessWidget {
           if (night.isNotEmpty) ...[
             const SizedBox(height: 30),
             SectionHeader(
-              'سهرة الويكند',
-              action: 'شوف الكل',
+              tr('سهرة الويكند'),
+              action: tr('شوف الكل'),
               onAction: () => context.push('/search?mood=night'),
             ),
             const SizedBox(height: 12),
@@ -144,7 +145,7 @@ class ExploreScreen extends StatelessWidget {
           ],
           if (ranked.isNotEmpty) ...[
             const SizedBox(height: 26),
-            SectionHeader('الأعلى تقييماً', action: 'شوف الكل', onAction: () => context.push('/search')),
+            SectionHeader(tr('الأعلى تقييماً'), action: tr('شوف الكل'), onAction: () => context.push('/search')),
             const SizedBox(height: 6),
             for (var i = 0; i < ranked.length && i < 5; i++) PlaceRow(place: ranked[i], rank: i + 1),
           ],
@@ -163,7 +164,7 @@ class _VideosCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
       child: Tappable(
-        label: 'فيديوهات من الأماكن',
+        label: tr('فيديوهات من الأماكن'),
         onTap: () => context.push('/videos'),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -176,8 +177,8 @@ class _VideosCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('فيديوهات من الأماكن', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.onLabel)),
-                    Text('شوف المكان قبل لا تروح، من الناس اللي راحوا',
+                    Text(tr('فيديوهات من الأماكن'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.onLabel)),
+                    Text(tr('شوف المكان قبل لا تروح، من الناس اللي راحوا'),
                         style: TextStyle(fontSize: 13, color: AppColors.onLabel.withValues(alpha: 0.75))),
                   ],
                 ),
@@ -200,7 +201,7 @@ class _AskCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
       child: Tappable(
-        label: 'اسأل وين نطلع',
+        label: tr('اسأل وين نطلع'),
         onTap: () => context.push('/ask'),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -213,8 +214,8 @@ class _AskCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('اسأل وين نطلع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                    Text('«اريد كافيه هادي بيه واي فاي ومفتوح هسة»', style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    const Text(tr('اسأل وين نطلع'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(tr('«اريد كافيه هادي بيه واي فاي ومفتوح هسة»'), style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -235,7 +236,7 @@ class _SearchPill extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
       child: Tappable(
-        label: 'ابحث عن مطاعم وكافيهات وأماكن',
+        label: tr('ابحث عن مطاعم وكافيهات وأماكن'),
         onTap: () => context.push('/search'),
         child: Container(
           height: 52,
@@ -252,7 +253,7 @@ class _SearchPill extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'مطاعم، كافيهات، مناطق…',
+                  tr('مطاعم، كافيهات، مناطق…'),
                   style: TextStyle(fontSize: 16, color: AppColors.secondary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -298,7 +299,7 @@ class _Categories extends StatelessWidget {
             tile(c.icon, categoryColors(c).$2, categoryColors(c).$1, c.label, () => context.push('/search?cat=${c.name}')),
             const SizedBox(width: 8),
           ],
-          tile(AppIcons.location_fill, AppColors.accentInk, AppColors.accentTint, 'قريب مني', () => context.go('/map')),
+          tile(AppIcons.location_fill, AppColors.accentInk, AppColors.accentTint, tr('قريب مني'), () => context.go('/map')),
         ],
       ),
     );
@@ -313,7 +314,7 @@ class _PointsPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = points;
     return Tappable(
-      label: p == null ? 'اجمع نقاط' : 'رصيدك ${formatCount(p)} نقطة',
+      label: p == null ? tr('اجمع نقاط') : trf('رصيدك {0} نقطة', [(formatCount(p))]),
       onTap: () => context.go('/account/wallet'),
       child: Container(
         height: 32,
@@ -325,7 +326,7 @@ class _PointsPill extends StatelessWidget {
             Icon(AppIcons.star_circle_fill, size: 17, color: AppColors.accentInk),
             const SizedBox(width: 5),
             Text(
-              p == null ? 'نقاطي' : formatCount(p),
+              p == null ? tr('نقاطي') : formatCount(p),
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.accentInk),
             ),
           ],
@@ -344,7 +345,7 @@ class _MapTeaser extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
       child: Tappable(
-        label: 'افتح الخريطة',
+        label: tr('افتح الخريطة'),
         onTap: () => context.go('/map'),
         child: Stack(
           children: [
@@ -361,7 +362,7 @@ class _MapTeaser extends StatelessWidget {
                   children: [
                     Icon(AppIcons.map_fill, size: 16, color: AppColors.onLabel),
                     const SizedBox(width: 6),
-                    Text('افتح الخريطة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onLabel)),
+                    Text(tr('افتح الخريطة'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onLabel)),
                   ],
                 ),
               ),
@@ -400,8 +401,8 @@ class _NextTripCardState extends State<_NextTripCard> {
 
   String _when(DateTime d) {
     final days = dateOnly(d).difference(dateOnly(DateTime.now())).inDays;
-    if (days == 0) return 'اليوم';
-    if (days == 1) return 'باچر';
+    if (days == 0) return tr('اليوم');
+    if (days == 1) return tr('باچر');
     return formatDate(d);
   }
 
@@ -421,14 +422,14 @@ class _NextTripCardState extends State<_NextTripCard> {
         // With no trip, show another photo than the one in the carousel below.
         final photos = next == null && all.length > 1 ? all.sublist(1) : all;
 
-        final kicker = next == null ? 'طلعة جديدة' : 'طلعتك الجاية · ${_when(next.date)}';
-        final title = next == null ? 'خطط طلعتك الجاية' : next.title;
-        final sub = next == null ? 'اختار أماكن بالترتيب وخلّي الخطة جاهزة' : stops.map((p) => p.name).join('، ');
+        final kicker = next == null ? tr('طلعة جديدة') : trf('طلعتك الجاية · {0}', [(_when(next.date))]);
+        final title = next == null ? tr('خطط طلعتك الجاية') : next.title;
+        final sub = next == null ? tr('اختار أماكن بالترتيب وخلّي الخطة جاهزة') : stops.map((p) => p.name).join(tr('، '));
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
           child: Tappable(
-            label: '$kicker، $title',
+            label: trf('{0}، {1}', [kicker, title]),
             onTap: () => context.go('/trips'),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(18),

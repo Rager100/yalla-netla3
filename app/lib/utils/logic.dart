@@ -1,4 +1,5 @@
 import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 /// Points rules. They mirror the `reviews_after_insert` trigger in Supabase,
 /// which is the source of truth; these are only for showing previews in the UI.
@@ -24,9 +25,9 @@ class Achievement {
 }
 
 List<Achievement> achievements(List<Review> mine) => [
-      Achievement('اكتب أول تقييم', 'تفتح لك مستويات التقييم', Points.review, mine.isNotEmpty),
-      Achievement('ارفع أول صورة', 'تفتح لك مستويات الصور', Points.photo, mine.any((r) => r.hasPhoto)),
-      Achievement('ارفع أول فيديو', 'الفيديو يجيب نقاط أكثر', Points.video, mine.any((r) => r.hasVideo)),
+      Achievement(tr('اكتب أول تقييم'), tr('تفتح لك مستويات التقييم'), Points.review, mine.isNotEmpty),
+      Achievement(tr('ارفع أول صورة'), tr('تفتح لك مستويات الصور'), Points.photo, mine.any((r) => r.hasPhoto)),
+      Achievement(tr('ارفع أول فيديو'), tr('الفيديو يجيب نقاط أكثر'), Points.video, mine.any((r) => r.hasVideo)),
     ];
 
 const monthlyGoal = 5;
@@ -46,10 +47,10 @@ class Level {
 }
 
 const levels = [
-  Level(0, 'عضو', 'تجمع نقاط من كل تقييم وصورة وفيديو'),
-  Level(250, 'مستكشف', 'خصم 10% بأماكن مختارة'),
-  Level(500, 'خبير طلعات', 'خصم 15% وحجز أولوية'),
-  Level(1000, 'سفير وين نطلع', 'دعوات لافتتاحات الأماكن الجديدة'),
+  Level(0, tr('عضو'), tr('تجمع نقاط من كل تقييم وصورة وفيديو')),
+  Level(250, tr('مستكشف'), tr('خصم 10% بأماكن مختارة')),
+  Level(500, tr('خبير طلعات'), tr('خصم 15% وحجز أولوية')),
+  Level(1000, tr('سفير وين نطلع'), tr('دعوات لافتتاحات الأماكن الجديدة')),
 ];
 
 Level levelFor(int points) => levels.lastWhere((l) => points >= l.min);
@@ -97,12 +98,12 @@ List<Place> filterPlaces(
 }
 
 const _months = [
-  'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران',
-  'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول',
+  tr('كانون الثاني'), tr('شباط'), tr('آذار'), tr('نيسان'), tr('أيار'), tr('حزيران'),
+  tr('تموز'), tr('آب'), tr('أيلول'), tr('تشرين الأول'), tr('تشرين الثاني'), tr('كانون الأول'),
 ];
 
 /// Dart weekday: Monday = 1 … Sunday = 7.
-const _days = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+const _days = [tr('الاثنين'), tr('الثلاثاء'), tr('الأربعاء'), tr('الخميس'), tr('الجمعة'), tr('السبت'), tr('الأحد')];
 
 /// "الجمعة 11 كانون الأول" with Iraqi month names.
 String formatDate(DateTime d, {bool withDay = true}) {
@@ -117,28 +118,28 @@ String formatMonthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
 
 /// What a points-ledger reason means to the user.
 String pointsReasonLabel(String reason) => switch (reason) {
-      'review' => 'تقييم',
-      'visit' => 'زيارة بكود عرض',
+      'review' => tr('تقييم'),
+      'visit' => tr('زيارة بكود عرض'),
       _ => reason,
     };
 
 /// "قبل يومين" style relative day.
 String relativeDay(DateTime d, DateTime now) {
   final days = dateOnly(now).difference(dateOnly(d)).inDays;
-  if (days <= 0) return 'اليوم';
-  if (days == 1) return 'أمس';
-  if (days == 2) return 'قبل يومين';
-  if (days < 7) return 'قبل $days أيام';
-  if (days < 14) return 'قبل أسبوع';
-  if (days < 30) return 'قبل ${days ~/ 7} أسابيع';
+  if (days <= 0) return tr('اليوم');
+  if (days == 1) return tr('أمس');
+  if (days == 2) return tr('قبل يومين');
+  if (days < 7) return trf('قبل {0} أيام', [days]);
+  if (days < 14) return tr('قبل أسبوع');
+  if (days < 30) return trf('قبل {0} أسابيع', [(days ~/ 7)]);
   return formatDate(d, withDay: false);
 }
 
 String countLabel(int n) {
-  if (n == 1) return 'مكان واحد';
-  if (n == 2) return 'مكانين';
-  if (n >= 3 && n <= 10) return '$n أماكن';
-  return '$n مكان';
+  if (n == 1) return tr('مكان واحد');
+  if (n == 2) return tr('مكانين');
+  if (n >= 3 && n <= 10) return trf('{0} أماكن', [n]);
+  return trf('{0} مكان', [n]);
 }
 
 /// 1240 → "1,240"
@@ -221,12 +222,12 @@ String clockWords(String hhmm) {
   final m = total % 60;
   final h12 = h % 12 == 0 ? 12 : h % 12;
   final part = switch (h) {
-    0 || 1 || 2 => 'بالليل',
-    3 || 4 => 'الفجر',
-    >= 5 && < 12 => 'الصبح',
-    >= 12 && < 16 => 'الظهر',
-    >= 16 && < 20 => 'المسا',
-    _ => 'بالليل',
+    0 || 1 || 2 => tr('بالليل'),
+    3 || 4 => tr('الفجر'),
+    >= 5 && < 12 => tr('الصبح'),
+    >= 12 && < 16 => tr('الظهر'),
+    >= 16 && < 20 => tr('المسا'),
+    _ => tr('بالليل'),
   };
   return m == 0 ? '$h12 $part' : '$h12:${m.toString().padLeft(2, '0')} $part';
 }
@@ -240,8 +241,8 @@ OpenStatus openStatus(Map<int, (String, String)> hours, DateTime now) {
   final yesterday = today == 1 ? 7 : today - 1;
 
   OpenStatus openUntil(String close, int minutesLeft) => minutesLeft <= 60
-      ? OpenStatus(OpenState.closingSoon, minutesLeft <= 5 ? 'يسد هسة' : 'يسد بعد $minutesLeft دقيقة')
-      : OpenStatus(OpenState.open, 'مفتوح · يسد ${clockWords(close)}');
+      ? OpenStatus(OpenState.closingSoon, minutesLeft <= 5 ? tr('يسد هسة') : trf('يسد بعد {0} دقيقة', [minutesLeft]))
+      : OpenStatus(OpenState.open, trf('مفتوح · يسد {0}', [(clockWords(close))]));
 
   // Still inside last night's hours?
   final y = hours[yesterday];
@@ -256,24 +257,24 @@ OpenStatus openStatus(Map<int, (String, String)> hours, DateTime now) {
     if (m >= o && (overnight || m < c)) {
       return openUntil(t.$2, overnight ? (24 * 60 - m) + c : c - m);
     }
-    if (m < o) return OpenStatus(OpenState.closed, 'سادّ · يفتح ${clockWords(t.$1)}');
+    if (m < o) return OpenStatus(OpenState.closed, trf('سادّ · يفتح {0}', [(clockWords(t.$1))]));
   }
   final tomorrow = hours[today == 7 ? 1 : today + 1];
   return OpenStatus(
     OpenState.closed,
-    tomorrow == null ? 'سادّ هسة' : 'سادّ · يفتح باچر ${clockWords(tomorrow.$1)}',
+    tomorrow == null ? tr('سادّ هسة') : trf('سادّ · يفتح باچر {0}', [(clockWords(tomorrow.$1))]),
   );
 }
 
 // ─────────────────────────────────────────────────────────────── money
 
 /// 12500 → "12,500 د.ع"
-String formatIqd(int v) => '${formatCount(v)} د.ع';
+String formatIqd(int v) => trf('{0} د.ع', [(formatCount(v))]);
 
 /// Rounded to a friendly amount: 12,500 stays, 12,300 → 12,500.
 String spendLabel(int perPerson) {
   final rounded = ((perPerson / 500).round() * 500).clamp(500, 100000000);
-  return 'حوالي ${formatIqd(rounded)} للشخص';
+  return trf('حوالي {0} للشخص', [(formatIqd(rounded))]);
 }
 
 // ─────────────────────────────────────────────────────────────── review highlights

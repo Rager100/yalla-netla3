@@ -10,6 +10,7 @@ import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 class ReviewScreen extends StatefulWidget {
   const ReviewScreen({super.key});
@@ -53,14 +54,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final pts = await showReviewSheet(context);
     if (pts == null || !mounted) return;
     setState(() => _mine = repoOf(context).myReviews());
-    toast(context, 'شكراً! ربحت $pts نقطة');
+    toast(context, trf('شكراً! ربحت {0} نقطة', [pts]));
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     return LargeTitlePage(
-      title: 'قيّم',
+      title: tr('قيّم'),
       background: AppColors.grouped,
       onRefresh: app.signedIn
           ? () async {
@@ -110,7 +111,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 const SizedBox(height: 8),
                 CupertinoListSection.insetGrouped(
                   backgroundColor: AppColors.grouped,
-                  header: const Text('إنجازاتك'),
+                  header: const Text(tr('إنجازاتك')),
                   children: [
                     for (final a in achievements(mine))
                       CupertinoListTile(
@@ -139,16 +140,16 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 if (mine.isNotEmpty)
                   CupertinoListSection.insetGrouped(
                     backgroundColor: AppColors.grouped,
-                    header: const Text('تقييماتي'),
+                    header: const Text(tr('تقييماتي')),
                     children: [
                       for (final r in mine.take(10))
                         Builder(builder: (context) {
                           final place = app.placeById(r.placeId);
                           return CupertinoListTile(
-                            title: Text(place?.name ?? 'مكان'),
+                            title: Text(place?.name ?? tr('مكان')),
                             subtitle: Text(relativeDay(r.createdAt, DateTime.now())),
                             additionalInfo: Semantics(
-                              label: '${r.rating} من 5',
+                              label: trf('{0} من 5', [(r.rating)]),
                               excludeSemantics: true,
                               child: Stars(value: r.rating.toDouble(), size: 12),
                             ),
@@ -193,8 +194,8 @@ class _Hero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('شاركنا تجربتك', style: Txt.title3),
-                    Text('رأيك يساعد غيرك يختار وين يطلع', style: Txt.footnote),
+                    const Text(tr('شاركنا تجربتك'), style: Txt.title3),
+                    Text(tr('رأيك يساعد غيرك يختار وين يطلع'), style: Txt.footnote),
                   ],
                 ),
               ),
@@ -203,24 +204,24 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 16),
           const Row(
             children: [
-              Expanded(child: _PointsChip('تقييم', Points.review)),
+              Expanded(child: _PointsChip(tr('تقييم'), Points.review)),
               SizedBox(width: 8),
-              Expanded(child: _PointsChip('صورة', Points.photo)),
+              Expanded(child: _PointsChip(tr('صورة'), Points.photo)),
               SizedBox(width: 8),
-              Expanded(child: _PointsChip('فيديو', Points.video)),
+              Expanded(child: _PointsChip(tr('فيديو'), Points.video)),
             ],
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: onWrite,
             icon: const Icon(AppIcons.square_pencil, size: 19),
-            label: const Text('اكتب تقييم'),
+            label: const Text(tr('اكتب تقييم')),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: onWrite,
             icon: const Icon(AppIcons.camera, size: 19),
-            label: const Text('ارفع صورة أو فيديو'),
+            label: const Text(tr('ارفع صورة أو فيديو')),
           ),
         ],
       ),
@@ -265,15 +266,15 @@ class _Challenge extends StatelessWidget {
             children: [
               const TileIcon(AppIcons.gift_fill, Color(0xFFAF52DE)),
               const SizedBox(width: 10),
-              const Expanded(child: Text('تحدي الشهر', style: Txt.headline)),
-              Text('$progress من $monthlyGoal', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              const Expanded(child: Text(tr('تحدي الشهر'), style: Txt.headline)),
+              Text(trf('{0} من {1}', [progress, monthlyGoal]), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: 10),
-          Text('قيّم $monthlyGoal أماكن هالشهر واربح خصم 15% بأماكن مختارة.', style: Txt.secondary),
+          Text(trf('قيّم {0} أماكن هالشهر واربح خصم 15% بأماكن مختارة.', [monthlyGoal]), style: Txt.secondary),
           const SizedBox(height: 12),
           Semantics(
-            label: 'التقدم $progress من $monthlyGoal',
+            label: trf('التقدم {0} من {1}', [progress, monthlyGoal]),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
@@ -309,12 +310,12 @@ class _Board extends StatelessWidget {
             children: [
               TileIcon(AppIcons.chart_bar_alt_fill, Color(0xFFFF9500)),
               SizedBox(width: 10),
-              Expanded(child: Text('أكثر المقيّمين ببغداد هالشهر', style: Txt.headline)),
+              Expanded(child: Text(tr('أكثر المقيّمين ببغداد هالشهر'), style: Txt.headline)),
             ],
           ),
           const SizedBox(height: 10),
           if (rows.isEmpty)
-            Text('لسه ماكو نقاط هالشهر. اكتب تقييم وكون الأول!', style: Txt.secondary)
+            Text(tr('لسه ماكو نقاط هالشهر. اكتب تقييم وكون الأول!'), style: Txt.secondary)
           else
             for (final r in rows)
               Container(
@@ -328,10 +329,10 @@ class _Board extends StatelessWidget {
                   children: [
                     SizedBox(width: 26, child: Text('${r.rank}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
                     Expanded(
-                      child: Text(r.userId == me ? 'إنت' : r.name,
+                      child: Text(r.userId == me ? tr('إنت') : r.name,
                           style: TextStyle(fontSize: 15, fontWeight: r.userId == me ? FontWeight.w700 : FontWeight.w400)),
                     ),
-                    Text('${formatCount(r.points)} نقطة',
+                    Text(trf('{0} نقطة', [(formatCount(r.points))]),
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: r.userId == me ? AppColors.accentInk : AppColors.label)),
                   ],
                 ),
@@ -362,9 +363,9 @@ class _Feed extends StatelessWidget {
             children: [
               const TileIcon(AppIcons.person_2_fill, Color(0xFF0A84FF)),
               const SizedBox(width: 10),
-              const Expanded(child: Text('شنو صاير بالربع', style: Txt.headline)),
+              const Expanded(child: Text(tr('شنو صاير بالربع'), style: Txt.headline)),
               Tappable(
-                label: 'ضيف صديق',
+                label: tr('ضيف صديق'),
                 onTap: () async {
                   final ok = await showAddFriendSheet(context);
                   if (ok == true) onAdded();
@@ -376,19 +377,19 @@ class _Feed extends StatelessWidget {
           if (friends.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('ضيف ربعك بكودهم وشوف وين يطلعون وشنو يقيّمون.', style: Txt.secondary),
+              child: Text(tr('ضيف ربعك بكودهم وشوف وين يطلعون وشنو يقيّمون.'), style: Txt.secondary),
             )
           else if (feed.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('ربعك ما قيّموا شي بعد.', style: Txt.secondary),
+              child: Text(tr('ربعك ما قيّموا شي بعد.'), style: Txt.secondary),
             )
           else
             for (final r in feed.take(8))
               Builder(builder: (context) {
                 final place = app.placeById(r.placeId);
                 return Tappable(
-                  label: '${r.authorName} قيّم ${place?.name ?? ''}',
+                  label: trf('{0} قيّم {1}', [(r.authorName), (place?.name ?? '')]),
                   onTap: place == null ? null : () => context.push('/place/${place.id}'),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -404,8 +405,8 @@ class _Feed extends StatelessWidget {
                               Text.rich(
                                 TextSpan(children: [
                                   TextSpan(text: r.authorName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                  const TextSpan(text: ' قيّم '),
-                                  TextSpan(text: place?.name ?? 'مكان', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  const TextSpan(text: tr(' قيّم ')),
+                                  TextSpan(text: place?.name ?? tr('مكان'), style: const TextStyle(fontWeight: FontWeight.w700)),
                                 ]),
                                 style: const TextStyle(fontSize: 15),
                               ),

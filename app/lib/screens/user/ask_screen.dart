@@ -10,6 +10,7 @@ import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 class _Msg {
   const _Msg.user(this.text)
@@ -25,10 +26,10 @@ class _Msg {
 }
 
 const _suggestions = [
-  'اريد كافيه هادي بيه واي فاي ومفتوح هسة',
-  'وين أشوف المباراة؟',
-  'عشاء عائلي بالكرادة بيه باركينگ',
-  'مكان رخيص للربع بيه أرگيلة',
+  tr('اريد كافيه هادي بيه واي فاي ومفتوح هسة'),
+  tr('وين أشوف المباراة؟'),
+  tr('عشاء عائلي بالكرادة بيه باركينگ'),
+  tr('مكان رخيص للربع بيه أرگيلة'),
 ];
 
 /// "اسأل وين نطلع": plain-language search. Uses Claude through the `ask`
@@ -44,7 +45,7 @@ class _AskScreenState extends State<AskScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final List<_Msg> _msgs = [
-    const _Msg.bot('هلا! گلّي شنو تدوّر عليه: نوع المكان، المنطقة، وشنو يهمك (واي فاي، عوائل، مفتوح هسة…).'),
+    const _Msg.bot(tr('هلا! گلّي شنو تدوّر عليه: نوع المكان، المنطقة، وشنو يهمك (واي فاي، عوائل، مفتوح هسة…).')),
   ];
   bool _thinking = false;
 
@@ -108,29 +109,29 @@ class _AskScreenState extends State<AskScreen> {
       final byId = {for (final p in app.places) p.id: p};
       answer = _Msg.bot(ai.reply, places: ai.placeIds.map((id) => byId[id]).whereType<Place>().take(4).toList());
     } else if (wantsEvents) {
-      final e = app.events.where((e) => e.kind == EventKind.match || !q.contains('مباراة')).take(3).toList();
+      final e = app.events.where((e) => e.kind == EventKind.match || !q.contains(tr('مباراة'))).take(3).toList();
       answer = e.isEmpty
-          ? const _Msg.bot('ما عدنا فعاليات مسجلة هالأسبوع. جرّب «كافيه بيه شاشة مباريات».')
-          : _Msg.bot('هذني الجاي:', events: e);
+          ? const _Msg.bot(tr('ما عدنا فعاليات مسجلة هالأسبوع. جرّب «كافيه بيه شاشة مباريات».'))
+          : _Msg.bot(tr('هذني الجاي:'), events: e);
     } else {
       final parsed = parseAsk(q, app.places.map((p) => p.area).toSet());
       if (parsed.isEmpty) {
-        answer = const _Msg.bot('ما فهمت عليك زين. جرّب تكتب نوع المكان والمنطقة، مثلاً: «مطعم عائلي بالمنصور بيه باركينگ».');
+        answer = const _Msg.bot(tr('ما فهمت عليك زين. جرّب تكتب نوع المكان والمنطقة، مثلاً: «مطعم عائلي بالمنصور بيه باركينگ».'));
       } else {
         final found = answerAsk(app.places, parsed, now);
         final wanted = [
           if (parsed.category != null) parsed.category!.singular,
-          if (parsed.area != null) 'ب${parsed.area}',
+          if (parsed.area != null) trf('ب{0}', [(parsed.area)]),
           for (final a in parsed.amenities) a.label,
-          if (parsed.mood != null) 'يناسب ${parsed.mood!.audience}',
-          if (parsed.openNow) 'مفتوح هسة',
-          if (parsed.cheap) 'رخيص',
+          if (parsed.mood != null) trf('يناسب {0}', [(parsed.mood!.audience)]),
+          if (parsed.openNow) tr('مفتوح هسة'),
+          if (parsed.cheap) tr('رخيص'),
         ].join(' · ');
         final lead = found.places.isEmpty
-            ? 'ما لگيت مكان يناسب: $wanted'
+            ? trf('ما لگيت مكان يناسب: {0}', [wanted])
             : found.relaxed
-                ? 'دوّرت على: $wanted.\nما لگيت مكان بكل هذني، بس هذني أقرب شي:'
-                : 'دوّرت على: $wanted.\nلگيتلك ${countLabel(found.places.length)}:';
+                ? trf('دوّرت على: {0}.\nما لگيت مكان بكل هذني، بس هذني أقرب شي:', [wanted])
+                : trf('دوّرت على: {0}.\nلگيتلك {1}:', [wanted, (countLabel(found.places.length))]);
         answer = _Msg.bot(lead, places: found.places);
       }
     }
@@ -153,7 +154,7 @@ class _AskScreenState extends State<AskScreen> {
           children: [
             Icon(AppIcons.sparkles, size: 20, color: AppColors.accentInk),
             const SizedBox(width: 8),
-            const Text('اسأل وين نطلع'),
+            const Text(tr('اسأل وين نطلع')),
           ],
         ),
         actions: [CloseCircleButton(onTap: _close), const SizedBox(width: 8)],
@@ -197,14 +198,14 @@ class _AskScreenState extends State<AskScreen> {
                     minLines: 1,
                     maxLines: 4,
                     decoration: const InputDecoration(
-                      hintText: 'اسأل بالعراقي…',
+                      hintText: tr('اسأل بالعراقي…'),
                       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Tappable(
-                  label: 'إرسال',
+                  label: tr('إرسال'),
                   onTap: () => _send(_input.text),
                   child: Container(
                     width: 44,
@@ -273,9 +274,9 @@ class _Bubble extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: () async {
                   final ok = await showBookingSheet(context, first);
-                  if (ok == true && context.mounted) toast(context, 'انرسل طلب الحجز');
+                  if (ok == true && context.mounted) toast(context, tr('انرسل طلب الحجز'));
                 },
-                child: Text('احجز بـ${first.name}'),
+                child: Text(trf('احجز بـ{0}', [(first.name)])),
               ),
             ),
         ],

@@ -10,6 +10,7 @@ import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 /// The cashier's side of an offer code: who it belongs to, then confirm.
 /// Opened by scanning the guest's QR with the phone camera
@@ -73,11 +74,11 @@ class _RedeemScreenState extends State<RedeemScreen> {
             children: [
               Row(children: [const Spacer(), CloseCircleButton(onTap: _close)]),
               const SizedBox(height: 12),
-              const Text('كود زبون', style: Txt.title1),
+              const Text(tr('كود زبون'), style: Txt.title1),
               Text(widget.code.toUpperCase(), textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: Txt.secondary),
               const SizedBox(height: 24),
               if (!app.signedIn)
-                const SignInPrompt(title: 'للمطاعم', message: 'سجّل دخول بحساب المطعم حتى تأكد الكود.')
+                const SignInPrompt(title: tr('للمطاعم'), message: tr('سجّل دخول بحساب المطعم حتى تأكد الكود.'))
               else if (done != null)
                 _Result(customer: '${done['customer']}', offer: '${done['offer']}', onClose: _close)
               else
@@ -121,15 +122,15 @@ class _RedeemScreenState extends State<RedeemScreen> {
                         ),
                         const SizedBox(height: 20),
                         if (expired)
-                          Text('خلص وقت هذا الكود. خلي الزبون يطلّع كود جديد من التطبيق.',
+                          Text(tr('خلص وقت هذا الكود. خلي الزبون يطلّع كود جديد من التطبيق.'),
                               style: TextStyle(fontSize: 16, color: AppColors.danger))
                         else
                           FilledButton(
                             onPressed: _busy ? null : _confirm,
-                            child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text('أكّد وانطي العرض'),
+                            child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text(tr('أكّد وانطي العرض')),
                           ),
                         const SizedBox(height: 10),
-                        Text('الزبون ياخذ ${plusPoints(20)} نقطة، وينحسب بأرقام مطعمك.', style: Txt.footnote, textAlign: TextAlign.center),
+                        Text(trf('الزبون ياخذ {0} نقطة، وينحسب بأرقام مطعمك.', [(plusPoints(20))]), style: Txt.footnote, textAlign: TextAlign.center),
                       ],
                     );
                   },
@@ -160,13 +161,13 @@ class _Result extends StatelessWidget {
             children: [
               Icon(AppIcons.checkmark_seal_fill, size: 48, color: AppColors.accentInk),
               const SizedBox(height: 8),
-              const Text('تم', style: Txt.title2),
-              Text('انطي $customer: $offer', style: Txt.callout, textAlign: TextAlign.center),
+              const Text(tr('تم'), style: Txt.title2),
+              Text(trf('انطي {0}: {1}', [customer, offer]), style: Txt.callout, textAlign: TextAlign.center),
             ],
           ),
         ),
         const SizedBox(height: 16),
-        OutlinedButton(onPressed: onClose, child: const Text('رجوع')),
+        OutlinedButton(onPressed: onClose, child: const Text(tr('رجوع'))),
       ],
     );
   }
@@ -177,11 +178,11 @@ Future<void> showCodeEntry(BuildContext context) async {
   final ctrl = TextEditingController();
   final code = await showAppSheet<String>(
     context,
-    title: 'كود زبون',
+    title: tr('كود زبون'),
     builder: (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('اكتب الكود اللي يطلع تحت الـ QR بتلفون الزبون.', style: Txt.secondary),
+        Text(tr('اكتب الكود اللي يطلع تحت الـ QR بتلفون الزبون.'), style: Txt.secondary),
         const SizedBox(height: 12),
         TextField(
           controller: ctrl,
@@ -194,7 +195,7 @@ Future<void> showCodeEntry(BuildContext context) async {
           onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
         ),
         const SizedBox(height: 8),
-        FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('تحقق')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text(tr('تحقق'))),
       ],
     ),
   );

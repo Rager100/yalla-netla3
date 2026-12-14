@@ -14,6 +14,7 @@ import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 // ─────────────────────────────────────────────────────────────── helpers
 
@@ -97,7 +98,7 @@ Future<bool> confirmDestructive(BuildContext context, {required String title, re
       title: title,
       message: message,
       actions: [CNActionSheetAction(label: action, value: true, isDestructive: true)],
-      cancelLabel: 'إلغاء',
+      cancelLabel: tr('إلغاء'),
     );
     return yes == true;
   }
@@ -114,7 +115,7 @@ Future<bool> confirmDestructive(BuildContext context, {required String title, re
           child: Text(action),
         ),
       ],
-      cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+      cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, false), child: const Text(tr('إلغاء'))),
     ),
   );
   return yes == true;
@@ -179,13 +180,13 @@ class CloseCircleButton extends StatelessWidget {
         child: CNButton.icon(
           icon: CNSymbol('xmark', size: 15, weight: CNSymbolWeight.semibold, color: AppColors.label),
           config: const CNButtonConfig(style: CNButtonStyle.glass),
-          semanticLabel: 'إغلاق',
+          semanticLabel: tr('إغلاق'),
           onPressed: onTap,
         ),
       );
     }
     return Tappable(
-      label: 'إغلاق',
+      label: tr('إغلاق'),
       onTap: onTap,
       child: SizedBox(
         width: 44,
@@ -368,20 +369,20 @@ class RatingRow extends StatelessWidget {
     if (n == 0) {
       // A place nobody has reviewed yet: no stars and no "0.0".
       return Semantics(
-        label: 'مكان جديد، بعده بلا تقييمات',
+        label: tr('مكان جديد، بعده بلا تقييمات'),
         excludeSemantics: true,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('جديد', style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+            Text(tr('جديد'), style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
             const SizedBox(width: 5),
-            Text('· بعده بلا تقييمات', style: TextStyle(fontSize: size, color: AppColors.secondary)),
+            Text(tr('· بعده بلا تقييمات'), style: TextStyle(fontSize: size, color: AppColors.secondary)),
           ],
         ),
       );
     }
     return Semantics(
-      label: 'التقييم ${value.toStringAsFixed(1)} من 5${n == null ? '' : '، ${formatCount(n)} تقييم'}',
+      label: trf('التقييم {0} من 5{1}', [(value.toStringAsFixed(1)), (n == null ? '' : trf('، {0} تقييم', [(formatCount(n))]))]),
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -412,7 +413,7 @@ class HeartButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fav = context.watch<AppState>().favorites.contains(place.id);
-    final label = fav ? 'شيل ${place.name} من المحفوظات' : 'احفظ ${place.name}';
+    final label = fav ? trf('شيل {0} من المحفوظات', [(place.name)]) : trf('احفظ {0}', [(place.name)]);
     Future<void> toggle() async {
       HapticFeedback.lightImpact();
       if (!await requireSignIn(context) || !context.mounted) return;
@@ -509,7 +510,7 @@ class PlaceCard extends StatelessWidget {
     return SizedBox(
       width: width,
       child: Tappable(
-        label: '${place.name}، ${place.typeLabel}، ${place.area}، '
+        label: trf('{0}، {1}، {2}، ', [(place.name), (place.typeLabel), (place.area)])
             '${place.reviewCount == 0 ? 'جديد' : 'التقييم ${place.rating.toStringAsFixed(1)}'}',
         onTap: () => context.push('/place/${place.id}'),
         child: Column(
@@ -591,7 +592,7 @@ class PlaceRow extends StatelessWidget {
     final photos = place.photos;
     final r = rank;
     return Tappable(
-      label: '${r == null ? '' : 'رقم $r، '}${place.name}، ${place.typeLabel}، ${place.area}',
+      label: trf('{0}{1}، {2}، {3}', [(r == null ? '' : trf('رقم {0}، ', [r])), (place.name), (place.typeLabel), (place.area)]),
       onTap: onTap ?? () => context.push('/place/${place.id}'),
       child: Padding(
         padding: padding,
@@ -682,7 +683,7 @@ class AmenityChips extends StatelessWidget {
                 Icon(a.icon, size: 15, color: AppColors.label),
                 const SizedBox(width: 6),
                 Text(
-                  a == Amenity.wifi && place.wifiMbps != null ? 'واي فاي ${place.wifiMbps} ميگا' : a.label,
+                  a == Amenity.wifi && place.wifiMbps != null ? trf('واي فاي {0} ميگا', [(place.wifiMbps)]) : a.label,
                   style: const TextStyle(fontSize: 14),
                 ),
               ],
@@ -1077,7 +1078,7 @@ class ErrorRetry extends StatelessWidget {
           const SizedBox(height: 10),
           Text(message, style: Txt.secondary, textAlign: TextAlign.center),
           const SizedBox(height: 14),
-          OutlinedButton(onPressed: onRetry, child: const Text('جرّب مرة ثانية')),
+          OutlinedButton(onPressed: onRetry, child: const Text(tr('جرّب مرة ثانية'))),
         ],
       ),
     );
@@ -1117,7 +1118,7 @@ class SignInPrompt extends StatelessWidget {
                 FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.accent),
                   onPressed: () => context.push('/auth'),
-                  child: const Text('سجّل دخول أو سوّي حساب'),
+                  child: const Text(tr('سجّل دخول أو سوّي حساب')),
                 ),
               ],
             ),
@@ -1142,7 +1143,7 @@ class Avatar extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.accentTint),
       child: Text(
-        name.isEmpty ? '؟' : name.characters.first,
+        name.isEmpty ? tr('؟') : name.characters.first,
         style: TextStyle(fontSize: size * 0.42, fontWeight: FontWeight.w700, color: AppColors.accentInk),
       ),
     );
@@ -1163,7 +1164,7 @@ class VerifiedBadge extends StatelessWidget {
         children: [
           Icon(AppIcons.checkmark_seal_fill, size: 13, color: AppColors.accentInk),
           const SizedBox(width: 4),
-          Text('زيارة مؤكدة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+          Text(tr('زيارة مؤكدة'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
         ],
       ),
     );
@@ -1341,7 +1342,7 @@ class GlassBackButton extends StatelessWidget {
     return GlassIconButton(
       symbol: rtl ? 'chevron.right' : 'chevron.left',
       fallback: rtl ? AppIcons.chevron_right : AppIcons.chevron_left,
-      label: to == null ? 'رجوع' : 'رجوع إلى $to',
+      label: to == null ? tr('رجوع') : trf('رجوع إلى {0}', [to]),
       onPressed: () => Navigator.maybePop(context),
     );
   }

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
 import 'package:yalla_netla3/theme/app_icons.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 enum PlaceCategory {
-  restaurant('مطاعم', 'مطعم'),
-  cafe('كافيهات', 'كافيه'),
-  entertainment('ترفيه', 'مكان ترفيه');
+  restaurant(tr('مطاعم'), tr('مطعم')),
+  cafe(tr('كافيهات'), tr('كافيه')),
+  entertainment(tr('ترفيه'), tr('مكان ترفيه'));
 
   const PlaceCategory(this.label, this.singular);
 
@@ -26,16 +27,16 @@ enum PlaceCategory {
 
 /// Services a place offers, stored by name in `places.amenities`.
 enum Amenity {
-  wifi('واي فاي', AppIcons.wifi),
-  generator('مولدة', AppIcons.bolt_fill),
-  parking('باركينگ', AppIcons.car_fill),
-  family('عوائل', AppIcons.person_3_fill),
-  outdoor('جلسات خارجية', AppIcons.tree),
-  shisha('أرگيلة', AppIcons.flame),
-  outlets('شواحن', AppIcons.battery_charging),
-  screen('شاشة مباريات', AppIcons.tv),
-  kids('ألعاب أطفال', AppIcons.smiley),
-  prayer('مكان صلاة', AppIcons.moon_stars);
+  wifi(tr('واي فاي'), AppIcons.wifi),
+  generator(tr('مولدة'), AppIcons.bolt_fill),
+  parking(tr('باركينگ'), AppIcons.car_fill),
+  family(tr('عوائل'), AppIcons.person_3_fill),
+  outdoor(tr('جلسات خارجية'), AppIcons.tree),
+  shisha(tr('أرگيلة'), AppIcons.flame),
+  outlets(tr('شواحن'), AppIcons.battery_charging),
+  screen(tr('شاشة مباريات'), AppIcons.tv),
+  kids(tr('ألعاب أطفال'), AppIcons.smiley),
+  prayer(tr('مكان صلاة'), AppIcons.moon_stars);
 
   const Amenity(this.label, this.icon);
   final String label;
@@ -50,11 +51,11 @@ enum Amenity {
 }
 
 enum Mood {
-  family('عائلي', 'العائلات'),
-  youth('شباب', 'الشباب'),
-  romantic('رومانسي', 'الأزواج'),
-  work('شغل', 'الشغل والدراسة'),
-  night('سهرة', 'السهرات');
+  family(tr('عائلي'), tr('العائلات')),
+  youth(tr('شباب'), tr('الشباب')),
+  romantic(tr('رومانسي'), tr('الأزواج')),
+  work(tr('شغل'), tr('الشغل والدراسة')),
+  night(tr('سهرة'), tr('السهرات'));
 
   const Mood(this.label, this.audience);
   final String label;
@@ -219,10 +220,10 @@ Map<String, int> _parseCounts(dynamic v) {
 
 /// What a review can rate besides the overall stars.
 enum Aspect {
-  food('الأكل'),
-  service('الخدمة'),
-  ambience('الجلسة'),
-  value('الأسعار');
+  food(tr('الأكل')),
+  service(tr('الخدمة')),
+  ambience(tr('الجلسة')),
+  value(tr('الأسعار'));
 
   const Aspect(this.label);
   final String label;
@@ -272,7 +273,7 @@ class Review {
         id: j['id'] as String,
         placeId: j['place_id'] as String,
         userId: j['user_id'] as String,
-        authorName: j['author_name'] as String? ?? 'ضيف',
+        authorName: j['author_name'] as String? ?? tr('ضيف'),
         rating: (j['rating'] as num).toInt(),
         body: j['body'] as String,
         photoPath: j['photo_path'] as String?,
@@ -326,9 +327,9 @@ class Trip {
 }
 
 enum BookingStatus {
-  pending('بانتظار التأكيد'),
-  confirmed('مؤكد'),
-  cancelled('ملغي');
+  pending(tr('بانتظار التأكيد')),
+  confirmed(tr('مؤكد')),
+  cancelled(tr('ملغي'));
 
   const BookingStatus(this.label);
   final String label;
@@ -530,7 +531,7 @@ class MenuItem {
   factory MenuItem.fromJson(Map<String, dynamic> j) => MenuItem(
         id: j['id'] as String,
         placeId: j['place_id'] as String,
-        section: j['section'] as String? ?? 'المنيو',
+        section: j['section'] as String? ?? tr('المنيو'),
         name: j['name'] as String,
         description: j['description'] as String?,
         price: (j['price'] as num?)?.toInt(),
@@ -593,10 +594,10 @@ class Redemption {
 }
 
 enum EventKind {
-  match('مباراة', AppIcons.sportscourt),
-  music('موسيقى', AppIcons.music_note_2),
-  opening('افتتاح', AppIcons.sparkles),
-  other('فعالية', AppIcons.calendar);
+  match(tr('مباراة'), AppIcons.sportscourt),
+  music(tr('موسيقى'), AppIcons.music_note_2),
+  opening(tr('افتتاح'), AppIcons.sparkles),
+  other(tr('فعالية'), AppIcons.calendar);
 
   const EventKind(this.label, this.icon);
   final String label;
@@ -636,7 +637,7 @@ class LeaderRow {
 
   factory LeaderRow.fromJson(Map<String, dynamic> j) => LeaderRow(
         userId: j['user_id'] as String,
-        name: j['display_name'] as String? ?? 'ضيف',
+        name: j['display_name'] as String? ?? tr('ضيف'),
         points: (j['points'] as num).toInt(),
         rank: (j['rank'] as num).toInt(),
       );
@@ -651,7 +652,7 @@ class Friend {
 
   factory Friend.fromJson(Map<String, dynamic> j) => Friend(
         id: j['id'] as String,
-        name: j['display_name'] as String? ?? 'ضيف',
+        name: j['display_name'] as String? ?? tr('ضيف'),
         points: (j['points'] as num?)?.toInt() ?? 0,
       );
 }

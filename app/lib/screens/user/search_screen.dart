@@ -9,6 +9,7 @@ import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 /// Full-screen search: text, category and mood filters, results best-rated first.
 class SearchScreen extends StatefulWidget {
@@ -55,9 +56,9 @@ class _SearchScreenState extends State<SearchScreen> {
   String _header(int n) {
     final c = _category;
     final plain = _query.text.trim().isEmpty && _mood == null && _amenities.isEmpty && !_openNow;
-    if (plain && c != null) return '$n ${c == PlaceCategory.entertainment ? 'أماكن ترفيه' : c.label} ببغداد';
-    if (plain && c == null) return 'كل الأماكن';
-    return n == 0 ? 'ماكو نتائج' : '$n نتيجة';
+    if (plain && c != null) return trf('{0} {1} ببغداد', [n, (c == PlaceCategory.entertainment ? tr('أماكن ترفيه') : c.label)]);
+    if (plain && c == null) return tr('كل الأماكن');
+    return n == 0 ? tr('ماكو نتائج') : trf('{0} نتيجة', [n]);
   }
 
   @override
@@ -94,7 +95,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: CupertinoSearchTextField(
                       controller: _query,
                       autofocus: autofocus,
-                      placeholder: 'مطاعم، كافيهات، مناطق…',
+                      placeholder: tr('مطاعم، كافيهات، مناطق…'),
                       style: TextStyle(fontSize: 17, color: AppColors.label),
                       onChanged: (_) => setState(() {}),
                     ),
@@ -102,14 +103,14 @@ class _SearchScreenState extends State<SearchScreen> {
                   CupertinoButton(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     onPressed: _close,
-                    child: Text('إلغاء', style: TextStyle(fontSize: 17, color: AppColors.label)),
+                    child: Text(tr('إلغاء'), style: TextStyle(fontSize: 17, color: AppColors.label)),
                   ),
                 ],
               ),
             ),
             ChipsRow(children: [
               PillChip(
-                label: 'مفتوح هسة',
+                label: tr('مفتوح هسة'),
                 icon: AppIcons.clock,
                 active: _openNow,
                 onTap: () => setState(() => _openNow = !_openNow),
@@ -152,7 +153,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         ),
                         const SizedBox(height: 4),
                         if (results.isEmpty)
-                          const EmptyNote('جرّب كلمة ثانية أو شيل أحد الفلاتر.', icon: AppIcons.search)
+                          const EmptyNote(tr('جرّب كلمة ثانية أو شيل أحد الفلاتر.'), icon: AppIcons.search)
                         else
                           for (final p in results) PlaceRow(place: p),
                       ],

@@ -7,6 +7,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 /// Sign in / sign up, shown as a full-screen sheet over the current screen.
 class AuthScreen extends StatefulWidget {
@@ -54,7 +55,7 @@ class _AuthScreenState extends State<AuthScreen> {
             _busy = false;
             _signUp = false;
           });
-          toast(context, 'دزّينا لك رابط تأكيد على الإيميل. أكّده وارجع سجّل دخول.');
+          toast(context, tr('دزّينا لك رابط تأكيد على الإيميل. أكّده وارجع سجّل دخول.'));
           return;
         }
       } else {
@@ -78,7 +79,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) _close();
     } on SignInWithAppleAuthorizationException catch (e) {
       if (mounted) setState(() => _busy = false);
-      if (e.code != AuthorizationErrorCode.canceled && mounted) toast(context, 'ما گدرنا ندخلك بـ Apple، جرّب مرة ثانية');
+      if (e.code != AuthorizationErrorCode.canceled && mounted) toast(context, tr('ما گدرنا ندخلك بـ Apple، جرّب مرة ثانية'));
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
@@ -110,10 +111,10 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const YallaMark(size: 56),
               const SizedBox(height: 14),
-              Text(_signUp ? 'سوّي حسابك' : 'هلا بيك', style: Txt.title1),
+              Text(_signUp ? tr('سوّي حسابك') : tr('هلا بيك'), style: Txt.title1),
               const SizedBox(height: 4),
               Text(
-                _signUp ? 'سجّل وابدأ تجمع نقاط من تقييماتك.' : 'سجّل دخول حتى تحفظ أماكنك، تحجز، وتجمع نقاط.',
+                _signUp ? tr('سجّل وابدأ تجمع نقاط من تقييماتك.') : tr('سجّل دخول حتى تحفظ أماكنك، تحجز، وتجمع نقاط.'),
                 style: Txt.secondary,
               ),
               const SizedBox(height: 22),
@@ -121,13 +122,13 @@ class _AuthScreenState extends State<AuthScreen> {
                 FilledButton.icon(
                   onPressed: _busy ? null : _apple,
                   icon: const Icon(Icons.apple, size: 22),
-                  label: const Text('المتابعة بـ Apple'),
+                  label: const Text(tr('المتابعة بـ Apple')),
                 ),
                 const SizedBox(height: 18),
                 Row(
                   children: [
                     const Expanded(child: Divider()),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('أو بالإيميل', style: Txt.footnote)),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(tr('أو بالإيميل'), style: Txt.footnote)),
                     const Expanded(child: Divider()),
                   ],
                 ),
@@ -138,8 +139,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: CupertinoSlidingSegmentedControl<bool>(
                   groupValue: _signUp,
                   children: const {
-                    false: Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('دخول')),
-                    true: Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('حساب جديد')),
+                    false: Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(tr('دخول'))),
+                    true: Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(tr('حساب جديد'))),
                   },
                   onValueChanged: (v) {
                     if (_busy || v == null) return;
@@ -149,17 +150,17 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 6),
               if (_signUp) ...[
-                _label('اسمك'),
+                _label(tr('اسمك')),
                 TextFormField(
                   controller: _name,
                   textInputAction: TextInputAction.next,
                   maxLength: 40,
                   autofillHints: const [AutofillHints.name],
-                  decoration: const InputDecoration(hintText: 'مثلاً: علي', counterText: ''),
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'اكتب اسمك' : null,
+                  decoration: const InputDecoration(hintText: tr('مثلاً: علي'), counterText: ''),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? tr('اكتب اسمك') : null,
                 ),
               ],
-              _label('الإيميل'),
+              _label(tr('الإيميل')),
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
@@ -170,7 +171,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 decoration: const InputDecoration(hintText: 'name@example.com'),
                 validator: (v) => (v == null || !RegExp(r'^\S+@\S+\.\S+$').hasMatch(v.trim())) ? 'الإيميل مو صحيح' : null,
               ),
-              _label('الرمز'),
+              _label(tr('الرمز')),
               TextFormField(
                 controller: _password,
                 obscureText: _obscure,
@@ -179,25 +180,25 @@ class _AuthScreenState extends State<AuthScreen> {
                 autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
                 onFieldSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
-                  hintText: _signUp ? '6 أحرف على الأقل' : null,
+                  hintText: _signUp ? tr('6 أحرف على الأقل') : null,
                   suffixIcon: IconButton(
-                    tooltip: _obscure ? 'اظهر الرمز' : 'اخفي الرمز',
+                    tooltip: _obscure ? tr('اظهر الرمز') : tr('اخفي الرمز'),
                     icon: Icon(_obscure ? AppIcons.eye : AppIcons.eye_slash, size: 20, color: AppColors.secondary),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),
-                validator: (v) => (v == null || v.length < 6) ? '6 أحرف على الأقل' : null,
+                validator: (v) => (v == null || v.length < 6) ? tr('6 أحرف على الأقل') : null,
               ),
               const SizedBox(height: 26),
               FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? CupertinoActivityIndicator(color: AppColors.onLabel)
-                    : Text(_signUp ? 'سوّي حساب' : 'دخول'),
+                    : Text(_signUp ? tr('سوّي حساب') : tr('دخول')),
               ),
               const SizedBox(height: 14),
               Text(
-                'حسابك يحفظ نقاطك وطلعاتك وحجوزاتك على كل أجهزتك.',
+                tr('حسابك يحفظ نقاطك وطلعاتك وحجوزاتك على كل أجهزتك.'),
                 style: Txt.footnote,
                 textAlign: TextAlign.center,
               ),

@@ -30,6 +30,7 @@ import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -200,7 +201,7 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'وين نطلع',
+      title: tr('وين نطلع'),
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       // Light/dark switches in one frame: our own colours change at once too.
@@ -245,12 +246,12 @@ class NavShell extends StatelessWidget {
 
   // (SF Symbol, selected SF Symbol, Cupertino icon, selected Cupertino icon, label)
   static const _items = [
-    ('house', 'house.fill', AppIcons.house, AppIcons.house_fill, 'الرئيسية'),
-    ('map', 'map.fill', AppIcons.map, AppIcons.map_fill, 'الخريطة'),
-    ('heart', 'heart.fill', AppIcons.heart, AppIcons.heart_fill, 'طلعاتي'),
-    ('star.bubble', 'star.bubble.fill', AppIcons.square_pencil, AppIcons.square_pencil_fill, 'قيّم'),
+    ('house', 'house.fill', AppIcons.house, AppIcons.house_fill, tr('الرئيسية')),
+    ('map', 'map.fill', AppIcons.map, AppIcons.map_fill, tr('الخريطة')),
+    ('heart', 'heart.fill', AppIcons.heart, AppIcons.heart_fill, tr('طلعاتي')),
+    ('star.bubble', 'star.bubble.fill', AppIcons.square_pencil, AppIcons.square_pencil_fill, tr('قيّم')),
     ('person.crop.circle', 'person.crop.circle.fill', AppIcons.person_crop_circle,
-        AppIcons.person_crop_circle_fill, 'حسابي'),
+        AppIcons.person_crop_circle_fill, tr('حسابي')),
   ];
 
   void _go(int i) {

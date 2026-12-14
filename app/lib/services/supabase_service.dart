@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:yalla_netla3/config.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 /// Every Supabase call the app makes lives here, so screens never touch
 /// table names or query syntax directly.
@@ -52,7 +53,7 @@ class Repository {
       nonce: hashed,
     );
     final idToken = credential.identityToken;
-    if (idToken == null) throw const AuthException('Apple لم يرجّع رمز الدخول');
+    if (idToken == null) throw const AuthException(tr('Apple لم يرجّع رمز الدخول'));
     await _db.auth.signInWithIdToken(provider: OAuthProvider.apple, idToken: idToken, nonce: rawNonce);
     // Apple shares the name only the first time; keep it.
     final name = [credential.givenName, credential.familyName].whereType<String>().join(' ').trim();
@@ -260,7 +261,7 @@ class Repository {
         names[p['id'] as String] = p['display_name'] as String;
       }
     }
-    return [for (final b in bookings) (b, names[b.userId] ?? 'ضيف')];
+    return [for (final b in bookings) (b, names[b.userId] ?? tr('ضيف'))];
   }
 
   Future<void> updateVenue(
@@ -437,24 +438,24 @@ class MediaUpload {
 String friendlyError(Object e) {
   if (e is AuthException) {
     final m = e.message.toLowerCase();
-    if (m.contains('invalid login')) return 'الإيميل أو الرمز غلط';
-    if (m.contains('already registered')) return 'هذا الإيميل مسجّل من قبل';
-    if (m.contains('email not confirmed')) return 'أكّد إيميلك أول، دز لك رابط';
-    if (m.contains('not authorized')) return 'ما گدرنا ندزلك إيميل التأكيد هسة. جرّب بعد شوية';
-    if (m.contains('rate limit') || m.contains('too many')) return 'محاولات كثيرة، جرّب بعد شوية';
-    if (m.contains('email') && m.contains('invalid')) return 'الإيميل مو صحيح، اكتب إيميلك الحقيقي';
+    if (m.contains('invalid login')) return tr('الإيميل أو الرمز غلط');
+    if (m.contains('already registered')) return tr('هذا الإيميل مسجّل من قبل');
+    if (m.contains('email not confirmed')) return tr('أكّد إيميلك أول، دز لك رابط');
+    if (m.contains('not authorized')) return tr('ما گدرنا ندزلك إيميل التأكيد هسة. جرّب بعد شوية');
+    if (m.contains('rate limit') || m.contains('too many')) return tr('محاولات كثيرة، جرّب بعد شوية');
+    if (m.contains('email') && m.contains('invalid')) return tr('الإيميل مو صحيح، اكتب إيميلك الحقيقي');
     if (m.contains('provider is not enabled') || m.contains('unsupported provider')) {
-      return 'الدخول بهالطريقة مو مفعّل بعد، استخدم الإيميل';
+      return tr('الدخول بهالطريقة مو مفعّل بعد، استخدم الإيميل');
     }
-    if (m.contains('password')) return 'الرمز لازم يكون 6 أحرف على الأقل';
+    if (m.contains('password')) return tr('الرمز لازم يكون 6 أحرف على الأقل');
     return e.message;
   }
   if (e is PostgrestException) {
-    if (e.code == '23505') return 'سويتها من قبل';
+    if (e.code == '23505') return tr('سويتها من قبل');
     if (e.code == 'P0001') return e.message;
-    if (e.code == '42501') return 'ما عندك صلاحية لهالعملية';
-    return 'صار خطأ بالسيرفر، جرّب مرة ثانية';
+    if (e.code == '42501') return tr('ما عندك صلاحية لهالعملية');
+    return tr('صار خطأ بالسيرفر، جرّب مرة ثانية');
   }
-  if (e is StorageException) return 'ما گدرنا نرفع الملف: ${e.message}';
-  return 'تأكد من الإنترنت وجرّب مرة ثانية';
+  if (e is StorageException) return trf('ما گدرنا نرفع الملف: {0}', [(e.message)]);
+  return tr('تأكد من الإنترنت وجرّب مرة ثانية');
 }

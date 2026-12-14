@@ -12,6 +12,7 @@ import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 /// Short videos people posted with their reviews, swiped up one after another.
 class VideosScreen extends StatefulWidget {
@@ -49,22 +50,22 @@ class _VideosScreenState extends State<VideosScreen> {
                 }
                 if (snap.hasError) {
                   return _Empty(
-                    title: 'ما گدرنا نجيب الفيديوهات',
+                    title: tr('ما گدرنا نجيب الفيديوهات'),
                     body: friendlyError(snap.error!),
-                    action: 'جرّب مرة ثانية',
+                    action: tr('جرّب مرة ثانية'),
                     onAction: () => setState(() => _future = repoOf(context).videoReviews()),
                   );
                 }
                 final list = snap.data ?? const <Review>[];
                 if (list.isEmpty) {
                   return _Empty(
-                    title: 'ماكو فيديوهات بعد',
-                    body: 'ارفع فيديو قصير ويا تقييمك وخذ ${plusPoints(Points.video)} نقطة زيادة.',
-                    action: 'اكتب تقييم ويا فيديو',
+                    title: tr('ماكو فيديوهات بعد'),
+                    body: trf('ارفع فيديو قصير ويا تقييمك وخذ {0} نقطة زيادة.', [(plusPoints(Points.video))]),
+                    action: tr('اكتب تقييم ويا فيديو'),
                     onAction: () async {
                       final pts = await showReviewSheet(context);
                       if (pts != null && context.mounted) {
-                        toast(context, 'شكراً! ربحت $pts نقطة');
+                        toast(context, trf('شكراً! ربحت {0} نقطة', [pts]));
                         setState(() => _future = repoOf(context).videoReviews());
                       }
                     },
@@ -82,7 +83,7 @@ class _VideosScreenState extends State<VideosScreen> {
               top: MediaQuery.paddingOf(context).top + 8,
               end: 12,
               child: Tappable(
-                label: 'إغلاق',
+                label: tr('إغلاق'),
                 onTap: _close,
                 child: Container(
                   width: 40,
@@ -160,7 +161,7 @@ class _VideoPageState extends State<_VideoPage> {
         fit: StackFit.expand,
         children: [
           if (_failed)
-            const Center(child: Text('ما گدرنا نشغّل هذا الفيديو', style: TextStyle(color: Colors.white)))
+            const Center(child: Text(tr('ما گدرنا نشغّل هذا الفيديو'), style: TextStyle(color: Colors.white)))
           else if (c != null && c.value.isInitialized)
             Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c)))
           else
@@ -205,7 +206,7 @@ class _VideoPageState extends State<_VideoPage> {
                 if (place != null) ...[
                   const SizedBox(height: 12),
                   Tappable(
-                    label: 'روح لصفحة ${place.name}',
+                    label: trf('روح لصفحة {0}', [(place.name)]),
                     onTap: () => context.push('/place/${place.id}'),
                     child: Container(
                       height: 40,
@@ -214,7 +215,7 @@ class _VideoPageState extends State<_VideoPage> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('شوف ${place.name}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                          Text(trf('شوف {0}', [(place.name)]), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                           const SizedBox(width: 6),
                           const Icon(AppIcons.right_chevron, size: 14),
                         ],

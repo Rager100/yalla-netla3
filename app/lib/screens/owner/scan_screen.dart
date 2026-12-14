@@ -8,6 +8,7 @@ import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
 import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
 
 /// The cashier scans a guest's offer QR inside the app, so it no longer
 /// depends on the phone's camera app opening our link. Typing the code stays
@@ -47,7 +48,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
       }
     }
     if (mounted && _wrong == null) {
-      setState(() => _wrong = 'هذا مو كود وين نطلع. خلي الزبون يفتح العرض ويطلّع الكود.');
+      setState(() => _wrong = tr('هذا مو كود وين نطلع. خلي الزبون يفتح العرض ويطلّع الكود.'));
     }
   }
 
@@ -88,23 +89,23 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
                 children: [
                   Row(
                     children: [
-                      _RoundButton(icon: AppIcons.xmark, label: 'سد', onTap: () => context.pop()),
+                      _RoundButton(icon: AppIcons.xmark, label: tr('سد'), onTap: () => context.pop()),
                       const Spacer(),
                       ValueListenableBuilder(
                         valueListenable: _controller,
                         builder: (_, state, __) => _RoundButton(
                           icon: state.torchState == TorchState.on ? AppIcons.bolt_fill : AppIcons.bolt,
-                          label: 'الضوء',
+                          label: tr('الضوء'),
                           onTap: _controller.toggleTorch,
                         ),
                       ),
                     ],
                   ),
                   const Spacer(),
-                  Text('وجّه الكاميرا على كود الزبون',
+                  Text(tr('وجّه الكاميرا على كود الزبون'),
                       style: Txt.title3.copyWith(color: Colors.white), textAlign: TextAlign.center),
                   const SizedBox(height: 6),
-                  Text(_wrong ?? 'يمسحه لحاله، ما تحتاج تضغط شي.',
+                  Text(_wrong ?? tr('يمسحه لحاله، ما تحتاج تضغط شي.'),
                       style: Txt.secondary.copyWith(color: Colors.white70), textAlign: TextAlign.center),
                   const SizedBox(height: 18),
                   SizedBox(
@@ -113,7 +114,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       onPressed: _type,
-                      child: Text('اكتب الكود بيدك', style: Txt.headline.copyWith(color: AppColors.accent)),
+                      child: Text(tr('اكتب الكود بيدك'), style: Txt.headline.copyWith(color: AppColors.accent)),
                     ),
                   ),
                 ],
@@ -166,12 +167,12 @@ class _CameraProblem extends StatelessWidget {
             children: [
               const Icon(AppIcons.camera, color: Colors.white, size: 44),
               const SizedBox(height: 12),
-              Text('الكاميرا مو شغالة', style: Txt.title3.copyWith(color: Colors.white)),
+              Text(tr('الكاميرا مو شغالة'), style: Txt.title3.copyWith(color: Colors.white)),
               const SizedBox(height: 6),
-              Text('اسمح للتطبيق يستخدم الكاميرا من الإعدادات، أو اكتب الكود بيدك.',
+              Text(tr('اسمح للتطبيق يستخدم الكاميرا من الإعدادات، أو اكتب الكود بيدك.'),
                   style: Txt.secondary.copyWith(color: Colors.white70), textAlign: TextAlign.center),
               const SizedBox(height: 16),
-              CupertinoButton.filled(onPressed: onType, child: const Text('اكتب الكود')),
+              CupertinoButton.filled(onPressed: onType, child: const Text(tr('اكتب الكود'))),
             ],
           ),
         ),
