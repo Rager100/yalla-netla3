@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -27,9 +28,9 @@ import 'package:yalla_netla3/screens/user/search_screen.dart';
 import 'package:yalla_netla3/screens/user/trips_screen.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
-import 'package:yalla_netla3/theme/app_icons.dart';
+
 import 'package:yalla_netla3/theme/yalla_theme.dart';
-import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+
 import 'package:yalla_netla3/l10n/tr.dart';
 
 Future<void> main() async {
@@ -59,11 +60,21 @@ final _router = GoRouter(
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => NavShell(shell: shell),
       branches: [
-        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/', builder: (_, __) => const ExploreScreen())]),
-        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/map', builder: (_, __) => const MapScreen())]),
-        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/trips', builder: (_, __) => const TripsScreen())]),
-        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/review', builder: (_, __) => const ReviewScreen())]),
-        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [
+        StatefulShellBranch(
+            observers: [CNTabBarRouteObserver()],
+            routes: [GoRoute(path: '/', builder: (_, __) => const ExploreScreen())]),
+        StatefulShellBranch(
+            observers: [CNTabBarRouteObserver()],
+            routes: [GoRoute(path: '/map', builder: (_, __) => const MapScreen())]),
+        StatefulShellBranch(
+            observers: [CNTabBarRouteObserver()],
+            routes: [GoRoute(path: '/trips', builder: (_, __) => const TripsScreen())]),
+        StatefulShellBranch(
+            observers: [CNTabBarRouteObserver()],
+            routes: [GoRoute(path: '/review', builder: (_, __) => const ReviewScreen())]),
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
           GoRoute(
             path: '/account',
             builder: (_, __) => const AccountScreen(),
@@ -234,83 +245,95 @@ class _IosScrollBehavior extends MaterialScrollBehavior {
       const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 }
 
-/// The iPhone tab bar itself (UIKit's): Liquid Glass on iOS 26 and later,
-/// SF Symbols, right-to-left with the app. Pages scroll under it.
 class NavShell extends StatelessWidget {
   const NavShell({super.key, required this.shell});
-
   final StatefulNavigationShell shell;
-
-  /// Room the floating bar takes above the home indicator.
-  static const barHeight = 62.0;
-
-  // (SF Symbol, selected SF Symbol, Cupertino icon, selected Cupertino icon, label)
-  static List<(String,String,IconData,IconData,String)> get _items => [
-    ('house', 'house.fill', AppIcons.house, AppIcons.house_fill, tr('الرئيسية')),
-    ('map', 'map.fill', AppIcons.map, AppIcons.map_fill, tr('الخريطة')),
-    ('heart', 'heart.fill', AppIcons.heart, AppIcons.heart_fill, tr('طلعاتي')),
-    ('star.bubble', 'star.bubble.fill', AppIcons.square_pencil, AppIcons.square_pencil_fill, tr('قيّم')),
-    ('person.crop.circle', 'person.crop.circle.fill', AppIcons.person_crop_circle,
-        AppIcons.person_crop_circle_fill, tr('حسابي')),
-  ];
-
-  void _go(int i) {
-    HapticFeedback.selectionClick();
-    shell.goBranch(i, initialLocation: i == shell.currentIndex);
-  }
 
   @override
   Widget build(BuildContext context) {
-    // The web build (previews, CI screenshots) and Android: Flutter's Cupertino bar.
-    if (!onIOSApp) {
-      return Scaffold(
-        extendBody: true,
-        body: shell,
-        bottomNavigationBar: CupertinoTabBar(
-          currentIndex: shell.currentIndex,
-          activeColor: AppColors.accentInk,
-          inactiveColor: AppColors.secondary,
-          iconSize: 26,
-          backgroundColor: AppColors.barBg,
-          border: Border(top: BorderSide(color: AppColors.barLine, width: 0.0)),
-          onTap: _go,
-          items: [
-            for (final (_, _, icon, active, label) in _items)
-              BottomNavigationBarItem(icon: Icon(icon), activeIcon: Icon(active), label: label),
-          ],
-        ),
-      );
-    }
+    final items = [
+      (Icons.search_rounded, isEn ? 'Explore' : 'استكشف'),
+      (Icons.map_outlined, isEn ? 'Map' : 'الخريطة'),
+      (Icons.favorite_border, isEn ? 'Trips' : 'طلعاتي'),
+      (Icons.chat_bubble_outline, isEn ? 'Review' : 'قيّم'),
+      (Icons.account_circle_outlined, isEn ? 'Account' : 'حسابي'),
+    ];
     final mq = MediaQuery.of(context);
+    final keyboard = mq.viewInsets.bottom > 0;
+    final bottom = mq.padding.bottom + 72;
     return Scaffold(
-      body: Stack(
-        children: [
+        resizeToAvoidBottomInset: false,
+        body: Stack(children: [
           MediaQuery(
-            data: mq.copyWith(
-              padding: mq.padding.copyWith(bottom: mq.padding.bottom + barHeight),
-              viewPadding: mq.viewPadding.copyWith(bottom: mq.viewPadding.bottom + barHeight),
-            ),
-            child: shell,
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: SafeArea(
-              top: false,
-              child: CNTabBar(
-                items: [
-                  for (final (icon, active, _, _, label) in _items)
-                    CNTabBarItem(label: label, icon: CNSymbol(icon), activeIcon: CNSymbol(active)),
-                ],
-                currentIndex: shell.currentIndex,
-                tint: AppColors.accentInk,
-                onTap: _go,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+              data: mq.copyWith(
+                  padding: mq.padding.copyWith(bottom: keyboard ? 0 : bottom),
+                  viewPadding: mq.viewPadding.copyWith(bottom: bottom)),
+              child: shell),
+          if (!keyboard)
+            Positioned(
+                left: 16,
+                right: 16,
+                bottom: mq.padding.bottom + 5,
+                child: Center(
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 540),
+                        child: _TabSurface(
+                            child: Row(children: [
+                          for (final (i, (icon, label)) in items.indexed) _tab(i, icon, label)
+                        ])))))
+        ]));
+  }
+
+  Widget _tab(int index, IconData icon, String label) {
+    final selected = shell.currentIndex == index;
+    final ink = selected ? AppColors.accentInk : AppColors.label;
+    return Expanded(
+        child: Semantics(
+            selected: selected,
+            button: true,
+            child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  shell.goBranch(index, initialLocation: selected);
+                },
+                child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    height: 50,
+                    decoration: BoxDecoration(
+                        color: selected ? AppColors.accentInk.withValues(alpha: .13) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(27)),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(icon, size: 22, color: ink),
+                      const SizedBox(height: 2),
+                      FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child:
+                              Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ink)))
+                    ])))));
+  }
+}
+
+class _TabSurface extends StatelessWidget {
+  const _TabSurface({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(36);
+    return Container(
+        decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 15, offset: Offset(0, 4))]),
+        child: ClipRRect(
+            borderRadius: radius,
+            child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                        color: AppColors.surface.withValues(alpha: .84),
+                        borderRadius: radius,
+                        border: Border.all(color: AppColors.label.withValues(alpha: .12))),
+                    child: child))));
   }
 }

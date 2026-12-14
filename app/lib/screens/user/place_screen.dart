@@ -41,6 +41,9 @@ class _PlaceScreenState extends State<PlaceScreen> {
     _reviews = _loadReviews();
     _menu = repoOf(context).menu(widget.placeId).catchError((_) => <MenuItem>[]);
     repoOf(context).logEvent(widget.placeId, 'view');
+    WidgetsBinding.instance.addPostFrameCallback((_){
+      if(mounted)context.read<AppState>().recordVisit(widget.placeId);
+    });
   }
 
   @override

@@ -14,22 +14,29 @@ BoxDecoration panel({Color? color, double radius = 16}) => BoxDecoration(
     boxShadow: [BoxShadow(color: Color(0x140E0800), blurRadius: 9, offset: Offset(0, 3))]);
 
 class OutlyHeader extends StatelessWidget {
-  const OutlyHeader({super.key, this.back});
+  const OutlyHeader({super.key, this.back, this.trailing, this.heading});
+  final Widget? trailing;
+  final String? heading;
   final VoidCallback? back;
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     return Row(children: [
       if (back != null) IconButton(onPressed: back, icon: const BackButtonIcon()),
-      Text('Outly',
-          style: TextStyle(
-              fontFamily: 'Outly',
-              fontSize: 34,
-              fontStyle: FontStyle.italic,
-              color: AppColors.isDark ? Colors.white : const Color(0xff071653))),
-      Padding(
-          padding: const EdgeInsets.only(bottom: 25), child: Icon(Icons.auto_awesome, size: 16, color: AppColors.accentInk)),
-      const Spacer(),
+      if (heading != null)
+        Expanded(child: Text(heading!, style: Txt.largeTitle, maxLines: 1, overflow: TextOverflow.ellipsis))
+      else ...[
+        Text('Outly',
+            style: TextStyle(
+                fontFamily: 'Outly',
+                fontSize: 34,
+                fontStyle: FontStyle.italic,
+                color: AppColors.isDark ? Colors.white : const Color(0xff071653))),
+        Padding(
+            padding: const EdgeInsets.only(bottom: 25),
+            child: Icon(Icons.auto_awesome, size: 16, color: AppColors.accentInk)),
+        const Spacer()
+      ],
       IconButton(
           tooltip: isEn ? 'Updates' : 'المستجدات',
           style: IconButton.styleFrom(backgroundColor: AppColors.surface),
@@ -38,7 +45,8 @@ class OutlyHeader extends StatelessWidget {
               context: context,
               builder: (ctx) => SafeArea(
                       child: ListView(shrinkWrap: true, children: [
-                    ListTile(title: Text(isEn ? 'Latest offers & events' : 'آخر العروض والفعاليات', style: Txt.title3)),
+                    ListTile(
+                        title: Text(isEn ? 'Latest offers & events' : 'آخر العروض والفعاليات', style: Txt.title3)),
                     if (app.offers.isEmpty && app.events.isEmpty)
                       ListTile(title: Text(isEn ? 'No updates yet' : 'ماكو جديد حالياً')),
                     for (final item in [
@@ -53,12 +61,13 @@ class OutlyHeader extends StatelessWidget {
                             context.push('/place/${item.$2}');
                           })
                   ])))),
-      IconButton(
-          tooltip: isEn ? 'Profile' : 'حسابي',
-          onPressed: () => context.go('/account'),
-          icon: app.profile == null
-              ? const Icon(Icons.account_circle_outlined, size: 32)
-              : Avatar(name: app.profile!.displayName))
+      trailing ??
+          IconButton(
+              tooltip: isEn ? 'Profile' : 'حسابي',
+              onPressed: () => context.go('/account'),
+              icon: app.profile == null
+                  ? const Icon(Icons.account_circle_outlined, size: 32)
+                  : Avatar(name: app.profile!.displayName))
     ]);
   }
 }
@@ -70,7 +79,9 @@ class OutlyTitle extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Stack(children: [
           PositionedDirectional(
-              bottom: 3, end: 5, child: Transform.rotate(angle: -.05, child: Container(width: 76, height: 4, color: lime))),
+              bottom: 3,
+              end: 5,
+              child: Transform.rotate(angle: -.05, child: Container(width: 76, height: 4, color: lime))),
           Text(title, style: Txt.largeTitle.copyWith(letterSpacing: -1))
         ]),
         Text(subtitle, style: Txt.footnote),

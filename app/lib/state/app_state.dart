@@ -11,7 +11,13 @@ import 'package:yalla_netla3/models/models.dart';
 /// each screen directly from [Repository].
 class AppState extends ChangeNotifier {
   AppState(this.repo) {
+    var viewer = repo.currentUser?.id;
     _authSub = repo.authChanges.listen((data) {
+      final id = repo.currentUser?.id;
+      if (id != viewer) {
+        _recent.clear();
+        viewer = id;
+      }
       if (data.event == AuthChangeEvent.signedIn ||
           data.event == AuthChangeEvent.signedOut ||
           data.event == AuthChangeEvent.userUpdated ||
@@ -24,6 +30,16 @@ class AppState extends ChangeNotifier {
 
   final Repository repo;
   StreamSubscription<AuthState>? _authSub;
+
+  // Session-only history. Keep only IDs so refreshed places replace stale ratings.
+  final _recent = <String>[];
+  List<Place> get recentPlaces => _recent.map(placeById).whereType<Place>().toList();
+  void recordVisit(String id) {
+    _recent.remove(id);
+    _recent.insert(0, id);
+    if (_recent.length > 10) _recent.removeLast();
+    notifyListeners();
+  }
 
   List<Place> places = [];
   bool placesLoading = true;

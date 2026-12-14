@@ -17,6 +17,7 @@ import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/widgets/outly.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
 
 // ─────────────────────────────────────────────────────────────── shared form parts
@@ -1052,77 +1053,222 @@ class OfferCard extends StatelessWidget {
 
 Future<void> showMenuSheet(BuildContext context, Place place, List<MenuItem> items) {
   repoOf(context).logEvent(place.id, 'menu');
-  final sections = <String, List<MenuItem>>{};
-  for (final i in items) {
-    sections.putIfAbsent(i.section, () => []).add(i);
-  }
-  return showAppSheet<void>(
-    context,
-    title: tr('المنيو'),
-    builder: (_) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(place.name, style: Txt.secondary),
-        if (items.isEmpty) EmptyNote(tr('المكان ما نزّل المنيو بعد.')),
-        for (final e in sections.entries) ...[
-          FieldLabel(e.key),
-          for (final i in e.value) MenuRow(item: i),
-        ],
-        const SizedBox(height: 10),
-        Text(tr('الأسعار من المكان وممكن تتغير.'), style: Txt.footnote, textAlign: TextAlign.center),
-      ],
-    ),
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AppColors.bg,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+    builder: (_) => _VenueMenu(place: place, items: items.where((i) => i.available).toList()),
   );
+}
+
+class _VenueMenu extends StatefulWidget {
+  const _VenueMenu({required this.place, required this.items});
+  final Place place;
+  final List<MenuItem> items;
+  @override
+  State<_VenueMenu> createState() => _VenueMenuState();
+}
+
+class _VenueMenuState extends State<_VenueMenu> {
+  String? section;
+  String query = '';
+  @override
+  Widget build(BuildContext context) {
+    final sections = widget.items.map((item) => item.section).toSet();
+    final results = widget.items
+        .where(
+          (item) =>
+              (section == null || item.section == section) &&
+              normalizeArabic('${item.name} ${item.description ?? ""} ${item.section}').contains(query),
+        )
+        .toList();
+    final groups = <String, List<MenuItem>>{};
+    for (final item in results) {
+      (groups[item.section] ??= []).add(item);
+    }
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: FractionallySizedBox(
+          heightFactor: .92,
+          child: CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 10, 12),
+                  child: Row(
+                    children: [
+                      if (widget.place.photos.isNotEmpty) ...[
+                        PlaceImage(url: widget.place.photos.first, height: 58, width: 58, radius: 14),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.place.name,
+                              style: Txt.footnote,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(isEn ? 'Menu' : 'المنيو', style: Txt.title1),
+                          ],
+                        ),
+                      ),
+                      CloseCircleButton(onTap: () => Navigator.pop(context)),
+                    ],
+                  ),
+                ),
+              ),
+              if (widget.items.isEmpty)
+                SliverToBoxAdapter(
+                  child: EmptyNote(isEn ? 'This place hasn’t posted a menu yet.' : 'المكان ما نزّل المنيو بعد.'),
+                )
+              else ...[
+                PinnedHeaderSliver(
+                  child: ColoredBox(
+                    color: AppColors.bg,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                          child: TextField(
+                            onChanged: (value) => setState(() => query = normalizeArabic(value)),
+                            decoration: InputDecoration(
+                              prefixIcon: const Icon(Icons.search),
+                              hintText: isEn ? 'Search the menu' : 'دَوّر بالمنيو',
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            children: [
+                              for (final name in <String?>[null, ...sections])
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(end: 7),
+                                  child: ChoiceChip(
+                                    shape: const StadiumBorder(),
+                                    showCheckmark: false,
+                                    selected: section == name,
+                                    selectedColor: AppColors.accent,
+                                    label: Text(
+                                      name ?? (isEn ? 'All' : 'الكل'),
+                                      style: TextStyle(color: section == name ? Colors.white : AppColors.label),
+                                    ),
+                                    onSelected: (_) => setState(() => section = name),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  sliver: SliverList.list(
+                    children: [
+                      if (results.isEmpty) EmptyNote(isEn ? 'No matching items' : 'ماكو أصناف مطابقة'),
+                      for (final group in groups.entries) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Text(group.key, style: Txt.title3),
+                        ),
+                        for (final item in group.value) MenuRow(item: item),
+                      ],
+                      const SizedBox(height: 14),
+                      Text(
+                        isEn
+                            ? 'Prices are provided by the venue and may change.'
+                            : 'الأسعار من المكان وممكن تتغير.',
+                        style: Txt.footnote,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class MenuRow extends StatelessWidget {
   const MenuRow({super.key, required this.item, this.onDelete});
   final MenuItem item;
   final VoidCallback? onDelete;
-
   @override
   Widget build(BuildContext context) {
+    final photo = item.photoUrl;
     final price = item.price;
-    final del = onDelete;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: panel(),
+      padding: const EdgeInsets.all(12),
       child: Row(
         children: [
+          if (photo != null && photo.isNotEmpty) ...[
+            PlaceImage(url: photo, width: 74, height: 80, radius: 12),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(child: Text(item.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-                    if (item.popular) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(6)),
-                        child: Text(tr('الأكثر طلباً'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
-                      ),
-                    ],
-                  ],
-                ),
-                if (item.description != null) Text(item.description!, style: Txt.footnote),
+                if (item.popular)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xffeefaa1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      isEn ? 'Popular' : 'الأكثر طلباً',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black),
+                    ),
+                  ),
+                Text(item.name, style: Txt.headline),
+                if (item.description?.isNotEmpty == true) Text(item.description!, style: Txt.footnote),
+                if (price != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 7),
+                    child: Text(
+                      isEn ? '${formatCount(price)} IQD' : formatIqd(price),
+                      style: Txt.subhead.copyWith(fontWeight: FontWeight.w700, color: AppColors.accentInk),
+                    ),
+                  ),
               ],
             ),
           ),
-          if (price != null) Text(formatIqd(price), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          if (del != null)
+          if (onDelete != null)
             Tappable(
-              label: trf('احذف {0}', [(item.name)]),
-              onTap: del,
-              child: SizedBox(width: 40, height: 40, child: Icon(AppIcons.trash, size: 18, color: AppColors.danger)),
+              label: trf('احذف {0}', [item.name]),
+              onTap: onDelete,
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(AppIcons.trash, size: 18, color: AppColors.danger),
+              ),
             ),
         ],
       ),
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────── taxi
 
 const _balyAppStore = 'https://apps.apple.com/iq/app/id1590560595';
 const _balyWeb = 'https://baly.iq';

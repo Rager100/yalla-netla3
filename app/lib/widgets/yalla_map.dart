@@ -51,8 +51,14 @@ const _night = <double>[
 
 /// OpenStreetMap tiles. Before a large public launch, move to a commercial
 /// tile provider (MapTiler, Stadia, …): OSM's own servers are for light use.
-TileLayer baseTiles() {
-  final matrix = AppColors.isDark ? _night : _soften;
+TileLayer baseTiles({bool warm=false}) {
+  const paper = <double>[
+    .82,.09,.03,0,18,
+    .04,.84,.04,0,13,
+    .04,.08,.79,0,8,
+    0,0,0,1,0,
+  ];
+  final matrix = AppColors.isDark ? _night : warm ? paper : _soften;
   return TileLayer(
     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     userAgentPackageName: 'app.yallanetla3.ios',

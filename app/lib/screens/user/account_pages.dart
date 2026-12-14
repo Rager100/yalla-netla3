@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/member_card.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:yalla_netla3/widgets/outly.dart';
@@ -130,7 +131,8 @@ class ProfileScreen extends StatelessWidget {
     final p = app.profile;
     final code = p?.friendCode;
     return InlinePage(
-      title: tr('الملف الشخصي'),
+      background: AppColors.bg,
+      title: isEn ? 'Edit profile' : 'تعديل الملف الشخصي',
       previousTitle: _back,
       onRefresh: app.signedIn ? app.refreshProfile : null,
       children: [
@@ -139,44 +141,34 @@ class ProfileScreen extends StatelessWidget {
         else if (p == null)
           const _Loading()
         else ...[
-          const SizedBox(height: 8),
-          Center(child: Avatar(name: p.displayName, size: 88)),
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-            child: Text(p.displayName, style: Txt.title2, textAlign: TextAlign.center),
-          ),
-          const SizedBox(height: 6),
-          Center(child: _Pill(levelFor(p.points).title)),
-          const SizedBox(height: 8),
-          _section(
-            footer: Text(tr('اسمك يبين ويا تقييماتك وبترتيب الربع.')),
-            children: [
-              CupertinoListTile(
-                title: Text(tr('الاسم')),
-                additionalInfo: Text(p.displayName),
-                trailing: const CupertinoListTileChevron(),
-                onTap: () => _editName(context, p.displayName),
-              ),
-              if (code != null)
-                CupertinoListTile(
-                  title: Text(tr('كود الصداقة')),
-                  additionalInfo: Text(code, textDirection: TextDirection.ltr),
-                  trailing: Icon(AppIcons.doc_on_doc, size: 18, color: AppColors.secondary),
-                  onTap: () => _copyCode(context, code),
-                ),
-              CupertinoListTile(
-                title: Text(tr('المستوى')),
-                additionalInfo: Text(levelFor(p.points).title),
-                trailing: const CupertinoListTileChevron(),
-                onTap: () => context.push('/account/levels'),
-              ),
-              CupertinoListTile(
-                title: Text(tr('عضو من')),
-                additionalInfo: Text(formatMonthYear(p.createdAt)),
-              ),
-            ],
-          ),
+          Material(
+              color: AppColors.bg,
+              child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    MemberIdentity(p, onEdit: () => _editName(context, p.displayName)),
+                    Text(
+                        isEn ? 'Your name appears on reviews and friend rankings.' : 'اسمك يبين ويا تقييماتك وبترتيب الربع.',
+                        style: Txt.footnote),
+                    const SizedBox(height: 18),
+                    if (code != null) ...[
+                      Container(
+                          decoration: panel(),
+                          child: Material(
+                              type: MaterialType.transparency,
+                              child: ListTile(
+                                  leading: Icon(Icons.people_outline, color: AppColors.accentInk),
+                                  title: Text(isEn ? 'Friend code' : 'كود الصداقة'),
+                                  subtitle: Text(code, textDirection: TextDirection.ltr, style: Txt.headline),
+                                  trailing: const Icon(Icons.copy_outlined, size: 20),
+                                  onTap: () => _copyCode(context, code)))),
+                      const SizedBox(height: 16)
+                    ],
+                    MemberCard(p.points),
+                    TextButton(
+                        onPressed: () => context.push('/account/levels'),
+                        child: Text(isEn ? 'Levels & benefits' : 'المستويات والمزايا'))
+                  ]))),
         ],
       ],
     );
@@ -248,7 +240,6 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final points = app.profile?.points ?? 0;
-    final next = nextLevel(points);
     final now = DateTime.now();
     return InlinePage(
       title: tr('محفظة النقاط'),
@@ -272,46 +263,8 @@ class _WalletScreenState extends State<WalletScreen> {
                     const OutlyHeader(),
                     OutlyTitle(isEn ? 'Rewards & Membership' : 'المكافآت والعضوية',
                         isEn ? 'Earn points and unlock benefits with Outly.' : 'اجمع نقاط وافتح مزايا جديدة ويا Outly.'),
-                    Row(children: [
-                      Expanded(
-                          child: Container(
-                              decoration: panel(color: AppColors.accent),
-                              padding: const EdgeInsets.all(14),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(isEn ? 'YOUR POINTS' : 'نقاطك', style: Txt.caption.copyWith(color: Colors.white)),
-                                Text(formatCount(points), style: Txt.largeTitle.copyWith(color: Colors.white)),
-                                const Icon(Icons.toll_outlined, color: lime, size: 20)
-                              ]))),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: InkWell(
-                              onTap: () => context.push('/account/levels'),
-                              child: Container(
-                                  decoration: panel(),
-                                  padding: const EdgeInsets.all(14),
-                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    Text(isEn ? 'MEMBERSHIP' : 'عضويتك', style: Txt.caption),
-                                    FittedBox(child: Text(levelFor(points).title, style: Txt.title1)),
-                                    const Icon(Icons.workspace_premium_outlined, size: 26)
-                                  ]))))
-                    ]),
-                    if (next != null)
-                      Container(
-                          margin: const EdgeInsets.symmetric(vertical: 12),
-                          padding: const EdgeInsets.all(14),
-                          decoration: panel(),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(isEn ? 'Progress to ${next.title}' : 'تقدّمك نحو ${next.title}', style: Txt.title3),
-                            Text(trf('باقيلك {0} نقطة حتى توصل لمستوى «{1}».', [formatCount(next.min - points), next.title]),
-                                style: Txt.footnote),
-                            const SizedBox(height: 8),
-                            LinearProgressIndicator(
-                                value: points / next.min,
-                                minHeight: 9,
-                                borderRadius: BorderRadius.circular(8),
-                                color: AppColors.accent,
-                                backgroundColor: AppColors.fillStrong)
-                          ])),
+                    MemberCard(points, wallet: true),
+                    const SizedBox(height: 18),
                     Text(isEn ? 'How to Earn Points' : tr('شلون تجمع نقاط'), style: Txt.title3),
                     SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
