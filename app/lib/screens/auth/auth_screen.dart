@@ -122,7 +122,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 FilledButton.icon(
                   onPressed: _busy ? null : _apple,
                   icon: const Icon(Icons.apple, size: 22),
-                  label: const Text(tr('المتابعة بـ Apple')),
+                  label: Text(tr('المتابعة بـ Apple')),
                 ),
                 const SizedBox(height: 18),
                 Row(
@@ -138,7 +138,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 width: double.infinity,
                 child: CupertinoSlidingSegmentedControl<bool>(
                   groupValue: _signUp,
-                  children: const {
+                  children: {
                     false: Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(tr('دخول'))),
                     true: Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(tr('حساب جديد'))),
                   },
@@ -156,7 +156,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   textInputAction: TextInputAction.next,
                   maxLength: 40,
                   autofillHints: const [AutofillHints.name],
-                  decoration: const InputDecoration(hintText: tr('مثلاً: علي'), counterText: ''),
+                  decoration: InputDecoration(hintText: tr('مثلاً: علي'), counterText: ''),
                   validator: (v) => (v == null || v.trim().isEmpty) ? tr('اكتب اسمك') : null,
                 ),
               ],

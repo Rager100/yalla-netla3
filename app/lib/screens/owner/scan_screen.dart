@@ -172,7 +172,7 @@ class _CameraProblem extends StatelessWidget {
               Text(tr('اسمح للتطبيق يستخدم الكاميرا من الإعدادات، أو اكتب الكود بيدك.'),
                   style: Txt.secondary.copyWith(color: Colors.white70), textAlign: TextAlign.center),
               const SizedBox(height: 16),
-              CupertinoButton.filled(onPressed: onType, child: const Text(tr('اكتب الكود'))),
+              CupertinoButton.filled(onPressed: onType, child: Text(tr('اكتب الكود'))),
             ],
           ),
         ),

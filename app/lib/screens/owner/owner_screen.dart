@@ -82,7 +82,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
         },
         children: [
           if (memberships.isEmpty)
-            const EmptyNote(tr('حسابك مو مربوط بأي مكان.'), icon: AppIcons.building_2_fill)
+            EmptyNote(tr('حسابك مو مربوط بأي مكان.'), icon: AppIcons.building_2_fill)
           else ...[
             if (memberships.length > 1) ...[
               const SizedBox(height: 4),
@@ -112,7 +112,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.pad, 18, Gap.pad, 14),
               child: AppSegmented(
-                labels: const [tr('الأرقام'), tr('الحجوزات'), tr('العروض'), tr('المنيو')],
+                labels: [tr('الأرقام'), tr('الحجوزات'), tr('العروض'), tr('المنيو')],
                 index: _tab,
                 label: tr('أقسام لوحة المطعم'),
                 onChanged: (v) => setState(() => _tab = v),
@@ -224,7 +224,7 @@ class _OwnerHero extends StatelessWidget {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(tr('جابلك وين نطلع آخر 30 يوم'),
+                            Text(tr('جابلك وين نطلع آخر 30 يوم'),
                                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _soft)),
                             Text(
                               s == null ? '…' : trf('{0} زبون', [(formatCount(s.broughtGuests))]),
@@ -384,7 +384,7 @@ class _NumbersTab extends StatelessWidget {
           },
         ),
         const SizedBox(height: 22),
-        const SectionHeader(tr('تقييمات تستنى ردك')),
+        SectionHeader(tr('تقييمات تستنى ردك')),
         const SizedBox(height: 8),
         FutureBuilder<List<Review>>(
           future: reviews,
@@ -393,7 +393,7 @@ class _NumbersTab extends StatelessWidget {
             if (snap.connectionState == ConnectionState.waiting) {
               return const Padding(padding: EdgeInsets.all(20), child: CupertinoActivityIndicator());
             }
-            if (list.isEmpty) return const EmptyNote(tr('رديت على كل التقييمات.'), icon: AppIcons.checkmark_seal);
+            if (list.isEmpty) return EmptyNote(tr('رديت على كل التقييمات.'), icon: AppIcons.checkmark_seal);
             return Column(children: [for (final r in list) _ReplyCard(review: r, onReplied: onReplied)]);
           },
         ),
@@ -439,7 +439,7 @@ class _WeekChart extends StatelessWidget {
 
   // Saturday first, the Iraqi week.
   static const _order = [6, 7, 1, 2, 3, 4, 5];
-  static const _names = {6: tr('سبت'), 7: tr('أحد'), 1: tr('اثنين'), 2: tr('ثلاثاء'), 3: tr('أربعاء'), 4: tr('خميس'), 5: tr('جمعة')};
+  static Map<int,String> get _names => {6: tr('سبت'), 7: tr('أحد'), 1: tr('اثنين'), 2: tr('ثلاثاء'), 3: tr('أربعاء'), 4: tr('خميس'), 5: tr('جمعة')};
 
   @override
   Widget build(BuildContext context) {
@@ -451,7 +451,7 @@ class _WeekChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(tr('الحجوزات حسب اليوم'), style: Txt.headline),
+          Text(tr('الحجوزات حسب اليوم'), style: Txt.headline),
           const SizedBox(height: 10),
           if (maxV == 0)
             Text(tr('ماكو حجوزات بآخر 30 يوم بعد.'), style: Txt.footnote)
@@ -574,7 +574,7 @@ class _ReplyFormState extends State<_ReplyForm> {
           maxLines: 6,
           maxLength: 1000,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: tr('شكراً لزيارتك… ردك يشوفه الكل')),
+          decoration: InputDecoration(hintText: tr('شكراً لزيارتك… ردك يشوفه الكل')),
         ),
         const SizedBox(height: 8),
         FilledButton(
@@ -592,7 +592,7 @@ class _ReplyFormState extends State<_ReplyForm> {
                     }
                   }
                 },
-          child: const Text(tr('انشر الرد')),
+          child: Text(tr('انشر الرد')),
         ),
       ],
     );
@@ -617,7 +617,7 @@ class _BookingsTab extends StatelessWidget {
         }
         if (snap.hasError) return ErrorRetry(message: friendlyError(snap.error!), onRetry: onRetry);
         final list = snap.data ?? const [];
-        if (list.isEmpty) return const EmptyNote(tr('ماكو حجوزات جاية.'), icon: AppIcons.calendar);
+        if (list.isEmpty) return EmptyNote(tr('ماكو حجوزات جاية.'), icon: AppIcons.calendar);
         return Column(
           children: [
             for (final (b, guest) in list) _BookingCard(booking: b, guest: guest, onStatus: (s) => onStatus(b, s)),
@@ -678,7 +678,7 @@ class _BookingCard extends StatelessWidget {
                   child: FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                     onPressed: () => onStatus(BookingStatus.confirmed),
-                    child: const Text(tr('أكّد')),
+                    child: Text(tr('أكّد')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -690,7 +690,7 @@ class _BookingCard extends StatelessWidget {
                       side: BorderSide(color: AppColors.danger),
                     ),
                     onPressed: () => onStatus(BookingStatus.cancelled),
-                    child: const Text(tr('اعتذر')),
+                    child: Text(tr('اعتذر')),
                   ),
                 ),
               ],
@@ -718,7 +718,7 @@ class _OffersTab extends StatelessWidget {
       children: [
         SectionHeader(tr('العروض'), action: tr('عرض جديد'), onAction: () => _newOffer(context)),
         const SizedBox(height: 8),
-        if (offers.isEmpty) const EmptyNote(tr('ماكو عروض. العرض يجيب زباين، وكل كود ينمسح ينحسب بأرقامك.')),
+        if (offers.isEmpty) EmptyNote(tr('ماكو عروض. العرض يجيب زباين، وكل كود ينمسح ينحسب بأرقامك.')),
         for (final o in offers)
           _ItemCard(
             title: o.title,
@@ -742,7 +742,7 @@ class _OffersTab extends StatelessWidget {
         const SizedBox(height: 18),
         SectionHeader(tr('الفعاليات'), action: tr('فعالية جديدة'), onAction: () => _newEvent(context)),
         const SizedBox(height: 8),
-        if (events.isEmpty) const EmptyNote(tr('مباراة على الشاشة؟ ليلة موسيقى؟ ضيفها حتى تطلع بالرئيسية.')),
+        if (events.isEmpty) EmptyNote(tr('مباراة على الشاشة؟ ليلة موسيقى؟ ضيفها حتى تطلع بالرئيسية.')),
         for (final e in events)
           _ItemCard(
             title: e.title,
@@ -841,21 +841,21 @@ class _OfferFormState extends State<_OfferForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel(tr('العرض'), top: 0),
+        FieldLabel(tr('العرض'), top: 0),
         TextField(
           controller: _title,
           maxLength: 80,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: tr('مثلاً: خصم 10% على الفاتورة')),
+          decoration: InputDecoration(hintText: tr('مثلاً: خصم 10% على الفاتورة')),
         ),
-        const FieldLabel(tr('التفاصيل (اختياري)'), top: 4),
-        TextField(controller: _details, maxLength: 300, decoration: const InputDecoration(hintText: tr('مثلاً: من الأحد للأربعاء'))),
-        const FieldLabel(tr('لمنو؟'), top: 4),
+        FieldLabel(tr('التفاصيل (اختياري)'), top: 4),
+        TextField(controller: _details, maxLength: 300, decoration: InputDecoration(hintText: tr('مثلاً: من الأحد للأربعاء'))),
+        FieldLabel(tr('لمنو؟'), top: 4),
         SizedBox(
           width: double.infinity,
           child: CupertinoSlidingSegmentedControl<int>(
             groupValue: _minPoints,
-            children: const {
+            children: {
               0: Padding(padding: EdgeInsets.symmetric(vertical: 7), child: Text(tr('للكل'))),
               250: Padding(padding: EdgeInsets.symmetric(vertical: 7), child: Text(tr('مستكشف'))),
               500: Padding(padding: EdgeInsets.symmetric(vertical: 7), child: Text(tr('خبير طلعات'))),
@@ -881,7 +881,7 @@ class _OfferFormState extends State<_OfferForm> {
                     }
                   }
                 },
-          child: const Text(tr('نزّل العرض')),
+          child: Text(tr('نزّل العرض')),
         ),
       ],
     );
@@ -920,7 +920,7 @@ class _EventFormState extends State<_EventForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel(tr('نوعها'), top: 0),
+        FieldLabel(tr('نوعها'), top: 0),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -929,16 +929,16 @@ class _EventFormState extends State<_EventForm> {
               PillChip(label: k.label, icon: k.icon, active: _kind == k, onTap: () => setState(() => _kind = k)),
           ],
         ),
-        const FieldLabel(tr('العنوان')),
+        FieldLabel(tr('العنوان')),
         TextField(
           controller: _title,
           maxLength: 100,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: tr('مثلاً: نهائي الدوري على شاشة كبيرة')),
+          decoration: InputDecoration(hintText: tr('مثلاً: نهائي الدوري على شاشة كبيرة')),
         ),
-        const FieldLabel(tr('اليوم'), top: 4),
+        FieldLabel(tr('اليوم'), top: 4),
         DayStrip(selected: _day, days: 21, onChanged: (d) => setState(() => _day = d)),
-        const FieldLabel(tr('الساعة')),
+        FieldLabel(tr('الساعة')),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -947,8 +947,8 @@ class _EventFormState extends State<_EventForm> {
               PillChip(label: formatTime12(t), active: _time == t, onTap: () => setState(() => _time = t)),
           ],
         ),
-        const FieldLabel(tr('تفاصيل (اختياري)')),
-        TextField(controller: _details, maxLength: 300, decoration: const InputDecoration(hintText: tr('مثلاً: احجز قبل بساعة'))),
+        FieldLabel(tr('تفاصيل (اختياري)')),
+        TextField(controller: _details, maxLength: 300, decoration: InputDecoration(hintText: tr('مثلاً: احجز قبل بساعة'))),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _busy || _title.text.trim().length < 3 || startsAt.isBefore(DateTime.now())
@@ -966,7 +966,7 @@ class _EventFormState extends State<_EventForm> {
                     }
                   }
                 },
-          child: const Text(tr('ضيف الفعالية')),
+          child: Text(tr('ضيف الفعالية')),
         ),
       ],
     );
@@ -1002,7 +1002,7 @@ class _MenuTab extends StatelessWidget {
             if (snap.connectionState == ConnectionState.waiting)
               const Padding(padding: EdgeInsets.all(30), child: CupertinoActivityIndicator())
             else if (items.isEmpty)
-              const EmptyNote(tr('ضيف أكلاتك وأسعارها حتى الزبون يعرف شكد راح يدفع.'))
+              EmptyNote(tr('ضيف أكلاتك وأسعارها حتى الزبون يعرف شكد راح يدفع.'))
             else
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
@@ -1066,7 +1066,7 @@ class _MenuItemFormState extends State<_MenuItemForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel(tr('القسم'), top: 0),
+        FieldLabel(tr('القسم'), top: 0),
         if (widget.sections.length > 1) ...[
           Wrap(
             spacing: 8,
@@ -1079,9 +1079,9 @@ class _MenuItemFormState extends State<_MenuItemForm> {
           const SizedBox(height: 8),
         ],
         TextField(controller: _section, maxLength: 40, onChanged: (_) => setState(() {})),
-        const FieldLabel(tr('اسم الأكلة'), top: 4),
-        TextField(controller: _name, maxLength: 80, onChanged: (_) => setState(() {}), decoration: const InputDecoration(hintText: tr('مثلاً: كباب عراقي'))),
-        const FieldLabel(tr('السعر بالدينار'), top: 4),
+        FieldLabel(tr('اسم الأكلة'), top: 4),
+        TextField(controller: _name, maxLength: 80, onChanged: (_) => setState(() {}), decoration: InputDecoration(hintText: tr('مثلاً: كباب عراقي'))),
+        FieldLabel(tr('السعر بالدينار'), top: 4),
         TextField(
           controller: _price,
           keyboardType: TextInputType.number,
@@ -1089,11 +1089,11 @@ class _MenuItemFormState extends State<_MenuItemForm> {
           onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(hintText: '10000'),
         ),
-        const FieldLabel(tr('وصف (اختياري)')),
-        TextField(controller: _desc, maxLength: 200, decoration: const InputDecoration(hintText: tr('مثلاً: ويا خبز تنور وسلطة'))),
+        FieldLabel(tr('وصف (اختياري)')),
+        TextField(controller: _desc, maxLength: 200, decoration: InputDecoration(hintText: tr('مثلاً: ويا خبز تنور وسلطة'))),
         Row(
           children: [
-            const Expanded(child: Text(tr('من الأكثر طلباً'), style: Txt.body)),
+            Expanded(child: Text(tr('من الأكثر طلباً'), style: Txt.body)),
             CupertinoSwitch(value: _popular, activeTrackColor: AppColors.accentInk, onChanged: (v) => setState(() => _popular = v)),
           ],
         ),
@@ -1181,17 +1181,17 @@ class _VenueFormState extends State<_VenueForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel(tr('يفتح الساعة'), top: 0),
+        FieldLabel(tr('يفتح الساعة'), top: 0),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final t in opens) PillChip(label: clockWords(t), active: _open == t, onTap: () => setState(() => _open = t)),
         ]),
-        const FieldLabel(tr('يسد الساعة')),
+        FieldLabel(tr('يسد الساعة')),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final t in closes) PillChip(label: clockWords(t), active: _close == t, onTap: () => setState(() => _close = t)),
         ]),
         const SizedBox(height: 6),
         Text(tr('نفس الساعات لكل أيام الأسبوع.'), style: Txt.footnote),
-        const FieldLabel(tr('الخدمات')),
+        FieldLabel(tr('الخدمات')),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final a in Amenity.values)
             PillChip(
@@ -1202,20 +1202,20 @@ class _VenueFormState extends State<_VenueForm> {
             ),
         ]),
         if (_amenities.contains(Amenity.wifi)) ...[
-          const FieldLabel(tr('سرعة الواي فاي (ميگا)')),
+          FieldLabel(tr('سرعة الواي فاي (ميگا)')),
           TextField(controller: _wifi, keyboardType: TextInputType.number, textDirection: TextDirection.ltr),
         ],
-        const FieldLabel(tr('معدل صرف الشخص بالدينار')),
+        FieldLabel(tr('معدل صرف الشخص بالدينار')),
         TextField(controller: _price, keyboardType: TextInputType.number, textDirection: TextDirection.ltr,
             decoration: const InputDecoration(hintText: '12500')),
-        const FieldLabel(tr('رقم الهاتف')),
+        FieldLabel(tr('رقم الهاتف')),
         TextField(controller: _phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr,
             decoration: const InputDecoration(hintText: '07700000000')),
-        const FieldLabel(tr('واتساب (بدون +)')),
+        FieldLabel(tr('واتساب (بدون +)')),
         TextField(controller: _whatsapp, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr,
             decoration: const InputDecoration(hintText: '9647700000000')),
         const SizedBox(height: 20),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text(tr('احفظ'))),
+        FilledButton(onPressed: _busy ? null : _save, child: Text(tr('احفظ'))),
       ],
     );
   }

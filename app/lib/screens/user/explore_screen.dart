@@ -35,7 +35,7 @@ class ExploreScreen extends StatelessWidget {
     final openNow = ranked.where((p) => openStatus(p.hours, now).isOpen).toList();
 
     return LargeTitlePage(
-      title: tr('وين نطلع؟'),
+      title: 'Outly',
       trailing: _PointsPill(points: app.profile?.points),
       onRefresh: app.loadPlaces,
       children: [
@@ -71,7 +71,7 @@ class ExploreScreen extends StatelessWidget {
           ],
           if (app.offers.isNotEmpty) ...[
             const SizedBox(height: 30),
-            const SectionHeader(tr('عروض اليوم'), subtitle: tr('خذ الكود وورّيه للكاشير')),
+            SectionHeader(tr('عروض اليوم'), subtitle: tr('خذ الكود وورّيه للكاشير')),
             const SizedBox(height: 12),
             SizedBox(
               height: 195,
@@ -86,7 +86,7 @@ class ExploreScreen extends StatelessWidget {
           ],
           if (app.events.isNotEmpty) ...[
             const SizedBox(height: 30),
-            const SectionHeader(tr('فعاليات هالأسبوع'), subtitle: tr('مباريات، موسيقى، وأكثر')),
+            SectionHeader(tr('فعاليات هالأسبوع'), subtitle: tr('مباريات، موسيقى، وأكثر')),
             const SizedBox(height: 12),
             for (final e in app.events.take(4))
               Padding(
@@ -98,12 +98,12 @@ class ExploreScreen extends StatelessWidget {
           const _VideosCard(),
           if (featured.isNotEmpty) ...[
             const SizedBox(height: 30),
-            const SectionHeader(tr('الأفضل ببغداد'), subtitle: tr('اختيار الناس 2026')),
+            SectionHeader(tr('الأفضل ببغداد'), subtitle: tr('اختيار الناس 2026')),
             const SizedBox(height: 12),
             PlaceCarousel(places: featured, cardWidth: 280, imageHeight: 200, badge: tr('الأفضل 2026')),
           ],
           const SizedBox(height: 22),
-          const SectionHeader(tr('شنو مزاجك اليوم؟')),
+          SectionHeader(tr('شنو مزاجك اليوم؟')),
           const SizedBox(height: 10),
           ChipsRow(children: [
             for (final m in Mood.values)
@@ -120,7 +120,7 @@ class ExploreScreen extends StatelessWidget {
             PlaceCarousel(places: restaurants),
           ],
           const SizedBox(height: 26),
-          const SectionHeader(tr('استكشف على الخريطة'), subtitle: tr('كل الأماكن قربك')),
+          SectionHeader(tr('استكشف على الخريطة'), subtitle: tr('كل الأماكن قربك')),
           const SizedBox(height: 12),
           _MapTeaser(places: places),
           if (cafes.isNotEmpty) ...[
@@ -201,7 +201,7 @@ class _AskCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
       child: Tappable(
-        label: tr('اسأل وين نطلع'),
+        label: isEn ? 'Ask Outly' : 'اسأل Outly',
         onTap: () => context.push('/ask'),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -214,7 +214,7 @@ class _AskCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(tr('اسأل وين نطلع'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(isEn ? 'Ask Outly' : 'اسأل Outly', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     Text(tr('«اريد كافيه هادي بيه واي فاي ومفتوح هسة»'), style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),

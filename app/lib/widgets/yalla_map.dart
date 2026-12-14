@@ -96,7 +96,7 @@ class PlacePin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (_, ink) = categoryColors(place.category);
+    final ink = AppColors.accentInk;
     final size = selected ? 46.0 : 38.0;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
@@ -104,12 +104,12 @@ class PlacePin extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: selected ? AppColors.label : AppColors.surface,
+        color: selected ? AppColors.accent : AppColors.surface,
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.surface, width: 2.5),
-        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 3))],
+        border: Border.all(color: selected ? const Color(0xffe7fa65) : AppColors.surface, width: 2.5),
+        boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 3))],
       ),
-      child: Icon(place.category.icon, size: selected ? 22 : 18, color: selected ? AppColors.onLabel : ink),
+      child: Icon(place.category.icon, size: selected ? 22 : 18, color: selected ? Colors.white : ink),
     );
   }
 }

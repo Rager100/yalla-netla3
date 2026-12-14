@@ -84,7 +84,7 @@ class _TripsScreenState extends State<TripsScreen> {
       children: [
         const SizedBox(height: 8),
         if (!app.signedIn)
-          const SignInPrompt(title: tr('خطط طلعاتك'), message: tr('سجّل دخول حتى تخطط طلعاتك ويا الربع وتحفظ أماكنك المفضلة.'))
+          SignInPrompt(title: tr('خطط طلعاتك'), message: tr('سجّل دخول حتى تخطط طلعاتك ويا الربع وتحفظ أماكنك المفضلة.'))
         else
           FutureBuilder<_TripsData>(
             future: _data,
@@ -109,7 +109,7 @@ void _showPlaces(BuildContext context, String title, List<Place> places, {bool n
     title: title,
     builder: (ctx) => Column(
       children: [
-        if (places.isEmpty) const EmptyNote(tr('ماكو أماكن هنا بعد.')),
+        if (places.isEmpty) EmptyNote(tr('ماكو أماكن هنا بعد.')),
         for (var i = 0; i < places.length; i++)
           PlaceRow(
             place: places[i],
@@ -168,7 +168,7 @@ class _TripsBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(tr('الطلعات الجاية')),
+        SectionHeader(tr('الطلعات الجاية')),
         const SizedBox(height: 12),
         if (upcoming.isEmpty)
           Container(
@@ -187,13 +187,13 @@ class _TripsBody extends StatelessWidget {
                       const SizedBox(height: 10),
                       Text(tr('ماكو طلعات جاية'), style: Txt.title1.copyWith(color: Colors.white)),
                       const SizedBox(height: 2),
-                      const Text(tr('اختار أماكن بالترتيب وخلّي الخطة جاهزة قبل لا تطلعون.'),
+                      Text(tr('اختار أماكن بالترتيب وخلّي الخطة جاهزة قبل لا تطلعون.'),
                           style: TextStyle(fontSize: 15, height: 1.4, color: Color(0xD9FFFFFF))),
                       const SizedBox(height: 16),
                       FilledButton(
                         style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.accent),
                         onPressed: onNewTrip,
-                        child: const Text(tr('خطط طلعة')),
+                        child: Text(tr('خطط طلعة')),
                       ),
                     ],
                   ),
@@ -207,7 +207,7 @@ class _TripsBody extends StatelessWidget {
             child: _TripCard(trip: t, onDeleted: onChanged),
           ),
         const SizedBox(height: 22),
-        const SectionHeader(tr('المحفوظات')),
+        SectionHeader(tr('المحفوظات')),
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
@@ -230,7 +230,7 @@ class _TripsBody extends StatelessWidget {
         ),
         if (past.isNotEmpty) ...[
           const SizedBox(height: 14),
-          const SectionHeader(tr('طلعات خلصت')),
+          SectionHeader(tr('طلعات خلصت')),
           const SizedBox(height: 6),
           for (final t in past) _PastTripRow(trip: t, reviewed: data.reviewedPlaceIds, onReviewed: onChanged),
         ],
@@ -476,7 +476,7 @@ class _NewListTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(tr('قائمة جديدة'), style: Txt.headline),
+          Text(tr('قائمة جديدة'), style: Txt.headline),
           Text(tr('جمّع أماكن على كيفك'), style: Txt.footnote),
         ],
       ),
@@ -644,14 +644,14 @@ class _NewTripFormState extends State<_NewTripForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel(tr('اسم الطلعة'), top: 0),
+        FieldLabel(tr('اسم الطلعة'), top: 0),
         TextField(
           controller: _title,
           maxLength: 80,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: tr('مثلاً: طلعة الخميس ويا الربع')),
+          decoration: InputDecoration(hintText: tr('مثلاً: طلعة الخميس ويا الربع')),
         ),
-        const FieldLabel(tr('اليوم'), top: 6),
+        FieldLabel(tr('اليوم'), top: 6),
         DayStrip(selected: _date, days: 30, onChanged: (d) => setState(() => _date = d)),
         FieldLabel(trf('الأماكن بالترتيب{0}', [(_stops.isEmpty ? '' : ' (${_stops.length})')])),
         Text(tr('دوس على الأماكن بالترتيب اللي راح تروحولها.'), style: Txt.footnote),
@@ -660,7 +660,7 @@ class _NewTripFormState extends State<_NewTripForm> {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: !valid || _busy ? null : _save,
-          child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text(tr('احفظ الطلعة')),
+          child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : Text(tr('احفظ الطلعة')),
         ),
       ],
     );
@@ -703,19 +703,19 @@ class _NewListFormState extends State<_NewListForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel(tr('اسم القائمة'), top: 0),
+        FieldLabel(tr('اسم القائمة'), top: 0),
         TextField(
           controller: _name,
           maxLength: 60,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: tr('مثلاً: كافيهات للدراسة')),
+          decoration: InputDecoration(hintText: tr('مثلاً: كافيهات للدراسة')),
         ),
-        const FieldLabel(tr('الأماكن'), top: 6),
+        FieldLabel(tr('الأماكن'), top: 6),
         _OrderedPlacePicker(selected: _places, onChanged: (v) => setState(() => _places = v)),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _name.text.trim().isEmpty || _busy ? null : _save,
-          child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : const Text(tr('احفظ القائمة')),
+          child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : Text(tr('احفظ القائمة')),
         ),
       ],
     );

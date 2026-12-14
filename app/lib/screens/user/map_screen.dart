@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yalla_netla3/widgets/outly.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -42,14 +43,15 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  static const _cardsHeight = 128.0;
+  static const _cardsHeight = 160.0;
   static const _bottomGap = 12.0;
 
   final _map = MapController();
-  final _pages = PageController(viewportFraction: 0.88);
+  final _pages = PageController(viewportFraction: 0.99);
   _Filter _filter = _Filter.all;
   String? _selectedId;
   LatLng? _me;
+  String _query = '';
   bool _locating = false;
   bool _ready = false;
   String? _fittedKey;
@@ -66,7 +68,8 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   List<Place> _visible(AppState app) {
-    final all = app.places.where((p) => p.hasLocation);
+    final all = app.places
+        .where((p) => p.hasLocation && [p.name, p.area, p.typeLabel, ...p.tags].join(' ').toLowerCase().contains(_query));
     return switch (_filter) {
       _Filter.all => all.toList(),
       _Filter.saved => all.where((p) => app.favorites.contains(p.id)).toList(),
@@ -85,7 +88,7 @@ class _MapScreenState extends State<MapScreen> {
     } else {
       _map.fitCamera(CameraFit.coordinates(
         coordinates: pts,
-        padding: EdgeInsets.fromLTRB(56, 140, 56, _cardsHeight + 70 + _inset),
+        padding: EdgeInsets.fromLTRB(44, 34, 44, _cardsHeight + 36 + _inset),
         maxZoom: 15,
       ));
     }
@@ -150,7 +153,7 @@ class _MapScreenState extends State<MapScreen> {
     selected ??= visible.isEmpty ? null : visible.first;
 
     // Re-frame when the filter changes or the places arrive.
-    final key = '${_filter.name}:${visible.length}';
+    final key = '$_query:${_filter.name}:${visible.length}';
     if (_ready && _fittedKey != key) {
       _fittedKey = key;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -161,162 +164,201 @@ class _MapScreenState extends State<MapScreen> {
     _inset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
-      body: Stack(
-        children: [
-          FlutterMap(
-            mapController: _map,
-            options: MapOptions(
-              initialCenter: baghdad,
-              initialZoom: 12,
-              minZoom: 9,
-              maxZoom: 18,
-              backgroundColor: AppColors.grouped,
-              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-              onMapReady: () {
-                _ready = true;
-                _fittedKey = key;
-                _fit(visible);
-              },
-            ),
-            children: [
-              baseTiles(),
-              if (me != null)
+      resizeToAvoidBottomInset: false,
+      body: Column(children: [
+        SafeArea(
+            bottom: false,
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const OutlyHeader(),
+                  if (MediaQuery.sizeOf(context).height > 680 && MediaQuery.viewInsetsOf(context).bottom == 0)
+                    OutlyTitle(
+                        isEn ? 'Map Discovery' : 'اكتشف الخريطة',
+                        isEn
+                            ? 'Find restaurants, cafés and activities in Baghdad.'
+                            : 'اكتشف المطاعم والكافيهات وأماكن الترفيه ببغداد.'),
+                  Container(
+                      decoration: panel(radius: 28),
+                      child: TextField(
+                          onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                          onChanged: (v) => setState(() {
+                                _query = v.trim().toLowerCase();
+                                _selectedId = null;
+                              }),
+                          style: Txt.subhead,
+                          decoration: InputDecoration(
+                              isDense: true,
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              prefixIcon: const Icon(Icons.search),
+                              hintText: isEn ? 'Search venues, cuisine, area…' : 'ابحث عن مكان أو منطقة…',
+                              suffixIcon: Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    Icon(Icons.location_on, size: 17, color: AppColors.accentInk),
+                                    Text(isEn ? 'Baghdad' : 'بغداد', style: Txt.footnote)
+                                  ]))))),
+                  const SizedBox(height: 10),
+                  SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: [
+                        for (final f in [
+                          _Filter.restaurant,
+                          _Filter.cafe,
+                          _Filter.entertainment,
+                          _Filter.saved,
+                          _Filter.all
+                        ])
+                          Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 6),
+                              child: InkWell(
+                                  onTap: () => setState(() {
+                                        _filter = f;
+                                        _selectedId = null;
+                                      }),
+                                  child: Container(
+                                      constraints: const BoxConstraints(minWidth: 58),
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                          color: _filter == f ? AppColors.accent : AppColors.fill,
+                                          borderRadius: BorderRadius.circular(14)),
+                                      child: Column(children: [
+                                        Icon(f.icon ?? Icons.grid_view_rounded,
+                                            color: _filter == f ? Colors.white : AppColors.label),
+                                        Text(f.label,
+                                            style:
+                                                Txt.caption.copyWith(color: _filter == f ? Colors.white : AppColors.label))
+                                      ]))))
+                      ]))
+                ]))),
+        Expanded(
+            child: Stack(
+          children: [
+            FlutterMap(
+              mapController: _map,
+              options: MapOptions(
+                initialCenter: baghdad,
+                initialZoom: 12,
+                minZoom: 9,
+                maxZoom: 18,
+                backgroundColor: AppColors.grouped,
+                interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+                onMapReady: () {
+                  _ready = true;
+                  _fittedKey = key;
+                  _fit(visible);
+                },
+              ),
+              children: [
+                baseTiles(),
+                if (me != null)
+                  MarkerLayer(markers: [
+                    Marker(point: me, width: 40, height: 40, child: const Center(child: MeDot())),
+                  ]),
                 MarkerLayer(markers: [
-                  Marker(point: me, width: 40, height: 40, child: const Center(child: MeDot())),
-                ]),
-              MarkerLayer(markers: [
-                // Selected pin last, so it sits on top of nearby pins.
-                for (final p in [...visible.where((p) => p.id != selected?.id), ...visible.where((p) => p.id == selected?.id)])
-                  Marker(
-                    point: latLngOf(p)!,
-                    width: 56,
-                    height: 56,
-                    child: Semantics(
-                      button: true,
-                      label: p.name,
-                      selected: p.id == selected?.id,
-                      child: GestureDetector(
-                        onTap: () => _select(p, visible),
-                        child: Center(child: PlacePin(place: p, selected: p.id == selected?.id)),
+                  // Selected pin last, so it sits on top of nearby pins.
+                  for (final p in [
+                    ...visible.where((p) => p.id != selected?.id),
+                    ...visible.where((p) => p.id == selected?.id)
+                  ])
+                    Marker(
+                      point: latLngOf(p)!,
+                      width: 56,
+                      height: 56,
+                      child: Semantics(
+                        button: true,
+                        label: p.name,
+                        selected: p.id == selected?.id,
+                        child: GestureDetector(
+                          onTap: () => _select(p, visible),
+                          child: Center(child: PlacePin(place: p, selected: p.id == selected?.id)),
+                        ),
                       ),
                     ),
-                  ),
-              ]),
-            ],
-          ),
-
-          // Filters over a soft white fade so they stay legible on any map.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.mapVeil.withValues(alpha: 0.96),
-                    AppColors.mapVeil.withValues(alpha: 0.8),
-                    AppColors.mapVeil.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 22),
-                  child: ChipsRow(children: [
-                    for (final f in _Filter.values)
-                      PillChip(
-                        label: f.label,
-                        icon: f.icon,
-                        active: _filter == f,
-                        onTap: () => setState(() {
-                          _filter = f;
-                          _selectedId = null;
-                        }),
-                      ),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-
-          // Map buttons.
-          PositionedDirectional(
-            end: 8,
-            bottom: _cardsHeight + _bottomGap + 14 + _inset,
-            child: Column(
-              children: [
-                RoundIconButton(
-                  icon: AppIcons.location_fill,
-                  symbol: 'location.fill',
-                  label: tr('موقعي'),
-                  color: _locating ? AppColors.secondary : AppColors.me,
-                  onTap: _locating ? null : _locate,
-                ),
-                RoundIconButton(
-                  icon: AppIcons.scope,
-                  symbol: 'scope',
-                  label: tr('اعرض كل الأماكن'),
-                  onTap: () => _fit(visible),
-                ),
+                ]),
               ],
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: _cardsHeight + _bottomGap + 2 + _inset,
-            child: const OsmAttribution(alignment: AlignmentDirectional.bottomStart),
-          ),
 
-          // Place cards, synced with the pins.
-          if (visible.isNotEmpty)
+            // Map buttons.
+            PositionedDirectional(
+              end: 8,
+              bottom: _cardsHeight + _bottomGap + 14 + _inset,
+              child: Column(
+                children: [
+                  RoundIconButton(
+                    icon: AppIcons.location_fill,
+                    symbol: 'location.fill',
+                    label: tr('موقعي'),
+                    color: _locating ? AppColors.secondary : AppColors.me,
+                    onTap: _locating ? null : _locate,
+                  ),
+                  RoundIconButton(
+                    icon: AppIcons.scope,
+                    symbol: 'scope',
+                    label: tr('اعرض كل الأماكن'),
+                    onTap: () => _fit(visible),
+                  ),
+                ],
+              ),
+            ),
             Positioned(
               left: 0,
               right: 0,
-              bottom: _bottomGap + _inset,
-              height: _cardsHeight,
-              child: PageView.builder(
-                // A new filter starts again from the first card.
-                key: ValueKey(_filter),
-                controller: _pages,
-                itemCount: visible.length,
-                onPageChanged: (i) {
-                  if (_animatingTo == null) _select(visible[i], visible, fromCards: true);
-                },
-                itemBuilder: (_, i) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: _MapCard(place: visible[i]),
-                ),
-              ),
-            )
-          else
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: _bottomGap + _inset,
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 16, offset: Offset(0, 4))],
-                ),
-                child: Text(
-                  app.placesLoading
-                      ? tr('جاري تحميل الأماكن…')
-                      : _filter == _Filter.saved
-                          ? (app.signedIn ? tr('ما حافظت أي مكان بعد. دوس القلب على أي مكان حتى يطلع هنا.') : tr('سجّل دخول حتى تحفظ أماكنك.'))
-                          : tr('ماكو أماكن بهالقسم بعد.'),
-                  style: Txt.secondary,
-                ),
-              ),
+              bottom: _cardsHeight + _bottomGap + 2 + _inset,
+              child: const OsmAttribution(alignment: AlignmentDirectional.bottomStart),
             ),
-        ],
-      ),
+
+            // Place cards, synced with the pins.
+            if (visible.isNotEmpty)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: _bottomGap + _inset,
+                height: _cardsHeight,
+                child: PageView.builder(
+                  // A new filter starts again from the first card.
+                  key: ValueKey((_filter, _query)),
+                  controller: _pages,
+                  itemCount: visible.length,
+                  onPageChanged: (i) {
+                    if (_animatingTo == null) _select(visible[i], visible, fromCards: true);
+                  },
+                  itemBuilder: (_, i) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: _MapCard(place: visible[i]),
+                  ),
+                ),
+              )
+            else
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: _bottomGap + _inset,
+                child: Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [BoxShadow(color: Color(0x26000000), blurRadius: 16, offset: Offset(0, 4))],
+                  ),
+                  child: Text(
+                    app.placesLoading
+                        ? tr('جاري تحميل الأماكن…')
+                        : _filter == _Filter.saved
+                            ? (app.signedIn
+                                ? tr('ما حافظت أي مكان بعد. دوس القلب على أي مكان حتى يطلع هنا.')
+                                : tr('سجّل دخول حتى تحفظ أماكنك.'))
+                            : tr('ماكو أماكن بهالقسم بعد.'),
+                    style: Txt.secondary,
+                  ),
+                ),
+              ),
+          ],
+        ))
+      ]),
     );
   }
 }
@@ -336,20 +378,28 @@ class _MapCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
-          boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 16, offset: Offset(0, 4))],
+          boxShadow: [BoxShadow(color: Color(0x26000000), blurRadius: 16, offset: Offset(0, 4))],
         ),
         child: Row(
           children: [
-            PlaceImage(url: photos.isEmpty ? null : photos.first, fallback: place.color, width: 108, height: 108, radius: 12),
+            Stack(children: [
+              PlaceImage(
+                  url: photos.isEmpty ? null : photos.first,
+                  fallback: place.color,
+                  width: MediaQuery.sizeOf(context).width * .34,
+                  height: 140,
+                  radius: 16),
+              PositionedDirectional(top: 4, end: 4, child: HeartButton(place: place, glass: true))
+            ]),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(place.name, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(place.name, style: Txt.title3, maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
-                  RatingRow(value: place.rating, count: place.reviewCount),
+                  FittedBox(fit: BoxFit.scaleDown, child: RatingRow(value: place.rating, count: place.reviewCount)),
                   const SizedBox(height: 2),
                   Text(
                     '${place.typeLabel} · ${place.area} · ${place.price}',
@@ -358,23 +408,26 @@ class _MapCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 8),
-                  Tappable(
-                    label: trf('الاتجاهات إلى {0}', [(place.name)]),
-                    onTap: () => openDirections(context, place),
-                    child: Container(
-                      height: 32,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(16)),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(directionsIcon, size: 15),
-                          SizedBox(width: 5),
-                          Text(tr('الاتجاهات'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                    ),
-                  ),
+                  FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Tappable(
+                        label: trf('الاتجاهات إلى {0}', [(place.name)]),
+                        onTap: () => openDirections(context, place),
+                        child: Container(
+                          height: 32,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(16)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(directionsIcon, color: Colors.white, size: 15),
+                              SizedBox(width: 5),
+                              Text(tr('الاتجاهات'),
+                                  style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                      )),
                 ],
               ),
             ),

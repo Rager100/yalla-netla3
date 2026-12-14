@@ -115,7 +115,7 @@ Future<bool> confirmDestructive(BuildContext context, {required String title, re
           child: Text(action),
         ),
       ],
-      cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, false), child: const Text(tr('إلغاء'))),
+      cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('إلغاء'))),
     ),
   );
   return yes == true;
@@ -510,7 +510,7 @@ class PlaceCard extends StatelessWidget {
     return SizedBox(
       width: width,
       child: Tappable(
-        label: trf('{0}، {1}، {2}، ', [(place.name), (place.typeLabel), (place.area)])
+        label: trf('{0}، {1}، {2}، ', [(place.name), (place.typeLabel), (place.area)]) +
             '${place.reviewCount == 0 ? 'جديد' : 'التقييم ${place.rating.toStringAsFixed(1)}'}',
         onTap: () => context.push('/place/${place.id}'),
         child: Column(
@@ -1078,7 +1078,7 @@ class ErrorRetry extends StatelessWidget {
           const SizedBox(height: 10),
           Text(message, style: Txt.secondary, textAlign: TextAlign.center),
           const SizedBox(height: 14),
-          OutlinedButton(onPressed: onRetry, child: const Text(tr('جرّب مرة ثانية'))),
+          OutlinedButton(onPressed: onRetry, child: Text(tr('جرّب مرة ثانية'))),
         ],
       ),
     );
@@ -1118,7 +1118,7 @@ class SignInPrompt extends StatelessWidget {
                 FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.accent),
                   onPressed: () => context.push('/auth'),
-                  child: const Text(tr('سجّل دخول أو سوّي حساب')),
+                  child: Text(tr('سجّل دخول أو سوّي حساب')),
                 ),
               ],
             ),

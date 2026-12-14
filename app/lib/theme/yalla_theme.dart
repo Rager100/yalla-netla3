@@ -2,44 +2,33 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
 
-/// Design tokens v5: light and dark, iOS-native, photo-first.
-///
-/// Light: white canvas and iOS system greys, black primary actions, the brand
-/// indigo as a fill (always with white text on it) and as text/icons, and a
-/// muted rose for the pin of the logo and the rating stars. Dark: iOS dark
-/// system colours, white primary actions, the same indigo fill and a light
-/// lavender for text. Every text pair measures at least 4.5:1 and icons at
-/// least 3:1 in both.
-///
-/// The colours are read while building, so the app root sets [isDark] and then
-/// rebuilds the whole tree when the appearance changes (see YallaApp).
 class AppColors {
   static bool isDark = false;
   static Color _c(int light, int dark) => Color(isDark ? dark : light);
 
-  static Color get bg => _c(0xFFFFFFFF, 0xFF000000);
-  static Color get surface => _c(0xFFFFFFFF, 0xFF1C1C1E); // cards and sheets over bg
-  static Color get grouped => _c(0xFFF2F2F7, 0xFF000000); // iOS systemGroupedBackground
-  static Color get fill => _c(0xFFF2F2F7, 0xFF1C1C1E); // inputs, chips
-  static Color get fillStrong => _c(0xFFE5E5EA, 0xFF2C2C2E);
-  static Color get separator => _c(0xFFE5E5EA, 0xFF38383A);
+  static Color get bg => _c(0xFFFCF5EE, 0xFF000000);
+  static Color get surface => _c(0xFFFFF9F3, 0xFF1C1C1E); // cards and sheets over bg
+  static Color get grouped => _c(0xFFF4EAE0, 0xFF000000); // iOS systemGroupedBackground
+  static Color get fill => _c(0xFFF4EAE0, 0xFF1C1C1E); // inputs, chips
+  static Color get fillStrong => _c(0xFFE8DDD3, 0xFF2C2C2E);
+  static Color get separator => _c(0xFFE8DDD3, 0xFF38383A);
   static Color get border => _c(0xFFD1D1D6, 0xFF48484A);
   static Color get chevron => _c(0xFFC7C7CC, 0xFF5A5A5F);
-  static Color get barBg => _c(0xF0FFFFFF, 0xF0161618); // translucent tab bar
+  static Color get barBg => _c(0xF0FCF5EE, 0xF0161618); // translucent tab bar
   static Color get barLine => _c(0x4D000000, 0x29FFFFFF);
-  static Color get mapVeil => _c(0xFFFFFFFF, 0xFF000000); // fades over the map edge
+  static Color get mapVeil => _c(0xFFFCF5EE, 0xFF000000); // fades over the map edge
 
   static Color get label => _c(0xFF000000, 0xFFFFFFFF);
-  static Color get onLabel => _c(0xFFFFFFFF, 0xFF000000); // text and icons on a `label` fill
-  static Color get secondary => _c(0xFF6C6C70, 0xFF98989F); // 5.2:1 on white, 7.0:1 on black
+  static Color get onLabel => _c(0xFFFCF5EE, 0xFF000000); // text and icons on a `label` fill
+  static Color get secondary => _c(0xFF424752, 0xFF98989F); // 5.2:1 on white, 7.0:1 on black
 
-  static const accent = Color(0xFF2D2A6E); // brand indigo: fills, white on top in both modes
+  static const accent = Color(0xFF05269F); // brand indigo: fills, white on top in both modes
   static const onAccent = Color(0xFFFFFFFF); // text and icons on an `accent` fill (12.9:1)
   static const rose = Color(0xFFB5617E); // the logo's pin
-  static Color get accentInk => _c(0xFF2D2A6E, 0xFFA9A5F5); // indigo text: 12.9:1 on white, 9.1:1 on black
-  static Color get accentOnLabel => _c(0xFFA9A5F5, 0xFF2D2A6E); // brand text on a `label` fill
-  static Color get accentTint => _c(0xFFECEBF7, 0xFF1C1A3A);
-  static Color get star => _c(0xFFB5617E, 0xFFE39AB2); // muted rose: 4.6:1 on white, 8.6:1 on black
+  static Color get accentInk => _c(0xFF05269F, 0xFFA9A5F5); // indigo text: 12.9:1 on white, 9.1:1 on black
+  static Color get accentOnLabel => _c(0xFFA9A5F5, 0xFF05269F); // brand text on a `label` fill
+  static Color get accentTint => _c(0xFFF0FAA4, 0xFF1C1A3A);
+  static Color get star => _c(0xFFFFAC00, 0xFFFFBD36); // muted rose: 4.6:1 on white, 8.6:1 on black
   static Color get starEmpty => _c(0xFFD9D9DE, 0xFF3A3A3C);
   static Color get heart => _c(0xFFE5484D, 0xFFFF453A);
   static Color get danger => _c(0xFFD92D20, 0xFFFF453A);
@@ -77,11 +66,11 @@ class Gap {
 /// iOS-like type scale (system font: SF Arabic on iPhone).
 class Txt {
   /// Brand face for the biggest titles and hero numbers; the rest stays SF Arabic.
-  static const brand = 'ElMessiri';
-  static const largeTitle = TextStyle(fontFamily: brand, fontSize: 34, fontWeight: FontWeight.w700, height: 1.25);
-  static const title1 = TextStyle(fontFamily: brand, fontSize: 28, fontWeight: FontWeight.w700, height: 1.3);
+  static const brand = 'Outly';
+  static const largeTitle = TextStyle(fontFamily: brand, fontFamilyFallback: ['ElMessiri'], fontSize: 34, fontWeight: FontWeight.w700, height: 1.25);
+  static const title1 = TextStyle(fontFamily: brand, fontFamilyFallback: ['ElMessiri'], fontSize: 28, fontWeight: FontWeight.w700, height: 1.3);
   static const title2 = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.25);
-  static const title3 = TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.3);
+  static const title3 = TextStyle(fontFamily: brand,fontFamilyFallback: ['ElMessiri'],fontSize: 20, fontWeight: FontWeight.w600, height: 1.3);
   static const headline = TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.35);
   static const body = TextStyle(fontSize: 17, height: 1.45);
   static const callout = TextStyle(fontSize: 16, height: 1.4);
@@ -152,7 +141,7 @@ ThemeData buildTheme() {
         disabledBackgroundColor: AppColors.border,
         disabledForegroundColor: AppColors.onLabel,
         minimumSize: const Size.fromHeight(52),
-        shape: const StadiumBorder(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
       ),
     ),
@@ -162,7 +151,7 @@ ThemeData buildTheme() {
         side: BorderSide(color: AppColors.label, width: 1.2),
         minimumSize: const Size(0, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: const StadiumBorder(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),

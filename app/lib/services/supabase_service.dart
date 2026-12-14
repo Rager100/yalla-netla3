@@ -53,7 +53,7 @@ class Repository {
       nonce: hashed,
     );
     final idToken = credential.identityToken;
-    if (idToken == null) throw const AuthException(tr('Apple لم يرجّع رمز الدخول'));
+    if (idToken == null) throw AuthException(tr('Apple لم يرجّع رمز الدخول'));
     await _db.auth.signInWithIdToken(provider: OAuthProvider.apple, idToken: idToken, nonce: rawNonce);
     // Apple shares the name only the first time; keep it.
     final name = [credential.givenName, credential.familyName].whereType<String>().join(' ').trim();

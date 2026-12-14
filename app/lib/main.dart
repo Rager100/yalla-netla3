@@ -245,7 +245,7 @@ class NavShell extends StatelessWidget {
   static const barHeight = 62.0;
 
   // (SF Symbol, selected SF Symbol, Cupertino icon, selected Cupertino icon, label)
-  static const _items = [
+  static List<(String,String,IconData,IconData,String)> get _items => [
     ('house', 'house.fill', AppIcons.house, AppIcons.house_fill, tr('الرئيسية')),
     ('map', 'map.fill', AppIcons.map, AppIcons.map_fill, tr('الخريطة')),
     ('heart', 'heart.fill', AppIcons.heart, AppIcons.heart_fill, tr('طلعاتي')),

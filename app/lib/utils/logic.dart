@@ -46,7 +46,7 @@ class Level {
   final String perk;
 }
 
-const levels = [
+List<Level> get levels => [
   Level(0, tr('عضو'), tr('تجمع نقاط من كل تقييم وصورة وفيديو')),
   Level(250, tr('مستكشف'), tr('خصم 10% بأماكن مختارة')),
   Level(500, tr('خبير طلعات'), tr('خصم 15% وحجز أولوية')),
@@ -97,13 +97,13 @@ List<Place> filterPlaces(
   }).toList();
 }
 
-const _months = [
+List<String> get _months => [
   tr('كانون الثاني'), tr('شباط'), tr('آذار'), tr('نيسان'), tr('أيار'), tr('حزيران'),
   tr('تموز'), tr('آب'), tr('أيلول'), tr('تشرين الأول'), tr('تشرين الثاني'), tr('كانون الأول'),
 ];
 
 /// Dart weekday: Monday = 1 … Sunday = 7.
-const _days = [tr('الاثنين'), tr('الثلاثاء'), tr('الأربعاء'), tr('الخميس'), tr('الجمعة'), tr('السبت'), tr('الأحد')];
+List<String> get _days => [tr('الاثنين'), tr('الثلاثاء'), tr('الأربعاء'), tr('الخميس'), tr('الجمعة'), tr('السبت'), tr('الأحد')];
 
 /// "الجمعة 11 كانون الأول" with Iraqi month names.
 String formatDate(DateTime d, {bool withDay = true}) {

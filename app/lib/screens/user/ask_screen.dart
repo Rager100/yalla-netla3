@@ -1,11 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:yalla_netla3/widgets/outly.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/state/app_state.dart';
-import 'package:yalla_netla3/theme/app_icons.dart';
+
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
@@ -25,12 +26,12 @@ class _Msg {
   final List<CityEvent> events;
 }
 
-const _suggestions = [
-  tr('اريد كافيه هادي بيه واي فاي ومفتوح هسة'),
-  tr('وين أشوف المباراة؟'),
-  tr('عشاء عائلي بالكرادة بيه باركينگ'),
-  tr('مكان رخيص للربع بيه أرگيلة'),
-];
+List<String> get _suggestions => [
+      tr('اريد كافيه هادي بيه واي فاي ومفتوح هسة'),
+      tr('وين أشوف المباراة؟'),
+      tr('عشاء عائلي بالكرادة بيه باركينگ'),
+      tr('مكان رخيص للربع بيه أرگيلة'),
+    ];
 
 /// "اسأل وين نطلع": plain-language search. Uses Claude through the `ask`
 /// Edge Function when it is set up, and understands common requests offline.
@@ -45,7 +46,7 @@ class _AskScreenState extends State<AskScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final List<_Msg> _msgs = [
-    const _Msg.bot(tr('هلا! گلّي شنو تدوّر عليه: نوع المكان، المنطقة، وشنو يهمك (واي فاي، عوائل، مفتوح هسة…).')),
+    _Msg.bot(tr('هلا! گلّي شنو تدوّر عليه: نوع المكان، المنطقة، وشنو يهمك (واي فاي، عوائل، مفتوح هسة…).')),
   ];
   bool _thinking = false;
 
@@ -67,7 +68,8 @@ class _AskScreenState extends State<AskScreen> {
   void _toEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
-        _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        _scroll.animateTo(_scroll.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       }
     });
   }
@@ -111,12 +113,12 @@ class _AskScreenState extends State<AskScreen> {
     } else if (wantsEvents) {
       final e = app.events.where((e) => e.kind == EventKind.match || !q.contains(tr('مباراة'))).take(3).toList();
       answer = e.isEmpty
-          ? const _Msg.bot(tr('ما عدنا فعاليات مسجلة هالأسبوع. جرّب «كافيه بيه شاشة مباريات».'))
+          ? _Msg.bot(tr('ما عدنا فعاليات مسجلة هالأسبوع. جرّب «كافيه بيه شاشة مباريات».'))
           : _Msg.bot(tr('هذني الجاي:'), events: e);
     } else {
       final parsed = parseAsk(q, app.places.map((p) => p.area).toSet());
       if (parsed.isEmpty) {
-        answer = const _Msg.bot(tr('ما فهمت عليك زين. جرّب تكتب نوع المكان والمنطقة، مثلاً: «مطعم عائلي بالمنصور بيه باركينگ».'));
+        answer = _Msg.bot(tr('ما فهمت عليك زين. جرّب تكتب نوع المكان والمنطقة، مثلاً: «مطعم عائلي بالمنصور بيه باركينگ».'));
       } else {
         final found = answerAsk(app.places, parsed, now);
         final wanted = [
@@ -147,78 +149,85 @@ class _AskScreenState extends State<AskScreen> {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(AppIcons.sparkles, size: 20, color: AppColors.accentInk),
-            const SizedBox(width: 8),
-            const Text(tr('اسأل وين نطلع')),
-          ],
-        ),
-        actions: [CloseCircleButton(onTap: _close), const SizedBox(width: 8)],
-        shape: Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              controller: _scroll,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-              children: [
-                for (final m in _msgs) _Bubble(msg: m),
-                if (_thinking)
-                  const Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Padding(padding: EdgeInsets.all(12), child: CupertinoActivityIndicator()),
-                  ),
-                if (_msgs.length == 1) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [for (final s in _suggestions) PillChip(label: s, active: false, onTap: () => _send(s))],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Container(
-            padding: EdgeInsets.fromLTRB(12, 8, 12, 8 + bottom),
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.separator, width: 0.5))),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: _send,
-                    minLines: 1,
-                    maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: tr('اسأل بالعراقي…'),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: OutlyHeader(back: _close)),
+              Expanded(
+                child: ListView(
+                  controller: _scroll,
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                  children: [
+                    OutlyTitle(
+                        isEn ? 'Ask Outly' : 'اسأل Outly',
+                        isEn
+                            ? 'Personalized recommendations in Baghdad — cafés, restaurants, activities, and more.'
+                            : 'اقتراحات تناسبك ببغداد، من كافيهات ومطاعم إلى فعاليات وأكثر.'),
+                    SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [
+                          for (final s in _suggestions)
+                            Padding(
+                                padding: const EdgeInsetsDirectional.only(end: 7),
+                                child: ActionChip(
+                                    avatar: Icon(Icons.auto_awesome_outlined, size: 16, color: AppColors.accentInk),
+                                    shape: const StadiumBorder(),
+                                    backgroundColor: AppColors.surface,
+                                    label: Text(s),
+                                    onPressed: () => _send(s)))
+                        ])),
+                    const SizedBox(height: 14),
+                    for (final m in _msgs) _Bubble(msg: m),
+                    if (_thinking)
+                      const Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Padding(padding: EdgeInsets.all(12), child: CupertinoActivityIndicator()),
+                      ),
+                  ],
+                ),
+              ),
+              Container(
+                margin: EdgeInsets.fromLTRB(14, 8, 14, 8 + bottom),
+                padding: const EdgeInsets.all(4),
+                decoration: panel(radius: 30),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _input,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: _send,
+                        minLines: 1,
+                        maxLines: 4,
+                        decoration: InputDecoration(
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          prefixIcon: Icon(Icons.auto_awesome, color: lime),
+                          hintText: isEn ? 'Ask Outly anything…' : 'اسأل Outly…',
+                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Tappable(
+                      label: tr('إرسال'),
+                      onTap: () => _send(_input.text),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+                        child: Icon(Icons.send_outlined, color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Tappable(
-                  label: tr('إرسال'),
-                  onTap: () => _send(_input.text),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(color: AppColors.label, shape: BoxShape.circle),
-                    child: Icon(AppIcons.arrow_up, color: AppColors.onLabel, size: 20),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+              ),
+            ],
+          )),
     );
   }
 }
@@ -240,16 +249,9 @@ class _Bubble extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 300),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: user ? AppColors.label : AppColors.grouped,
-                borderRadius: BorderRadiusDirectional.only(
-                  topStart: const Radius.circular(18),
-                  topEnd: const Radius.circular(18),
-                  bottomStart: Radius.circular(user ? 18 : 4),
-                  bottomEnd: Radius.circular(user ? 4 : 18),
-                ),
-              ),
-              child: Text(msg.text, style: TextStyle(fontSize: 16, height: 1.5, color: user ? AppColors.onLabel : AppColors.label)),
+              decoration: panel(color: user ? AppColors.accent : AppColors.surface),
+              child:
+                  Text(msg.text, style: TextStyle(fontSize: 16, height: 1.5, color: user ? Colors.white : AppColors.label)),
             ),
           ),
           for (final p in msg.places)
@@ -258,8 +260,31 @@ class _Bubble extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 330),
                 child: Container(
-                  decoration: BoxDecoration(border: Border.all(color: AppColors.separator), borderRadius: BorderRadius.circular(14)),
-                  child: PlaceRow(place: p, padding: const EdgeInsets.all(8)),
+                  decoration: panel(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                      onTap: () => context.push('/place/${p.id}'),
+                      child: Column(children: [
+                        Stack(children: [
+                          PlaceImage(
+                              url: p.photos.firstOrNull, fallback: p.color, width: double.infinity, height: 130, radius: 14),
+                          PositionedDirectional(top: 4, end: 4, child: HeartButton(place: p, glass: true))
+                        ]),
+                        Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Row(children: [
+                              Expanded(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(p.name, style: Txt.title3),
+                                FittedBox(child: RatingRow(value: p.rating, count: p.reviewCount))
+                              ])),
+                              TextButton(
+                                  style:
+                                      TextButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
+                                  onPressed: () => context.push('/place/${p.id}'),
+                                  child: Text(isEn ? 'View Details →' : 'شوف التفاصيل ←'))
+                            ]))
+                      ])),
                 ),
               ),
             ),

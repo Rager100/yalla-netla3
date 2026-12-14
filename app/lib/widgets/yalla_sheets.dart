@@ -159,7 +159,7 @@ Future<int?> showReviewSheet(BuildContext context, {String? placeId}) async {
   return showAppSheet<int>(context, title: tr('اكتب تقييم'), builder: (_) => _ReviewForm(initialPlace: placeId));
 }
 
-const _ratingWords = ['', tr('ما عجبني'), tr('مقبول'), tr('زين'), tr('كلش زين'), tr('ممتاز')];
+List<String> get _ratingWords => ['', tr('ما عجبني'), tr('مقبول'), tr('زين'), tr('كلش زين'), tr('ممتاز')];
 
 class _ReviewForm extends StatefulWidget {
   const _ReviewForm({this.initialPlace});
@@ -262,7 +262,7 @@ class _ReviewFormState extends State<_ReviewForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel(tr('وين رحت؟'), top: 0),
+        FieldLabel(tr('وين رحت؟'), top: 0),
         SizedBox(
           height: 108,
           child: ListView.separated(
@@ -328,7 +328,7 @@ class _ReviewFormState extends State<_ReviewForm> {
             },
           ),
         ),
-        const FieldLabel(tr('شلون كانت تجربتك؟')),
+        FieldLabel(tr('شلون كانت تجربتك؟')),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -358,16 +358,16 @@ class _ReviewFormState extends State<_ReviewForm> {
           style: _rating == 0 ? Txt.footnote : Txt.headline,
         ),
         if (_rating > 0) ...[
-          const FieldLabel(tr('بالتفصيل (اختياري)')),
+          FieldLabel(tr('بالتفصيل (اختياري)')),
           for (final a in Aspect.values)
             if (a != Aspect.food || _categoryOf(all, _placeId) != PlaceCategory.entertainment)
               _AspectStars(aspect: a, value: _aspects[a] ?? 0, onChanged: (v) => setState(() => _aspects[a] = v)),
-          const FieldLabel(tr('شنو عجبك؟')),
+          FieldLabel(tr('شنو عجبك؟')),
           TagChoice(options: likedTags, selected: _liked, onToggle: (t) => setState(() => _liked.toggleTag(t))),
-          const FieldLabel(tr('شنو ما عجبك؟')),
+          FieldLabel(tr('شنو ما عجبك؟')),
           TagChoice(options: dislikedTags, selected: _disliked, onToggle: (t) => setState(() => _disliked.toggleTag(t))),
         ],
-        const FieldLabel(tr('احچيلنا أكثر')),
+        FieldLabel(tr('احچيلنا أكثر')),
         TextField(
           controller: _body,
           minLines: 4,
@@ -594,7 +594,7 @@ class _BookingLocked extends StatelessWidget {
             Navigator.pop(context);
             context.go('/review');
           },
-          child: const Text(tr('اكتب تقييم واجمع نقاط')),
+          child: Text(tr('اكتب تقييم واجمع نقاط')),
         ),
       ],
     );
@@ -699,7 +699,7 @@ class _BookingFormState extends State<_BookingForm> {
             ),
           ],
         ),
-        const FieldLabel(tr('اليوم')),
+        FieldLabel(tr('اليوم')),
         DayStrip(
           selected: _date,
           onChanged: (d) => setState(() {
@@ -708,7 +708,7 @@ class _BookingFormState extends State<_BookingForm> {
             if (t == null || _isPast(d, t)) _time = _defaultSlot(d);
           }),
         ),
-        const FieldLabel(tr('الساعة')),
+        FieldLabel(tr('الساعة')),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -756,7 +756,7 @@ class _BookingFormState extends State<_BookingForm> {
         const SizedBox(height: 18),
         Row(
           children: [
-            const Expanded(child: Text(tr('كم شخص؟'), style: Txt.headline)),
+            Expanded(child: Text(tr('كم شخص؟'), style: Txt.headline)),
             CountStepper(value: _people, onChanged: (v) => setState(() => _people = v)),
           ],
         ),
@@ -764,7 +764,7 @@ class _BookingFormState extends State<_BookingForm> {
         TextField(
           controller: _note,
           maxLength: 300,
-          decoration: const InputDecoration(hintText: tr('ملاحظة (اختياري): جلسة خارجية، عيد ميلاد…')),
+          decoration: InputDecoration(hintText: tr('ملاحظة (اختياري): جلسة خارجية، عيد ميلاد…')),
         ),
         const SizedBox(height: 8),
         FilledButton(
@@ -930,7 +930,7 @@ class _CodeView extends StatelessWidget {
     final ss = (left.inSeconds % 60).toString().padLeft(2, '0');
     return Column(
       children: [
-        const Text(tr('ورّي هذا الكود للكاشير'), style: Txt.headline),
+        Text(tr('ورّي هذا الكود للكاشير'), style: Txt.headline),
         const SizedBox(height: 10),
         Opacity(
           opacity: expired ? 0.2 : 1,
@@ -961,7 +961,7 @@ class _CodeView extends StatelessWidget {
         if (expired) ...[
           Text(tr('خلص وقت الكود'), style: TextStyle(fontSize: 15, color: AppColors.danger, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
-          OutlinedButton(onPressed: onRenew, child: const Text(tr('كود جديد'))),
+          OutlinedButton(onPressed: onRenew, child: Text(tr('كود جديد'))),
         ] else
           Text(trf('صالح {0}:{1} دقيقة · ورّيه للكاشير، يمسحه من تطبيق وين نطلع أو يكتب الكود', [mm, ss]), style: Txt.footnote, textAlign: TextAlign.center),
       ],
@@ -981,7 +981,7 @@ class _Done extends StatelessWidget {
         children: [
           Icon(AppIcons.checkmark_seal_fill, size: 44, color: AppColors.accentInk),
           const SizedBox(height: 8),
-          const Text(tr('انمسح الكود، بالعافية!'), style: Txt.title3),
+          Text(tr('انمسح الكود، بالعافية!'), style: Txt.title3),
           Text(trf('ربحت {0} نقطة، وتقييمك على هذا المكان راح يطلع «زيارة مؤكدة».', [(plusPoints(20))]),
               style: Txt.secondary, textAlign: TextAlign.center),
         ],
@@ -1063,7 +1063,7 @@ Future<void> showMenuSheet(BuildContext context, Place place, List<MenuItem> ite
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(place.name, style: Txt.secondary),
-        if (items.isEmpty) const EmptyNote(tr('المكان ما نزّل المنيو بعد.')),
+        if (items.isEmpty) EmptyNote(tr('المكان ما نزّل المنيو بعد.')),
         for (final e in sections.entries) ...[
           FieldLabel(e.key),
           for (final i in e.value) MenuRow(item: i),
@@ -1135,12 +1135,12 @@ Future<void> showTaxiSheet(BuildContext context, Place place) async {
     context: context,
     builder: (ctx) => CupertinoActionSheet(
       title: Text(trf('تكسي لـ{0}', [(place.name)])),
-      message: const Text(tr('ننسخ العنوان حتى تلصقه بتطبيق التكسي')),
+      message: Text(tr('ننسخ العنوان حتى تلصقه بتطبيق التكسي')),
       actions: [
-        CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, 'baly'), child: const Text(tr('افتح Baly'))),
-        CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, 'copy'), child: const Text(tr('انسخ العنوان بس'))),
+        CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, 'baly'), child: Text(tr('افتح Baly'))),
+        CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, 'copy'), child: Text(tr('انسخ العنوان بس'))),
       ],
-      cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx), child: const Text(tr('إلغاء'))),
+      cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء'))),
     ),
   );
   if (choice == null || !context.mounted) return;

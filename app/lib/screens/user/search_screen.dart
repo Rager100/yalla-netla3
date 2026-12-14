@@ -153,7 +153,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         ),
                         const SizedBox(height: 4),
                         if (results.isEmpty)
-                          const EmptyNote(tr('جرّب كلمة ثانية أو شيل أحد الفلاتر.'), icon: AppIcons.search)
+                          EmptyNote(tr('جرّب كلمة ثانية أو شيل أحد الفلاتر.'), icon: AppIcons.search)
                         else
                           for (final p in results) PlaceRow(place: p),
                       ],

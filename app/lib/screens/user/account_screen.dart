@@ -80,7 +80,7 @@ class _AccountScreenState extends State<AccountScreen> {
       children: [
         const SizedBox(height: 8),
         if (!app.signedIn)
-          const SignInPrompt(title: tr('هلا بيك'), message: tr('سجّل دخول حتى تجمع نقاط، تحجز طاولات وتحفظ طلعاتك.'))
+          SignInPrompt(title: tr('هلا بيك'), message: tr('سجّل دخول حتى تجمع نقاط، تحجز طاولات وتحفظ طلعاتك.'))
         else
           FutureBuilder<_Counts>(
             future: _counts,
@@ -99,8 +99,8 @@ class _AccountScreenState extends State<AccountScreen> {
             children: [
               CupertinoListTile(
                 leading: const TileIcon(AppIcons.person_badge_plus_fill, AppColors.accent),
-                title: const Text(tr('إدارة التطبيق')),
-                subtitle: const Text(tr('خلّي حساب صاحب مكان أو موظف')),
+                title: Text(tr('إدارة التطبيق')),
+                subtitle: Text(tr('خلّي حساب صاحب مكان أو موظف')),
                 trailing: const CupertinoListTileChevron(),
                 onTap: () => context.push('/account/admin'),
               ),
@@ -112,7 +112,7 @@ class _AccountScreenState extends State<AccountScreen> {
             children: [
               CupertinoListTile(
                 leading: const TileIcon(AppIcons.building_2_fill, Color(0xFFFF9500)),
-                title: const Text(tr('لوحة المطعم')),
+                title: Text(tr('لوحة المطعم')),
                 subtitle: Text(app.memberships.map((m) => m.placeName).join(tr('، '))),
                 trailing: const CupertinoListTileChevron(),
                 onTap: () => context.push('/owner'),
@@ -125,25 +125,25 @@ class _AccountScreenState extends State<AccountScreen> {
             final c = snap.data;
             return CupertinoListSection.insetGrouped(
               backgroundColor: AppColors.grouped,
-              header: const Text(tr('نشاطي')),
+              header: Text(tr('نشاطي')),
               children: [
                 CupertinoListTile(
                   leading: const TileIcon(AppIcons.ticket_fill, Color(0xFF0A84FF)),
-                  title: const Text(tr('حجوزاتي')),
+                  title: Text(tr('حجوزاتي')),
                   additionalInfo: c == null || c.upcoming == 0 ? null : Text(trf('{0} جاية', [(c.upcoming)])),
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => _open('/account/bookings'),
                 ),
                 CupertinoListTile(
                   leading: const TileIcon(AppIcons.star_fill, Color(0xFFFF9500)),
-                  title: const Text(tr('تقييماتي')),
+                  title: Text(tr('تقييماتي')),
                   additionalInfo: c == null || c.reviews == 0 ? null : Text(formatCount(c.reviews)),
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => _open('/account/reviews'),
                 ),
                 CupertinoListTile(
                   leading: const TileIcon(AppIcons.person_2_fill, Color(0xFF34C759)),
-                  title: const Text(tr('ربعي')),
+                  title: Text(tr('ربعي')),
                   additionalInfo: c == null || c.friends == 0 ? null : Text(formatCount(c.friends)),
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => _open('/account/friends'),
@@ -154,18 +154,18 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         CupertinoListSection.insetGrouped(
           backgroundColor: AppColors.grouped,
-          header: const Text(tr('المكافآت')),
+          header: Text(tr('المكافآت')),
           children: [
             CupertinoListTile(
               leading: TileIcon(AppIcons.star_circle_fill, AppColors.accentInk),
-              title: const Text(tr('محفظة النقاط')),
+              title: Text(tr('محفظة النقاط')),
               additionalInfo: app.signedIn ? Text(formatCount(points)) : null,
               trailing: const CupertinoListTileChevron(),
               onTap: () => _open('/account/wallet'),
             ),
             CupertinoListTile(
               leading: const TileIcon(AppIcons.gift_fill, Color(0xFFAF52DE)),
-              title: const Text(tr('المستويات والمزايا')),
+              title: Text(tr('المستويات والمزايا')),
               additionalInfo: Text(levelFor(points).title),
               trailing: const CupertinoListTileChevron(),
               onTap: () => _open('/account/levels', personal: false),
@@ -177,13 +177,13 @@ class _AccountScreenState extends State<AccountScreen> {
           children: [
             CupertinoListTile(
               leading: const TileIcon(AppIcons.gear_solid, Color(0xFF8E8E93)),
-              title: const Text(tr('الإعدادات')),
+              title: Text(tr('الإعدادات')),
               trailing: const CupertinoListTileChevron(),
               onTap: () => _open('/account/settings', personal: false),
             ),
             CupertinoListTile(
               leading: const TileIcon(AppIcons.question_circle_fill, Color(0xFF5856D6)),
-              title: const Text(tr('المساعدة والدعم')),
+              title: Text(tr('المساعدة والدعم')),
               trailing: const CupertinoListTileChevron(),
               onTap: () => launchUrl(
                 Uri.parse('mailto:${AppConfig.supportEmail}?subject=${Uri.encodeComponent('دعم وين نطلع')}'),
