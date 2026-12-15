@@ -102,7 +102,8 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  bool get _appleAvailable => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  bool get _appleAvailable =>
+      const bool.fromEnvironment('ENABLE_APPLE_SIGN_IN') && !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   Future<void> _apple() async {
     setState(() => _busy = true);

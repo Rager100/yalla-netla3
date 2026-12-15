@@ -207,6 +207,13 @@ void main() {
     await fill(t, 'confirm-password', 'test-value');
   }
 
+  testWidgets('iOS only offers Apple login when configured', (t) async {
+    await show(t);
+    expect(find.byIcon(Icons.apple),
+        const bool.fromEnvironment('ENABLE_APPLE_SIGN_IN') ? findsOneWidget : findsNothing);
+    expect(find.byKey(const ValueKey('signin-password')), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('Invalid signup never reaches the backend', (t) async {
     await register(t);
     await fill(t, 'account-email', 'a@@example.com');
