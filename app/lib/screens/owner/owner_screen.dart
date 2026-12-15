@@ -1,3 +1,4 @@
+import 'venue_photos.dart';
 import 'package:flutter/cupertino.dart';
 import '../../widgets/outly.dart';
 import 'package:flutter/material.dart';
@@ -132,7 +133,12 @@ class _OwnerScreenState extends State<OwnerScreen> {
                             place: place,
                             stats: _stats,
                             bookings: _bookings,
-                            onScan: () => context.push('/scan'),
+                            onScan: () async {
+                              final code = await context.push<String>('/scan');
+                              if (!context.mounted || code == null) return;
+                              await context.push('/redeem/$code', extra: place.id);
+                              if (mounted) _load();
+                            },
                             onOffer: () => _newOffer(place),
                             onBookings: () => setState(() => _tab = 1),
                             onEdit: () => _editVenue(place))
@@ -320,7 +326,7 @@ class _OwnerHero extends StatelessWidget {
                   Expanded(
                       child: _QuickAction(
                           icon: AppIcons.qrcode_viewfinder,
-                          label: tr('امسح كود'),
+                          label: isEn ? 'Scan code' : 'امسح الكود',
                           onTap: onScan,
                           primary: true)),
                   const SizedBox(width: 8),
@@ -1325,6 +1331,8 @@ class _VenueFormState extends State<_VenueForm> {
   late final _phone = TextEditingController(text: widget.place.phone ?? '');
   late final _whatsapp = TextEditingController(text: widget.place.whatsapp ?? '');
   bool _busy = false;
+  bool _hoursChanged = false;
+  List<VenuePhoto>? _photos;
 
   @override
   void dispose() {
@@ -1340,7 +1348,8 @@ class _VenueFormState extends State<_VenueForm> {
     try {
       await repoOf(context).updateVenue(
         widget.place.id,
-        hours: {for (var d = 1; d <= 7; d++) d: (_open, _close)},
+        photos: _photos,
+        hours: _hoursChanged ? {for (var d = 1; d <= 7; d++) d: (_open, _close)} : null,
         amenities: _amenities,
         wifiMbps: int.tryParse(_wifi.text.trim()) ?? 0,
         pricePerPerson: int.tryParse(_price.text.replaceAll(',', '').trim()) ?? 0,
@@ -1363,15 +1372,24 @@ class _VenueFormState extends State<_VenueForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        VenuePhotos(
+          photos: _photos ?? widget.place.photos.map(VenuePhoto.existing).toList(),
+          busy: _busy,
+          onChanged: (items) => setState(() => _photos = items),
+        ),
+        if (_photos != null)
+          Padding(padding: const EdgeInsets.only(bottom: 16),
+            child: FilledButton(onPressed: _busy ? null : _save, child: Text(_busy
+              ? (isEn ? 'Saving…' : 'جاري الحفظ…') : (isEn ? 'Save changes' : 'احفظ التغييرات')))),
         FieldLabel(tr('يفتح الساعة'), top: 0),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final t in opens)
-            PillChip(label: clockWords(t), active: _open == t, onTap: () => setState(() => _open = t)),
+            PillChip(label: clockWords(t), active: _open == t, onTap: () => setState(() { _hoursChanged = true; _open = t; })),
         ]),
         FieldLabel(tr('يسد الساعة')),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final t in closes)
-            PillChip(label: clockWords(t), active: _close == t, onTap: () => setState(() => _close = t)),
+            PillChip(label: clockWords(t), active: _close == t, onTap: () => setState(() { _hoursChanged = true; _close = t; })),
         ]),
         const SizedBox(height: 6),
         Text(tr('نفس الساعات لكل أيام الأسبوع.'), style: Txt.footnote),

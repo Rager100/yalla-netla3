@@ -141,7 +141,7 @@ final _router = GoRouter(
       pageBuilder: (_, s) => CupertinoPage(
         key: s.pageKey,
         fullscreenDialog: true,
-        child: RedeemScreen(code: s.pathParameters['code']!),
+        child: RedeemScreen(code: s.pathParameters['code']!, placeId: s.extra as String?),
       ),
     ),
   ],

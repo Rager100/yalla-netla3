@@ -1,3 +1,6 @@
+import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
+import 'package:yalla_netla3/screens/owner/venue_photos.dart';
+import 'dart:convert';
 import 'package:yalla_netla3/screens/owner/owner_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yalla_netla3/main.dart' show NavShell;
@@ -105,7 +108,81 @@ class _State extends ChangeNotifier implements AppState {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Codes extends _Repo {
+  int confirmed = 0;
+  @override
+  Future<Map<String, dynamic>> peekCode(String code) async =>
+      {'place_id': '1', 'customer': 'Guest', 'offer': 'Coffee', 'expired': code == 'EXPIRE'};
+  @override
+  Future<Map<String, dynamic>> redeemCode(String code) {
+    confirmed++;
+    return peekCode(code);
+  }
+}
+
 void main() {
+  testWidgets('Only an unexpired code for the selected venue can confirm a visit', (tester) async {
+    final repo = _Codes();
+    final app = _State();
+    language.value = AppLanguage.en;
+    addTearDown(() => language.value = AppLanguage.ar);
+    Future<void> scan(String code, String venue) async {
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          Provider<Repository>.value(value: repo),
+          ChangeNotifierProvider<AppState>.value(value: app),
+        ],
+        child: MaterialApp(
+            theme: buildTheme(),
+            home: RedeemScreen(key: ValueKey('$code-$venue'), code: code, placeId: venue)),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    final button = find.text('Confirm visit and redeem');
+    await scan('ABC123', '2');
+    expect(button, findsNothing);
+    expect(find.text('Guest'), findsNothing);
+    await scan('EXPIRE', '1');
+    expect(button, findsNothing);
+    await scan('ABC123', '1');
+    expect(find.text('Guest'), findsOneWidget);
+    expect(repo.confirmed, 0);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(repo.confirmed, 1);
+    expect(find.text('Visit confirmed'), findsOneWidget);
+    expect(button, findsNothing);
+  });
+
+  testWidgets('A venue can change its cover and remove photos before saving', (tester) async {
+    language.value = AppLanguage.en;
+    addTearDown(() => language.value = AppLanguage.ar);
+    var photos = [
+      VenuePhoto.added(base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')),
+      VenuePhoto.added(base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='))
+    ];
+    final second = photos.last;
+    await tester.pumpWidget(MaterialApp(
+        theme: buildTheme(),
+        home: Scaffold(
+            body: StatefulBuilder(
+                builder: (_, update) => VenuePhotos(
+                    photos: photos, busy: false, onChanged: (items) => update(() => photos = items))))));
+    await tester.tap(find.text('Set as cover'));
+    await tester.pump();
+    expect(photos.first, same(second));
+    await tester.tap(find.byTooltip('Remove photo').first);
+    await tester.pump();
+    expect(photos.length, 1);
+    expect(photos.first, isNot(same(second)));
+    await tester.tap(find.byTooltip('Remove photo'));
+    await tester.pump();
+    expect(photos, isEmpty);
+  });
+
   testWidgets('Compact phone with floating tabs, map and menu', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 568);

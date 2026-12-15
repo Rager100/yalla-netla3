@@ -266,21 +266,46 @@ class Repository {
 
   Future<void> updateVenue(
     String placeId, {
+    List<VenuePhoto>? photos,
     String? phone,
     String? whatsapp,
     Map<int, (String, String)>? hours,
     Set<Amenity>? amenities,
     int? wifiMbps,
     int? pricePerPerson,
-  }) =>
-      _db.from('places').update({
+  }) async {
+    final uploaded = <String>[];
+    final urls = <String>[];
+    try {
+      for (final photo in photos ?? const <VenuePhoto>[]) {
+        if (photo.url != null) {
+          urls.add(photo.url!);
+        } else {
+          final path = await _upload(MediaUpload(bytes: photo.bytes!,
+              fileName: 'venue_${urls.length}.png', contentType: 'image/png'));
+          uploaded.add(path);
+          urls.add(mediaUrl(path));
+        }
+      }
+      await _db.from('places').update({
+        if (photos != null) ...{
+          'cover_url': urls.firstOrNull, 'gallery': urls, 'photo_count': urls.length,
+        },
         if (phone != null) 'phone': phone.trim(),
         if (whatsapp != null) 'whatsapp': whatsapp.trim(),
         if (hours != null) 'hours': {for (final e in hours.entries) '${e.key}': [e.value.$1, e.value.$2]},
         if (amenities != null) 'amenities': [for (final a in amenities) a.name],
         if (wifiMbps != null) 'wifi_mbps': wifiMbps <= 0 ? null : wifiMbps,
         if (pricePerPerson != null) 'price_per_person': pricePerPerson <= 0 ? null : pricePerPerson,
-      }).eq('id', placeId);
+      }).eq('id', placeId).select('id').single();
+    } catch (e) {
+      // A lost response may hide a successful write. Only roll back definite failures.
+      if (uploaded.isNotEmpty && (e is StorageException || e is PostgrestException)) {
+        try { await _db.storage.from(AppConfig.mediaBucket).remove(uploaded); } catch (_) {}
+      }
+      rethrow;
+    }
+  }
 
   // ---------------------------------------------------------------- menus
   Future<List<MenuItem>> menu(String placeId) async {
@@ -425,6 +450,13 @@ class Repository {
       return null;
     }
   }
+}
+
+class VenuePhoto {
+  const VenuePhoto.existing(String value) : url = value, bytes = null;
+  const VenuePhoto.added(Uint8List data) : bytes = data, url = null;
+  final String? url;
+  final Uint8List? bytes;
 }
 
 class MediaUpload {

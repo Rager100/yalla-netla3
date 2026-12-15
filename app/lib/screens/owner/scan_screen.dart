@@ -43,20 +43,28 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
         HapticFeedback.mediumImpact();
         await _controller.stop();
         if (!mounted) return;
-        context.pushReplacement('/redeem/$code');
+        context.pop(code);
         return;
       }
     }
     if (mounted && _wrong == null) {
-      setState(() => _wrong = tr('هذا مو كود وين نطلع. خلي الزبون يفتح العرض ويطلّع الكود.'));
+      setState(() => _wrong = tr('هذا مو كود Outly. خلي الزبون يفتح العرض ويطلّع الكود.'));
     }
   }
 
   Future<void> _type() async {
-    await _controller.stop();
+    if (_handled) return;
+    _handled = true;
+    if (_controller.value.isRunning) await _controller.stop();
     if (!mounted) return;
-    context.pop();
-    await showCodeEntry(context);
+    final code = await showCodeEntry(context);
+    if (!mounted) return;
+    if (code != null) {
+      context.pop(code);
+    } else {
+      _handled = false;
+      await _controller.start();
+    }
   }
 
   @override
@@ -105,7 +113,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
                   Text(tr('وجّه الكاميرا على كود الزبون'),
                       style: Txt.title3.copyWith(color: Colors.white), textAlign: TextAlign.center),
                   const SizedBox(height: 6),
-                  Text(_wrong ?? tr('يمسحه لحاله، ما تحتاج تضغط شي.'),
+                  Text(_wrong ?? (isEn ? 'Check the guest and offer before confirming.' : 'راجع اسم الزبون والعرض قبل تأكيد الزيارة.'),
                       style: Txt.secondary.copyWith(color: Colors.white70), textAlign: TextAlign.center),
                   const SizedBox(height: 18),
                   SizedBox(

@@ -17,8 +17,9 @@ import 'package:yalla_netla3/l10n/tr.dart';
 /// Opened by scanning the guest's QR with the phone camera
 /// (yallanetla3://app/redeem/CODE) or by typing the code in the venue dashboard.
 class RedeemScreen extends StatefulWidget {
-  const RedeemScreen({super.key, required this.code});
+  const RedeemScreen({super.key, required this.code, this.placeId});
   final String code;
+  final String? placeId;
 
   @override
   State<RedeemScreen> createState() => _RedeemScreenState();
@@ -49,6 +50,7 @@ class _RedeemScreenState extends State<RedeemScreen> {
   }
 
   Future<void> _confirm() async {
+    if (_busy || _done != null) return;
     setState(() => _busy = true);
     try {
       final r = await repoOf(context).redeemCode(widget.code);
@@ -96,11 +98,18 @@ class _RedeemScreenState extends State<RedeemScreen> {
                       );
                     }
                     final p = snap.data!;
+                    if (widget.placeId != null && widget.placeId != p['place_id']) {
+                      return Text(isEn ? 'This code belongs to another venue.' : 'هذا الكود مال مكان ثاني.', style: Txt.headline);
+                    }
                     final expired = p['expired'] == true;
                     final place = app.placeById('${p['place_id']}');
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (!expired) ...[
+                          Text(isEn ? 'Valid Outly code' : 'كود صالح من Outly', style: Txt.headline.copyWith(color: AppColors.accentInk)),
+                          const SizedBox(height: 12),
+                        ],
                         Container(
                           padding: const EdgeInsets.all(18),
                           decoration: panel(),
@@ -127,7 +136,7 @@ class _RedeemScreenState extends State<RedeemScreen> {
                         else
                           FilledButton(
                             onPressed: _busy ? null : _confirm,
-                            child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : Text(tr('أكّد وانطي العرض')),
+                            child: _busy ? CupertinoActivityIndicator(color: AppColors.onLabel) : Text(isEn ? 'Confirm visit and redeem' : 'أكّد الزيارة واستخدم العرض'),
                           ),
                         const SizedBox(height: 10),
                         Text(trf('الزبون ياخذ {0} نقطة، وينحسب بأرقام مطعمك.', [(plusPoints(20))]), style: Txt.footnote, textAlign: TextAlign.center),
@@ -161,7 +170,7 @@ class _Result extends StatelessWidget {
             children: [
               Icon(AppIcons.checkmark_seal_fill, size: 48, color: AppColors.accentInk),
               const SizedBox(height: 8),
-              Text(tr('تم'), style: Txt.title2),
+              Text(isEn ? 'Visit confirmed' : 'تم تأكيد الزيارة', style: Txt.title2),
               Text(trf('انطي {0}: {1}', [customer, offer]), style: Txt.callout, textAlign: TextAlign.center),
             ],
           ),
@@ -174,8 +183,8 @@ class _Result extends StatelessWidget {
 }
 
 /// Type a guest's code when there is no camera handy.
-Future<void> showCodeEntry(BuildContext context) async {
-  final ctrl = TextEditingController();
+Future<String?> showCodeEntry(BuildContext context) async {
+  var input = '';
   final code = await showAppSheet<String>(
     context,
     title: tr('كود زبون'),
@@ -185,7 +194,7 @@ Future<void> showCodeEntry(BuildContext context) async {
         Text(tr('اكتب الكود اللي يطلع تحت الـ QR بتلفون الزبون.'), style: Txt.secondary),
         const SizedBox(height: 12),
         TextField(
-          controller: ctrl,
+          onChanged: (value) => input = value,
           autofocus: true,
           textDirection: TextDirection.ltr,
           textCapitalization: TextCapitalization.characters,
@@ -195,13 +204,13 @@ Future<void> showCodeEntry(BuildContext context) async {
           onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
         ),
         const SizedBox(height: 8),
-        FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: Text(tr('تحقق'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, input.trim()), child: Text(tr('تحقق'))),
       ],
     ),
   );
-  ctrl.dispose();
   final parsed = parseRedeemCode(code);
-  if (parsed != null && context.mounted) {
-    context.push('/redeem/$parsed');
+  if (code != null && parsed == null && context.mounted) {
+    toast(context, isEn ? 'Invalid code' : 'الكود مو صحيح');
   }
+  return parsed;
 }
