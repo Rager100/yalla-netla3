@@ -41,11 +41,11 @@ const _soften = <double>[
   0, 0, 0, 1, 0, //
 ];
 
-// Dark mode: a softened grey inversion, so streets and labels read on black.
+// Dark mode: a blue-grey inversion, so streets and labels read on black.
 const _night = <double>[
-  -0.18, -0.6, -0.06, 0, 228, //
-  -0.18, -0.6, -0.06, 0, 228, //
-  -0.18, -0.6, -0.06, 0, 232, //
+  -0.16, -0.56, -0.06, 0, 244, //
+  -0.15, -0.54, -0.06, 0, 244, //
+  -0.13, -0.50, -0.06, 0, 249, //
   0, 0, 0, 1, 0, //
 ];
 

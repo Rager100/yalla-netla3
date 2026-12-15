@@ -1109,7 +1109,7 @@ class SignInPrompt extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const YallaMark(size: 44, trail: Colors.white),
+                const YallaMark(size: 44),
                 const SizedBox(height: 12),
                 Text(title, style: Txt.title1.copyWith(color: Colors.white)),
                 const SizedBox(height: 4),
@@ -1348,71 +1348,12 @@ class GlassBackButton extends StatelessWidget {
   }
 }
 
-/// The brand mark: a dotted path from home (the ring) to the place (the pin).
 class YallaMark extends StatelessWidget {
-  const YallaMark({super.key, this.size = 32, this.pin = AppColors.rose, this.trail});
-
+  const YallaMark({super.key, this.size = 32});
   final double size;
-  final Color pin;
-  final Color? trail;
-
   @override
-  Widget build(BuildContext context) => Align(
-        alignment: AlignmentDirectional.centerStart,
-        widthFactor: 1,
-        heightFactor: 1,
-        child: CustomPaint(size: Size.square(size), painter: _MarkPainter(pin, trail ?? AppColors.accentInk)),
-      );
-}
-
-class _MarkPainter extends CustomPainter {
-  const _MarkPainter(this.pin, this.trail);
-  final Color pin;
-  final Color trail;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.shortestSide / 100;
-    Offset o(double x, double y) => Offset(x * s, y * s);
-
-    // The path: round dots every 8 units along a gentle S from home to the pin.
-    final path = Path()
-      ..moveTo(16 * s, 86 * s)
-      ..cubicTo(34 * s, 86 * s, 30 * s, 64 * s, 48 * s, 62 * s)
-      ..cubicTo(66 * s, 60 * s, 70 * s, 54 * s, 66 * s, 42 * s);
-    final dot = Paint()..color = trail;
-    for (final metric in path.computeMetrics()) {
-      for (var d = 8 * s; d < metric.length - 2 * s; d += 8 * s) {
-        final t = metric.getTangentForOffset(d);
-        if (t != null) canvas.drawCircle(t.position, 2.3 * s, dot);
-      }
-    }
-
-    // Home: an open ring where the path starts.
-    canvas.drawCircle(
-      o(16, 86),
-      5 * s,
-      Paint()
-        ..color = trail
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.6 * s,
-    );
-
-    // The place: a pin with its hole cut out.
-    final body = Path()
-      ..moveTo(66 * s, 4 * s)
-      ..cubicTo(56.6 * s, 4 * s, 49 * s, 11.3 * s, 49 * s, 20.3 * s)
-      ..cubicTo(49 * s, 30.9 * s, 60.4 * s, 39 * s, 64.6 * s, 42.7 * s)
-      ..quadraticBezierTo(66 * s, 43.8 * s, 67.4 * s, 42.7 * s)
-      ..cubicTo(71.6 * s, 39 * s, 83 * s, 30.9 * s, 83 * s, 20.3 * s)
-      ..cubicTo(83 * s, 11.3 * s, 75.4 * s, 4 * s, 66 * s, 4 * s)
-      ..close();
-    final hole = Path()..addOval(Rect.fromCircle(center: o(66, 20), radius: 6.2 * s));
-    canvas.drawPath(Path.combine(PathOperation.difference, body, hole), Paint()..color = pin);
-  }
-
-  @override
-  bool shouldRepaint(_MarkPainter old) => old.pin != pin || old.trail != trail;
+  Widget build(BuildContext context) => Image.asset('tool/icons/launch.png',
+      width: size, height: size, semanticLabel: 'Outly');
 }
 
 /// The brand's dotted path drawn big and soft behind a hero card, with a couple

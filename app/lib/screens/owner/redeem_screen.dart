@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import '../../widgets/outly.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -69,10 +70,9 @@ class _RedeemScreenState extends State<RedeemScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(Gap.pad),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: ListView(
             children: [
-              Row(children: [const Spacer(), CloseCircleButton(onTap: _close)]),
+              Row(children: [const YallaMark(size:42),const Spacer(), CloseCircleButton(onTap: _close)]),
               const SizedBox(height: 12),
               Text(tr('كود زبون'), style: Txt.title1),
               Text(widget.code.toUpperCase(), textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: Txt.secondary),
@@ -103,7 +103,7 @@ class _RedeemScreenState extends State<RedeemScreen> {
                       children: [
                         Container(
                           padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(color: AppColors.grouped, borderRadius: BorderRadius.circular(16)),
+                          decoration: panel(),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -156,7 +156,7 @@ class _Result extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
+          decoration: panel(color:AppColors.accentTint),
           child: Column(
             children: [
               Icon(AppIcons.checkmark_seal_fill, size: 48, color: AppColors.accentInk),

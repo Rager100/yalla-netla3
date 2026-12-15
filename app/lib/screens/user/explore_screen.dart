@@ -1,18 +1,29 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:yalla_netla3/widgets/discovery.dart';
-import 'package:yalla_netla3/widgets/outly.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
-import 'package:yalla_netla3/models/models.dart';
-import 'package:yalla_netla3/state/app_state.dart';
-import 'package:yalla_netla3/theme/app_icons.dart';
-import 'package:yalla_netla3/theme/yalla_theme.dart';
-import 'package:yalla_netla3/utils/logic.dart';
-import 'package:yalla_netla3/widgets/yalla_sheets.dart';
-import 'package:yalla_netla3/widgets/yalla_widgets.dart';
-import 'package:yalla_netla3/l10n/tr.dart';
+import '../../l10n/tr.dart';
+import '../../models/models.dart';
+import '../../state/app_state.dart';
+import '../../theme/yalla_theme.dart';
+import '../../utils/logic.dart';
+import '../../widgets/discovery.dart';
+import '../../widgets/outly.dart';
+import '../../widgets/yalla_sheets.dart';
+import '../../widgets/yalla_widgets.dart';
+
+const _edge = EdgeInsets.symmetric(horizontal: 14);
+const _citron = Color(0xffe5ff56);
+const _shade = DecoratedBox(
+    decoration: BoxDecoration(
+        gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Color(0x20010922), Color(0xee010922)],
+            stops: [0, .36, 1])));
 
 int _byRating(Place a, Place b) {
   final r = b.rating.compareTo(a.rating);
@@ -26,618 +37,672 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
-  VenueFilter filter = VenueFilter.all;
+  final _scroll = ScrollController();
+  LatLng? _me;
+  bool _locating = false;
+  String? _area;
+  PlaceCategory? _choice;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _locate() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        if (mounted) toast(context, isEn ? 'Choose a neighbourhood instead' : 'اختار منطقتك من قائمة بغداد');
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+          locationSettings:
+              const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 10)));
+      if (mounted)
+        setState(() {
+          _me = LatLng(pos.latitude, pos.longitude);
+          _area = null;
+        });
+    } catch (_) {
+      if (mounted) toast(context, isEn ? 'Location unavailable' : 'ما گدرنا نحدد موقعك هسه');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _chooseArea(List<String> areas) {
+    showAppSheet<void>(context,
+        title: isEn ? 'Baghdad' : 'بغداد',
+        builder: (sheet) => Column(children: [
+              ListTile(
+                  leading: const Icon(Icons.my_location),
+                  title: Text(isEn ? 'Use my location' : 'حدد موقعي'),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    _locate();
+                  }),
+              for (final area in <String?>[null, ...areas])
+                ListTile(
+                    title: Text(area ?? (isEn ? 'All Baghdad' : 'كل بغداد')),
+                    trailing: area == _area && _me == null ? const Icon(Icons.check) : null,
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      setState(() {
+                        _area = area;
+                        _me = null;
+                      });
+                    })
+            ]));
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final ranked = [...app.places]..sort(_byRating);
-    final recent = app.recentPlaces;
-    final interest = recent.isEmpty ? null : recent.first.category;
-    final suggested = ranked.where((p) => !recent.contains(p)).toList()
-      ..sort((a, b) {
-        final sa = a.category == interest, sb = b.category == interest;
-        return sa == sb
-            ? _byRating(a, b)
-            : sa
-                ? -1
-                : 1;
-      });
-    final shown = ranked.where((p) => filter == VenueFilter.all || VenueFilter.of(p) == filter).toList();
     final areas = <String, Place>{};
     for (final p in ranked) {
-      if (p.area.isNotEmpty && p.photos.isNotEmpty) areas.putIfAbsent(p.area, () => p);
+      if (p.area.isNotEmpty && (areas[p.area]?.photos.isEmpty ?? true)) areas[p.area] = p;
     }
-    final now = DateTime.now();
-    final open = ranked.where((p) => openStatus(p.hours, now).isOpen).toList();
-    final featured = ranked.where((p) => p.featured).toList();
-    final sky = ranked.where((p) => p.moods.contains(Mood.night)).toList();
-    final offers = app.offers;
-
+    final me = _me;
+    final local = ranked.where((p) => _area == null || p.area == _area).toList();
+    final nearby = local.where((p) => _choice == null || p.category == _choice).toList();
+    if (me != null) {
+      const distance = Distance();
+      double meters(Place p) => p.hasLocation ? distance(me, LatLng(p.lat!, p.lng!)) : double.infinity;
+      nearby.sort((a, b) => meters(a).compareTo(meters(b)));
+    }
+    final events = app.events.where((e) => app.placeById(e.placeId) != null).toList();
+    final recent = app.recentPlaces;
+    final areaTitle = _area ?? (isEn ? 'Baghdad' : 'بغداد');
+    final nearTitle =
+        me != null ? (isEn ? 'Near you' : 'قريب عليك') : (isEn ? 'In $areaTitle' : 'أماكن بـ$areaTitle');
+    final choices = <(PlaceCategory?, IconData, String)>[
+      (null, Icons.nightlight_outlined, isEn ? 'Tonight' : 'سهرة'),
+      (PlaceCategory.cafe, Icons.local_cafe_outlined, isEn ? 'Coffee' : 'قهوة'),
+      (PlaceCategory.restaurant, Icons.restaurant, isEn ? 'Dinner' : 'عشاء'),
+      (PlaceCategory.entertainment, Icons.sports_soccer, isEn ? 'Play' : 'لعب')
+    ];
     return Scaffold(
         body: SafeArea(
             bottom: false,
             child: RefreshIndicator(
                 onRefresh: app.loadPlaces,
-                child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
-                  SliverToBoxAdapter(
-                      child: Padding(
-                          padding: const EdgeInsets.fromLTRB(21, 10, 20, 6),
-                          child: OutlyHeader(
-                              heading: isEn ? 'Where to?' : 'وين نطلع؟', trailing: const SizedBox.shrink()))),
-                  PinnedHeaderSliver(
-                      child: ColoredBox(
-                          color: AppColors.bg,
+                child: CustomScrollView(
+                    controller: _scroll,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
                           child: Padding(
-                              padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-                              child: Container(
-                                  decoration: panel(radius: 30),
-                                  child: InkWell(
-                                      onTap: () => context.push('/search'),
-                                      child: Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                          child: Row(children: [
-                                            const Icon(Icons.search_rounded, size: 24),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                                child: Text(
-                                                    isEn
-                                                        ? 'Places to go, things to do, cafés…'
-                                                        : 'مطاعم، كافيهات، أماكن ترفيه…',
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: Txt.callout.copyWith(color: AppColors.secondary)))
-                                          ]))))))),
-                  SliverList.list(children: [
-                    Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-                        child: InkWell(
-                            onTap: () => context.go('/map'),
-                            child: Row(children: [
-                              const _MapThumb(),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(isEn ? 'Explore nearby' : 'استكشف القريب', style: Txt.headline),
-                                const SizedBox(height: 3),
-                                Text(isEn ? 'Baghdad, Iraq' : 'بغداد، العراق', style: Txt.secondary)
-                              ])),
-                              const Icon(Icons.chevron_right, size: 25)
-                            ]))),
-                    if (recent.isNotEmpty) ...[
-                      _Heading(isEn ? 'Recently viewed' : 'شفتها مؤخراً'),
-                      SizedBox(
-                          height: 86,
-                          child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(horizontal: 20),
-                              itemCount: recent.length,
-                              separatorBuilder: (_, __) => const SizedBox(width: 16),
-                              itemBuilder: (_, i) {
-                                final p = recent[i];
-                                return SizedBox(
-                                    width: MediaQuery.sizeOf(context).width * .8,
-                                    child: InkWell(
-                                        onTap: () => context.push('/place/${p.id}'),
-                                        child: Row(children: [
-                                          _Photo(p, width: 68, height: 68),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                              child: Column(
-                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                Text(p.name,
-                                                    style: Txt.headline,
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis),
-                                                _Score(p),
-                                                Text('${p.typeLabel} · ${p.area}',
-                                                    style: Txt.footnote,
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis)
-                                              ]))
-                                        ])));
-                              }))
-                    ],
-                    if (app.placesLoading && ranked.isEmpty)
-                      const Padding(padding: EdgeInsets.all(60), child: CupertinoActivityIndicator())
-                    else if (app.placesError != null && ranked.isEmpty)
-                      ErrorRetry(message: app.placesError!, onRetry: app.loadPlaces)
-                    else ...[
-                      if (offers.isNotEmpty) ...[
-                        const SizedBox(height: 28),
-                        Material(
-                            color: lime,
-                            child: InkWell(
-                                onTap: () => showOfferSheet(context, offers.first),
-                                child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 14),
-                                    child: Text(offers.first.title,
-                                        textAlign: TextAlign.center,
-                                        style: Txt.subhead
-                                            .copyWith(color: Colors.black, fontWeight: FontWeight.w700))))),
+                              padding: _edge,
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                OutlyHeader(
+                                    logoLeft: true,
+                                    trailing: const SizedBox.shrink(),
+                                    beforeBell: ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 145),
+                                        child: TextButton(
+                                            onPressed: () => _chooseArea(areas.keys.toList()..sort()),
+                                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                              Icon(me != null ? Icons.my_location : Icons.location_on,
+                                                  size: 18, color: AppColors.accentInk),
+                                              Flexible(
+                                                  child: Text(
+                                                      me != null ? (isEn ? 'Nearby' : 'موقعي') : areaTitle,
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis)),
+                                              const Icon(Icons.expand_more, size: 17)
+                                            ])))),
+                                const SizedBox(height: 8),
+                                Stack(children: [
+                                  PositionedDirectional(
+                                      end: 4,
+                                      bottom: 1,
+                                      child: Transform.rotate(
+                                          angle: -.05,
+                                          child:
+                                              Container(width: 78, height: 3, color: AppColors.accentInk))),
+                                  Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Text(isEn ? 'Where to tonight?' : 'وين نطلع الليلة؟',
+                                          style: const TextStyle(
+                                              fontSize: 32, fontWeight: FontWeight.w900, height: 1.35)))
+                                ])
+                              ]))),
+                      PinnedHeaderSliver(
+                          child: ColoredBox(
+                              color: AppColors.bg,
+                              child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                                  child: Container(
+                                      decoration: panel(radius: 32),
+                                      child: InkWell(
+                                          onTap: () => context.push('/search'),
+                                          child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                              child: Row(children: [
+                                                const Icon(Icons.search_rounded),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                    child: Text(
+                                                        isEn
+                                                            ? 'Find a place or event'
+                                                            : 'دوّر على مكان أو فعالية',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: Txt.secondary)),
+                                                const SizedBox(height: 19, child: VerticalDivider(width: 24)),
+                                                Icon(Icons.tune_rounded, color: AppColors.accentInk, size: 21)
+                                              ]))))))),
+                      SliverList.list(children: [
                         Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
+                            padding: _edge,
                             child: Row(children: [
-                              Icon(Icons.local_offer_outlined, size: 32, color: AppColors.accentInk),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(isEn ? 'From places in Baghdad' : 'من أماكن بغداد', style: Txt.footnote),
-                                Text(isEn ? 'Discover deals' : 'اكتشف العروض', style: Txt.title2)
-                              ]))
+                              for (final (cat, icon, label) in choices)
+                                Expanded(
+                                    child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                                        child: OutlinedButton(
+                                            onPressed: () => setState(() => _choice = cat),
+                                            style: OutlinedButton.styleFrom(
+                                                backgroundColor:
+                                                    _choice == cat ? AppColors.accent : AppColors.surface,
+                                                foregroundColor:
+                                                    _choice == cat ? Colors.white : AppColors.label,
+                                                side: BorderSide(
+                                                    color: _choice == cat
+                                                        ? AppColors.accent
+                                                        : AppColors.separator),
+                                                padding: const EdgeInsets.symmetric(horizontal: 6)),
+                                            child: FittedBox(
+                                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                              Icon(icon, size: 18),
+                                              const SizedBox(width: 5),
+                                              Text(label, style: const TextStyle(fontWeight: FontWeight.bold))
+                                            ])))))
                             ])),
-                        _PhotoRail(items: [
-                          for (final offer in offers)
-                            (
-                              app.placeById(offer.placeId),
-                              offer.title,
-                              app.placeById(offer.placeId)?.name ?? '',
-                              () => showOfferSheet(context, offer)
-                            )
-                        ], size: .67)
-                      ],
-                      if (suggested.isNotEmpty) ...[
-                        _Heading(isEn ? 'You might like' : 'يمكن تعجبك'),
-                        _PhotoRail(items: [
-                          for (final p in suggested.take(8))
-                            (p, p.name, p.area, () => context.push('/place/${p.id}'))
-                        ], size: .73),
-                      ],
-                      const SizedBox(height: 22),
-                      const _AskCard(),
-                      _Heading(isEn ? 'Explore Baghdad' : 'اكتشف بغداد', action: () => context.push('/search')),
-                      Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: VenueCategories(
-                              active: filter, onSelected: (value) => setState(() => filter = value))),
-                      const SizedBox(height: 16),
-                      if (shown.isEmpty)
-                        Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Text(isEn ? 'No places in this category yet.' : 'ماكو أماكن بهالقسم بعد.',
-                                style: Txt.secondary))
-                      else
-                        _VenueRail(key: ValueKey(filter), places: shown),
-                      if (areas.isNotEmpty) ...[
-                        _Heading(isEn ? 'Explore by neighbourhood' : 'طلعة حسب المنطقة'),
-                        _PhotoRail(items: [
-                          for (final entry in areas.entries)
-                            (
-                              entry.value,
-                              entry.key,
-                              isEn ? 'Baghdad' : 'بغداد',
-                              () =>
-                                  context.push(Uri(path: '/search', queryParameters: {'q': entry.key}).toString())
-                            )
-                        ], size: .73)
-                      ],
-                      for (final (title, list, route) in [
-                        (
-                          isEn ? 'Best restaurants' : 'أفضل المطاعم',
-                          ranked.where((p) => p.category == PlaceCategory.restaurant).toList(),
-                          '/search?cat=restaurant'
-                        ),
-                        (
-                          isEn ? 'Coffee & brunch' : 'كافيهات وفطور',
-                          ranked.where((p) => p.category == PlaceCategory.cafe).toList(),
-                          '/search?cat=cafe'
-                        ),
-                        (isEn ? 'Open now' : 'مفتوح هسة', open, '/search?open=1'),
-                        (isEn ? 'Weekend nights' : 'سهرة الويكند', sky, '/search?mood=night'),
-                      ])
-                        if (list.isNotEmpty) ...[
-                          _Heading(title, action: () => context.push(route)),
-                          _VenueRail(places: list)
+                        const SizedBox(height: 12),
+                        if (app.placesLoading && ranked.isEmpty)
+                          const Padding(padding: EdgeInsets.all(60), child: CupertinoActivityIndicator())
+                        else if (app.placesError != null && ranked.isEmpty)
+                          ErrorRetry(message: app.placesError!, onRetry: app.loadPlaces)
+                        else ...[
+                          if (nearby.isNotEmpty)
+                            _Plans(
+                                key: ValueKey((_choice, _area, me)),
+                                options: nearby,
+                                local: local,
+                                choice: _choice),
+                          _Heading(nearTitle,
+                              action: nearby.isEmpty ? null : () => _showPlaces(context, nearTitle, nearby),
+                              leading: IconButton(
+                                  tooltip: isEn ? 'Find nearby' : 'حدد موقعي',
+                                  onPressed: _locating ? null : _locate,
+                                  icon: _locating
+                                      ? const CupertinoActivityIndicator()
+                                      : Icon(Icons.my_location, size: 19, color: AppColors.accentInk))),
+                          if (nearby.isEmpty)
+                            EmptyNote(isEn ? 'No matching places yet' : 'ماكو أماكن بهالاختيار هسه')
+                          else
+                            _Venues(key: ValueKey((_area, _choice, me)), places: nearby, me: me),
+                          if (events.isNotEmpty) ...[
+                            _Heading(isEn ? 'What’s on in Baghdad?' : 'شنو صاير ببغداد؟',
+                                action: () => _showEvents(context, events)),
+                            _Events(events)
+                          ],
+                          if (ranked.isNotEmpty) ...[
+                            _Heading(isEn ? 'Pick a mood' : 'طلعتك على مزاجك'),
+                            _Moods(ranked)
+                          ],
+                          if (app.offers.isNotEmpty) _Banner(offers: app.offers),
+                          if (ranked.isNotEmpty) ...[
+                            _Heading(isEn ? 'Top rated' : 'الأعلى تقييماً',
+                                action: () => context.push('/search')),
+                            _Venues(places: ranked, ranked: true)
+                          ],
+                          if (areas.isNotEmpty) ...[
+                            _Heading(isEn ? 'Explore Baghdad' : 'اكتشف مناطق بغداد'),
+                            _Areas(areas.entries.toList())
+                          ],
+                          if (recent.isNotEmpty) ...[
+                            _Heading(isEn ? 'Recently viewed' : 'شفتها مؤخراً'),
+                            _Venues(places: recent)
+                          ],
+                          const _Banner(),
+                          TextButton.icon(
+                              onPressed: () => _scroll.animateTo(0,
+                                  duration: const Duration(milliseconds: 420), curve: Curves.easeOut),
+                              icon: const Icon(Icons.arrow_upward),
+                              label: Text(isEn ? 'Back to top' : 'ارجع لفوك'))
                         ],
-                      _Heading(isEn ? 'Explore by mood' : 'حسب مزاجك'),
-                      ChipsRow(children: [
-                        for (final m in Mood.values)
-                          PillChip(
-                              label: m.label, active: false, onTap: () => context.push('/search?mood=${m.name}'))
-                      ]),
-                      const SizedBox(height: 20),
-                      _NextTripCard(fallback: featured.firstOrNull ?? ranked.firstOrNull),
-                      if (app.events.isNotEmpty) ...[
-                        _Heading(isEn ? 'This week' : 'فعاليات هالأسبوع'),
-                        for (final e in app.events.take(4))
-                          Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 12), child: EventCard(event: e))
-                      ],
-                      const SizedBox(height: 20),
-                      const _VideosCard(),
-                      if (featured.isNotEmpty) ...[
-                        _Heading(isEn ? 'Our picks' : 'اختياراتنا'),
-                        _VenueRail(places: featured)
-                      ],
-                      _Heading(isEn ? 'Top rated' : 'الأعلى تقييماً', action: () => context.push('/search')),
-                      for (int i = 0; i < ranked.length && i < 5; i++) PlaceRow(place: ranked[i], rank: i + 1)
-                    ],
-                    SizedBox(height: MediaQuery.paddingOf(context).bottom + 28)
-                  ])
-                ]))));
+                        SizedBox(height: MediaQuery.paddingOf(context).bottom + 16)
+                      ])
+                    ]))));
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.title, {this.action});
-  final String title;
-  final VoidCallback? action;
-  @override
-  Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 25, 20, 12),
-      child: Row(children: [
-        Expanded(child: Text(title, style: Txt.title2)),
-        if (action != null)
-          InkWell(
-              onTap: action,
-              child: Padding(
+void _showPlaces(BuildContext context, String title, List<Place> places) {
+  showAppSheet<void>(context,
+      title: title,
+      builder: (ctx) => Column(children: [
+            for (final p in places)
+              PlaceRow(
+                  place: p,
                   padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(isEn ? 'View All' : 'شوف الكل',
-                      style: Txt.footnote.copyWith(
-                          decoration: TextDecoration.underline,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.accentInk))))
-      ]));
-}
-
-class _MapThumb extends StatelessWidget {
-  const _MapThumb();
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-      borderRadius: BorderRadius.circular(9),
-      child: SizedBox.square(
-          dimension: 66,
-          child: ColoredBox(
-              color: AppColors.isDark ? const Color(0xff323c50) : const Color(0xffeae2d4),
-              child: Stack(alignment: Alignment.center, children: [
-                for (final (x, y, angle, w) in [
-                  (-10.0, 2.0, .74, 3.0),
-                  (6.0, 1.0, -.98, 4.0),
-                  (-12.0, 19.0, .12, 2.0),
-                  (0.0, -19.0, .34, 3.0),
-                  (20.0, -4.0, .61, 9.0)
-                ])
-                  Transform.translate(
-                      offset: Offset(x, y),
-                      child: Transform.rotate(
-                          angle: angle,
-                          child: Container(
-                              width: 110, height: w, color: w == 9 ? const Color(0xff82b8df) : Colors.white54))),
-                Container(
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                        color: AppColors.me,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: const [BoxShadow(color: Color(0x443e88ff), spreadRadius: 9)]))
-              ]))));
-}
-
-class _Photo extends StatelessWidget {
-  const _Photo(this.p, {this.width, this.height});
-  final Place? p;
-  final double? width, height;
-  @override
-  Widget build(BuildContext context) => SizedBox(
-      width: width,
-      height: height,
-      child: Stack(fit: StackFit.expand, children: [
-        PlaceImage(url: p?.photos.firstOrNull, fallback: p?.color, radius: 12),
-        if (p?.photos.isEmpty ?? true)
-          Center(child: Icon(p?.category.icon ?? Icons.local_offer_outlined, color: AppColors.accentInk, size: 32))
-      ]));
-}
-
-class _PhotoRail extends StatelessWidget {
-  const _PhotoRail({required this.items, required this.size});
-  final List<(Place?, String, String, VoidCallback)> items;
-  final double size;
-  @override
-  Widget build(BuildContext context) {
-    final side = (MediaQuery.sizeOf(context).width * size).clamp(200.0, 350.0);
-    return SizedBox(
-        height: side,
-        child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 14),
-            itemBuilder: (_, i) {
-              final (place, title, subtitle, tap) = items[i];
-              return InkWell(
-                  onTap: tap,
-                  child: SizedBox(
-                      width: side,
-                      child: Stack(fit: StackFit.expand, children: [
-                        _Photo(place),
-                        DecoratedBox(
-                            decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                gradient: const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [Colors.transparent, Color(0x22000000), Color(0xdd000000)]))),
-                        PositionedDirectional(
-                            start: 18,
-                            end: 15,
-                            bottom: 18,
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Txt.title2.copyWith(color: Colors.white)),
-                              const SizedBox(height: 5),
-                              Text(subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Txt.subhead.copyWith(color: Colors.white))
-                            ]))
-                      ])));
-            }));
-  }
-}
-
-class _Score extends StatelessWidget {
-  const _Score(this.place);
-  final Place place;
-  @override
-  Widget build(BuildContext context) => place.reviewCount == 0
-      ? Text(isEn ? 'New' : 'جديد', style: Txt.caption)
-      : FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(place.rating.toStringAsFixed(1), style: Txt.footnote),
-            const SizedBox(width: 4),
-            for (var n = 1; n <= 5; n++)
-              Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 2),
-                  child: Icon(place.rating.round() >= n ? Icons.circle : Icons.circle_outlined,
-                      size: 13, color: AppColors.isDark ? lime : AppColors.accentInk)),
-            Text(' (${formatCount(place.reviewCount)})', style: Txt.footnote)
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.push('/place/${p.id}');
+                  })
           ]));
 }
 
-class _VenueRail extends StatelessWidget {
-  const _VenueRail({super.key, required this.places});
+void _showEvents(BuildContext context, List<CityEvent> items) {
+  showAppSheet<void>(context,
+      title: isEn ? 'Baghdad events' : 'فعاليات بغداد',
+      builder: (_) => Column(children: [
+            for (final e in items)
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: EventCard(event: e))
+          ]));
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.title, {this.action, this.leading});
+  final String title;
+  final VoidCallback? action;
+  final Widget? leading;
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      child: Row(children: [
+        Flexible(child: Text(title, style: Txt.title2.copyWith(fontWeight: FontWeight.w800))),
+        if (leading != null) leading!,
+        if (action != null) ...[
+          const SizedBox(width: 6),
+          TextButton(
+              onPressed: action,
+              style: TextButton.styleFrom(foregroundColor: AppColors.accentInk),
+              child: Text(isEn ? 'View all →' : 'عرض الكل  ←'))
+        ]
+      ], mainAxisAlignment: MainAxisAlignment.spaceBetween));
+}
+
+class _Photo extends StatelessWidget {
+  const _Photo(this.p);
+  final Place p;
+  @override
+  Widget build(BuildContext context) => p.photos.isEmpty
+      ? ColoredBox(
+          color: p.color, child: Center(child: Icon(p.category.icon, size: 35, color: Colors.white70)))
+      : PlaceImage(url: p.photos.first, fallback: p.color);
+}
+
+class _Plans extends StatefulWidget {
+  const _Plans({super.key, required this.options, required this.local, required this.choice});
+  final List<Place> options, local;
+  final PlaceCategory? choice;
+  @override
+  State<_Plans> createState() => _PlansState();
+}
+
+class _PlansState extends State<_Plans> {
+  int page = 0;
+  @override
+  Widget build(BuildContext context) {
+    // Prefer a dinner stop, then pair with a different venue in the same neighbourhood.
+    final firsts = widget.choice == null
+        ? [
+            ...widget.options.where((p) => p.category == PlaceCategory.restaurant),
+            ...widget.options.where((p) => p.category != PlaceCategory.restaurant)
+          ]
+        : widget.options;
+    final count = firsts.length.clamp(1, 3);
+    return Column(children: [
+      SizedBox(
+          height: (MediaQuery.sizeOf(context).width * .63).clamp(222.0, 330.0),
+          child: PageView.builder(
+              itemCount: count,
+              onPageChanged: (p) => setState(() => page = p),
+              itemBuilder: (_, i) {
+                final p = firsts[i];
+                final others =
+                    widget.local.where((v) => v.area == p.area && v.id != p.id && v.category != p.category);
+                final second =
+                    others.where((v) => v.category == PlaceCategory.cafe).firstOrNull ?? others.firstOrNull;
+                final stops = [p, if (second != null) second];
+                final title = p.area.isEmpty || p.area == 'بغداد' || p.area == 'Baghdad'
+                    ? (isEn ? 'Baghdad nights' : 'ليلة ببغداد')
+                    : (isEn ? 'An evening in ${p.area}' : 'سهرة في ${p.area}');
+                return Padding(
+                    padding: _edge,
+                    child: Material(
+                        borderRadius: BorderRadius.circular(22),
+                        clipBehavior: Clip.antiAlias,
+                        color: AppColors.accent,
+                        child: Stack(fit: StackFit.expand, children: [
+                          if ((i == 0 && widget.choice == null) || p.photos.isEmpty)
+                            Image.asset('assets/home/tigris.webp', fit: BoxFit.cover)
+                          else
+                            _Photo(p),
+                          _shade,
+                          PositionedDirectional(
+                              top: 12,
+                              start: 14,
+                              child: Container(
+                                  decoration: BoxDecoration(
+                                      color: Colors.black45, borderRadius: BorderRadius.circular(24)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  child: Text(isEn ? '✦  Tonight’s plan' : '✦  خطة الليلة',
+                                      style: const TextStyle(
+                                          color: Colors.white, fontWeight: FontWeight.bold)))),
+                          PositionedDirectional(top: 10, end: 10, child: VenueSave(p, overlay: true)),
+                          PositionedDirectional(
+                              bottom: 13,
+                              start: 14,
+                              end: 14,
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(title,
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis),
+                                const SizedBox(height: 5),
+                                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                  Expanded(
+                                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    for (final (j, v) in stops.indexed)
+                                      Row(children: [
+                                        const Icon(Icons.circle, size: 7, color: Colors.white),
+                                        const SizedBox(width: 7),
+                                        Flexible(
+                                            child: Text('${j == 0 ? "7:00" : "9:00"}  ${v.name}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 14,
+                                                    height: 1.6,
+                                                    fontWeight: FontWeight.w600)))
+                                      ])
+                                  ])),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                      child: FilledButton(
+                                          onPressed: () => _showPlaces(context, title, stops),
+                                          style: FilledButton.styleFrom(
+                                              backgroundColor: _citron,
+                                              foregroundColor: Colors.black,
+                                              padding: const EdgeInsets.symmetric(horizontal: 14)),
+                                          child: FittedBox(
+                                              child: Text(isEn ? 'View plan →' : 'شوف الخطة  ←',
+                                                  style: const TextStyle(fontWeight: FontWeight.w800)))))
+                                ])
+                              ]))
+                        ])));
+              })),
+      if (count > 1)
+        Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (int i = 0; i < count; i++)
+                AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: i == page.clamp(0, count - 1) ? 19 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(9),
+                        color: i == page.clamp(0, count - 1) ? AppColors.accentInk : AppColors.border))
+            ]))
+    ]);
+  }
+}
+
+class _Rail extends StatelessWidget {
+  const _Rail({required this.count, required this.height, required this.width, required this.builder});
+  final int count;
+  final double height, width;
+  final IndexedWidgetBuilder builder;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+      height: height,
+      child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: _edge,
+          itemCount: count,
+          separatorBuilder: (_, __) => const SizedBox(width: 10),
+          itemBuilder: (ctx, i) => SizedBox(width: width, child: builder(ctx, i))));
+}
+
+class _Venues extends StatelessWidget {
+  const _Venues({super.key, required this.places, this.me, this.ranked = false});
   final List<Place> places;
+  final LatLng? me;
+  final bool ranked;
   @override
   Widget build(BuildContext context) {
-    final width = (MediaQuery.sizeOf(context).width * .52).clamp(164.0, 270.0);
-    final h = width * 1.31;
-    return SizedBox(
-        height: h + MediaQuery.textScalerOf(context).scale(104),
-        child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            scrollDirection: Axis.horizontal,
-            itemCount: places.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 14),
-            itemBuilder: (_, i) {
-              final p = places[i];
-              return SizedBox(
-                  width: width,
-                  child: InkWell(
-                      onTap: () => context.push('/place/${p.id}'),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Stack(children: [
-                          _Photo(p, width: width, height: h),
-                          PositionedDirectional(top: 6, end: 6, child: VenueSave(p))
-                        ]),
-                        const SizedBox(height: 9),
-                        Text(p.name, style: Txt.headline, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        _Score(p),
-                        Text('${p.price} · ${p.typeLabel} · ${p.area}',
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: Txt.footnote)
-                      ])));
-            }));
+    final width = ((MediaQuery.sizeOf(context).width - (ranked ? 56 : 38)) / 2).clamp(130.0, 240.0);
+    final h = ranked ? width : width * .69;
+    return _Rail(
+        count: places.take(10).length,
+        width: width,
+        height: h + 10 + MediaQuery.textScalerOf(context).scale(49),
+        builder: (_, i) {
+          final p = places[i];
+          return InkWell(
+              onTap: () => context.push('/place/${p.id}'),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(
+                        height: h,
+                        child: Stack(fit: StackFit.expand, children: [
+                          _Photo(p),
+                          PositionedDirectional(end: 3, top: 3, child: VenueSave(p, overlay: true)),
+                          if (ranked)
+                            PositionedDirectional(
+                                start: 8,
+                                top: 8,
+                                child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                    decoration:
+                                        BoxDecoration(color: _citron, borderRadius: BorderRadius.circular(8)),
+                                    child:
+                                        Text('${i + 1}', style: Txt.headline.copyWith(color: Colors.black))))
+                        ]))),
+                const SizedBox(height: 5),
+                Text(p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Txt.headline.copyWith(fontWeight: FontWeight.w800)),
+                Row(children: [
+                  Icon(Icons.star_rounded, color: AppColors.star, size: 17),
+                  Text(p.reviewCount == 0 ? (isEn ? 'New' : 'جديد') : p.rating.toStringAsFixed(1),
+                      style: Txt.footnote),
+                  const SizedBox(width: 7),
+                  Icon(Icons.location_on_outlined, color: AppColors.secondary, size: 14),
+                  Expanded(
+                      child: Text(venueDistance(p, me),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: Txt.caption))
+                ])
+              ]));
+        });
   }
 }
 
-/// Entry to the videos feed.
-class _VideosCard extends StatelessWidget {
-  const _VideosCard();
-
+class _Tile extends StatelessWidget {
+  const _Tile(this.place, this.title, this.onTap, {this.sub, this.badge});
+  final Place place;
+  final String title;
+  final VoidCallback onTap;
+  final String? sub;
+  final Widget? badge;
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-      child: Tappable(
-        label: tr('فيديوهات من الأماكن'),
-        onTap: () => context.push('/videos'),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(16)),
-          child: Row(
-            children: [
-              Icon(AppIcons.play_rectangle, size: 24, color: AppColors.onLabel),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(tr('فيديوهات من الأماكن'),
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.onLabel)),
-                    Text(tr('شوف المكان قبل لا تروح، من الناس اللي راحوا'),
-                        style: TextStyle(fontSize: 13, color: AppColors.onLabel.withValues(alpha: 0.75))),
-                  ],
-                ),
-              ),
-              Icon(AppIcons.right_chevron, size: 16, color: AppColors.onLabel),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => GestureDetector(
+      onTap: onTap,
+      child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(fit: StackFit.expand, children: [
+            _Photo(place),
+            _shade,
+            if (badge != null) PositionedDirectional(top: 10, start: 10, child: badge!),
+            if (badge != null) PositionedDirectional(top: 6, end: 6, child: VenueSave(place, overlay: true)),
+            PositionedDirectional(
+                bottom: 12,
+                start: 10,
+                end: 10,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(title,
+                          style: TextStyle(
+                              fontSize: sub == null ? 19 : 24,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800))),
+                  if (sub != null)
+                    Text(sub!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white))
+                ]))
+          ])));
 }
 
-/// Entry to the assistant: ask in plain Iraqi Arabic.
-class _AskCard extends StatelessWidget {
-  const _AskCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-      child: Tappable(
-        label: isEn ? 'Ask Outly' : 'اسأل Outly',
-        onTap: () => context.push('/ask'),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
-          child: Row(
-            children: [
-              Icon(AppIcons.sparkles, size: 22, color: AppColors.accentInk),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(isEn ? 'Ask Outly' : 'اسأل Outly',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                    Text(tr('«اريد كافيه هادي بيه واي فاي ومفتوح هسة»'),
-                        style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ],
-                ),
-              ),
-              Icon(AppIcons.right_chevron, size: 16, color: AppColors.accentInk),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Photo hero for the next planned trip (or an invitation to plan one).
-class _NextTripCard extends StatefulWidget {
-  const _NextTripCard({required this.fallback});
-
-  /// Whose photo to show when there is no trip.
-  final Place? fallback;
-
-  @override
-  State<_NextTripCard> createState() => _NextTripCardState();
-}
-
-class _NextTripCardState extends State<_NextTripCard> {
-  Future<List<Trip>>? _trips;
-  bool? _wasSignedIn;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _trips = signedIn ? repoOf(context).trips().catchError((_) => const <Trip>[]) : Future.value(const <Trip>[]);
-    }
-  }
-
-  String _when(DateTime d) {
-    final days = dateOnly(d).difference(dateOnly(DateTime.now())).inDays;
-    if (days == 0) return tr('اليوم');
-    if (days == 1) return tr('باچر');
-    return formatDate(d);
-  }
-
+class _Events extends StatelessWidget {
+  const _Events(this.events);
+  final List<CityEvent> events;
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    return FutureBuilder<List<Trip>>(
-      future: _trips,
-      builder: (context, snap) {
-        final today = dateOnly(DateTime.now());
-        final upcoming = (snap.data ?? const <Trip>[]).where((t) => !t.date.isBefore(today)).toList()
-          ..sort((a, b) => a.date.compareTo(b.date));
-        final next = upcoming.isEmpty ? null : upcoming.first;
-        final stops =
-            next == null ? const <Place>[] : next.placeIds.map(app.placeById).whereType<Place>().toList();
-        final cover = stops.isNotEmpty ? stops.first : widget.fallback;
-        final all = cover?.photos ?? const <String>[];
-        // With no trip, show another photo than the one in the carousel below.
-        final photos = next == null && all.length > 1 ? all.sublist(1) : all;
+    final width = (MediaQuery.sizeOf(context).width * .86).clamp(245.0, 450.0);
+    return _Rail(
+        count: events.length,
+        height: width * .54,
+        width: width,
+        builder: (_, i) {
+          final e = events[i];
+          final p = app.placeById(e.placeId)!;
+          return _Tile(p, e.title, () => _showEvents(context, [e]),
+              sub: '${p.area}  ·  ${eventWhen(e.startsAt)}',
+              badge: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(10)),
+                  child: Text(formatDate(e.startsAt, withDay: false),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))));
+        });
+  }
+}
 
-        final kicker = next == null ? tr('طلعة جديدة') : trf('طلعتك الجاية · {0}', [(_when(next.date))]);
-        final title = next == null ? tr('خطط طلعتك الجاية') : next.title;
-        final sub =
-            next == null ? tr('اختار أماكن بالترتيب وخلّي الخطة جاهزة') : stops.map((p) => p.name).join(tr('، '));
+class _Moods extends StatelessWidget {
+  const _Moods(this.places);
+  final List<Place> places;
+  @override
+  Widget build(BuildContext context) {
+    final groups = [
+      (isEn ? 'Relax' : 'روقان', places.where((p) => p.category == PlaceCategory.cafe).toList()),
+      (
+        isEn ? 'Friends' : 'ويّا الربع',
+        places.where((p) => p.moods.contains(Mood.youth) || p.category == PlaceCategory.restaurant).toList()
+      ),
+      (isEn ? 'Play' : 'حماس', places.where((p) => p.category == PlaceCategory.entertainment).toList())
+    ];
+    return Padding(
+        padding: _edge,
+        child: SizedBox(
+            height: (MediaQuery.sizeOf(context).width * .34).clamp(112.0, 192.0),
+            child: Row(children: [
+              for (final (label, group) in groups)
+                if (group.isNotEmpty)
+                  Expanded(
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: _Tile(group.first, label, () => _showPlaces(context, label, group))))
+            ])));
+  }
+}
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-          child: Tappable(
-            label: trf('{0}، {1}', [kicker, title]),
-            onTap: () => context.go('/trips'),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: SizedBox(
-                height: 190,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    PlaceImage(
-                        url: photos.isEmpty ? null : photos.first, fallback: cover?.color ?? AppColors.accent),
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          stops: [0, 0.6, 1],
-                          colors: [Color(0xD9000000), Color(0x40000000), Color(0x0D000000)],
-                        ),
-                      ),
-                    ),
-                    PositionedDirectional(
-                      top: 12,
-                      end: 12,
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-                        child: Icon(AppIcons.right_chevron, size: 17, color: AppColors.label),
-                      ),
-                    ),
-                    PositionedDirectional(
-                      start: 16,
-                      end: 16,
-                      bottom: 16,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration:
-                                BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(8)),
-                            child: Text(
-                              kicker,
-                              style: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.onAccent),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            sub,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 14, color: Color(0xE6FFFFFF)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
+class _Areas extends StatelessWidget {
+  const _Areas(this.items);
+  final List<MapEntry<String, Place>> items;
+  @override
+  Widget build(BuildContext context) {
+    final width = ((MediaQuery.sizeOf(context).width - 38) / 2).clamp(130.0, 240.0);
+    return _Rail(
+        count: items.length,
+        height: width * .63,
+        width: width,
+        builder: (_, i) {
+          final item = items[i];
+          return _Tile(item.value, item.key,
+              () => context.push(Uri(path: '/search', queryParameters: {'q': item.key}).toString()));
+        });
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({this.offers});
+  final List<Offer>? offers;
+  @override
+  Widget build(BuildContext context) {
+    final deals = offers != null;
+    final ink = deals ? Colors.white : const Color(0xff061547);
+    return Container(
+        margin: const EdgeInsets.fromLTRB(14, 20, 14, 0),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: LinearGradient(
+                colors: deals
+                    ? const [Color(0xff003bfa), Color(0xff071c97)]
+                    : const [Color(0xffd5e5ff), Color(0xffeff5ff)])),
+        child: Row(children: [
+          Expanded(
+              flex: 2,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(deals ? (isEn ? 'Your offers' : 'عروض إلك') : (isEn ? 'Still deciding?' : 'بعدك محتار؟'),
+                    style: Txt.title2.copyWith(color: ink, fontWeight: FontWeight.w900)),
+                Text(
+                    deals
+                        ? (isEn ? 'Save on your next outing' : 'وفّر بطلعتك الجاية')
+                        : (isEn ? 'Let Outly choose' : 'خلّي Outly يختارلك'),
+                    style: Txt.subhead.copyWith(color: ink)),
+                FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: deals ? _citron : AppColors.accent,
+                        foregroundColor: deals ? Colors.black : Colors.white),
+                    onPressed: () {
+                      if (!deals) {
+                        context.push('/ask');
+                        return;
+                      }
+                      showAppSheet<void>(context,
+                          title: isEn ? 'Offers' : 'عروض إلك',
+                          builder: (_) => Column(children: [
+                                for (final o in offers!)
+                                  Padding(
+                                      padding: const EdgeInsets.only(bottom: 10),
+                                      child: OfferCard(offer: o, width: double.infinity))
+                              ]));
+                    },
+                    child: Text(deals
+                        ? (isEn ? 'See offers →' : 'شوف العروض  ←')
+                        : (isEn ? 'Plan a trip ✦' : 'اقترحلي طلعة ✦')))
+              ])),
+          Expanded(
+              child: FittedBox(
+                  child: Stack(alignment: Alignment.center, children: [
+            Transform.rotate(
+                angle: .21,
+                child: Icon(deals ? Icons.confirmation_number_rounded : Icons.map_rounded,
+                    size: 94, color: deals ? Colors.white38 : Colors.lightBlue.shade200)),
+            Transform.rotate(
+                angle: -.22,
+                child: Icon(deals ? Icons.percent_rounded : Icons.location_on_rounded,
+                    size: 65, color: deals ? _citron : AppColors.accent))
+          ])))
+        ]));
   }
 }

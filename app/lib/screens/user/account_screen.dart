@@ -130,10 +130,12 @@ class _AccountScreenState extends State<AccountScreen> {
                       _row(Icons.admin_panel_settings_outlined, isEn ? 'Admin' : 'إدارة التطبيق',
                           () => context.push('/account/admin')),
                     if (app.memberships.isNotEmpty)
-                      _row(Icons.storefront, isEn ? 'Venue dashboard' : 'لوحة المطعم', () => context.push('/owner'),
+                      _row(Icons.storefront, isEn ? 'Venue dashboard' : 'لوحة مالك المكان', () => context.push('/owner'),
                           subtitle: app.memberships.map((m) => m.placeName).join('، ')),
                     _row(Icons.bookmark_border, isEn ? 'Saved places & trips' : 'المحفوظات والطلعات',
                         () => context.go('/trips')),
+                    _row(Icons.rate_review_outlined, isEn ? 'Review a place' : 'قيّم مكان', () => context.go('/review')),
+                    _row(Icons.play_circle_outline, isEn ? 'Venue videos' : 'فيديوهات الأماكن', () => context.push('/videos')),
                     if (!app.signedIn) _row(Icons.toll, isEn ? 'Rewards' : 'محفظة النقاط', () => _open('/account/wallet')),
                     _row(Icons.workspace_premium_outlined, isEn ? 'Levels & benefits' : 'المستويات والمزايا',
                         () => _open('/account/levels', personal: false)),

@@ -30,6 +30,7 @@ class _MapScreenState extends State<MapScreen> {
   String? _area;
   bool _savedOnly = false;
   bool _expandedMap = false;
+  bool _focusPin = false;
   double _drag = 0;
   bool _locating = false;
   bool _ready = false;
@@ -53,7 +54,8 @@ class _MapScreenState extends State<MapScreen> {
             (_area == null || p.area == _area) &&
             (!_savedOnly || app.favorites.contains(p.id)) &&
             (_filter == VenueFilter.all || VenueFilter.of(p) == _filter) &&
-            (query.isEmpty || [p.name, p.area, p.typeLabel, ...p.tags].join(' ').toLowerCase().contains(query)))
+            (query.isEmpty ||
+                [p.name, p.area, p.typeLabel, ...p.tags].join(' ').toLowerCase().contains(query)))
         .toList();
   }
 
@@ -67,7 +69,9 @@ class _MapScreenState extends State<MapScreen> {
     final size = _map.camera.nonRotatedSize;
     if (size.height < 125 || size.width < 160) return;
     _map.fitCamera(CameraFit.coordinates(
-        coordinates: points, padding: EdgeInsets.fromLTRB(44, size.height > 240 ? 75 : 55, 72, 42), maxZoom: 15));
+        coordinates: points,
+        padding: EdgeInsets.fromLTRB(44, size.height > 240 ? 75 : 55, 72, 42),
+        maxZoom: 15));
   }
 
   void _select(Place p, List<Place> visible, {bool fromCards = false}) {
@@ -75,25 +79,42 @@ class _MapScreenState extends State<MapScreen> {
     if (p.id != _selectedId) HapticFeedback.selectionClick();
     setState(() {
       _selectedId = p.id;
-      if (!fromCards) _expandedMap = false;
+      if (!fromCards) {
+        _expandedMap = false;
+        _focusPin = true;
+      }
     });
     if (_ready) {
       final zoom = _map.camera.zoom;
       _map.move(latLngOf(p)!, zoom < 13.5 ? 13.5 : zoom);
     }
-    if (!fromCards && _pages.hasClients) {
-      _pages.jumpToPage(visible.indexOf(p));
-    }
+    if (!fromCards) _syncPage(visible);
+  }
+
+  void _syncPage(List<Place> visible) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_pages.hasClients) return;
+      final index = visible.indexWhere((p) => p.id == _selectedId);
+      if (index >= 0 && _pages.page?.round() != index) _pages.jumpToPage(index);
+    });
   }
 
   void _resize(bool expanded) {
     FocusScope.of(context).unfocus();
-    setState(() => _expandedMap = expanded);
+    setState(() {
+      _expandedMap = expanded;
+      _focusPin = false;
+    });
+    if (!expanded) _syncPage(_visible(context.read<AppState>()));
   }
 
   Future<void> _pickArea(AppState app) async {
     FocusScope.of(context).unfocus();
-    final areas = app.places.where((p) => p.hasLocation && p.area.isNotEmpty).map((p) => p.area).toSet().toList()
+    final areas = app.places
+        .where((p) => p.hasLocation && p.area.isNotEmpty)
+        .map((p) => p.area)
+        .toSet()
+        .toList()
       ..sort();
     await showModalBottomSheet<void>(
         context: context,
@@ -170,81 +191,71 @@ class _MapScreenState extends State<MapScreen> {
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(body: SafeArea(child: LayoutBuilder(builder: (context, box) {
       final height = box.maxHeight;
-      final slim = height < 420 || typing;
-      final compact = _expandedMap || slim;
-      final showTitle = !compact && height >= 635;
-      final showLogo = !compact && height >= 540;
-      final cardHeight = height < 235
+      final compact = height < 420 || typing || MediaQuery.textScalerOf(context).scale(16) > 23;
+      final cardHeight = height < 235 || _expandedMap
           ? 0.0
           : visible.isEmpty
               ? 76.0
               : compact
-                  ? 82.0
-                  : height < 600
-                      ? 148.0
-                      : 166.0;
+                  ? 88.0
+                  : height < 530 && !_focusPin
+                      ? 158.0
+                      : (height * .39).clamp(198.0, 310.0);
       final city = _area ?? (isEn ? 'Baghdad' : 'بغداد');
       return Column(children: [
-        Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (showLogo) const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: OutlyHeader()),
-              if (showTitle)
-                Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: OutlyTitle(
-                        isEn ? 'Map Discovery' : 'اكتشف الخريطة',
-                        isEn
-                            ? 'Find restaurants, cafés, games and sports in Baghdad.'
-                            : 'اكتشف مطاعم وكافيهات وألعاب ورياضة ببغداد.')),
-              Container(
-                  key: const ValueKey('mapSearch'),
-                  height: 44,
-                  decoration: panel(radius: 28),
-                  child: Row(children: [
-                    const SizedBox(width: 12),
-                    const Icon(Icons.search, size: 21),
-                    const SizedBox(width: 7),
-                    Expanded(
-                        child: TextField(
-                            controller: _search,
-                            onChanged: (_) => setState(() {}),
-                            onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                            textInputAction: TextInputAction.search,
-                            style: const TextStyle(fontSize: 14),
-                            decoration: InputDecoration.collapsed(
-                                hintText: isEn ? 'Search venues, cuisine, area…' : 'دَوّر على مكان أو منطقة…',
-                                hintStyle: Txt.footnote))),
-                    if (_search.text.isNotEmpty)
-                      IconButton(
-                          tooltip: isEn ? 'Clear' : 'مسح',
-                          onPressed: () => setState(_search.clear),
-                          icon: const Icon(Icons.close, size: 18)),
-                    Container(width: 1, height: 19, color: AppColors.border),
-                    TextButton(
-                        onPressed: () => _pickArea(app),
-                        style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            foregroundColor: AppColors.accentInk),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(_savedOnly ? Icons.bookmark : Icons.location_on, size: 17),
-                          ConstrainedBox(
-                              constraints: BoxConstraints(maxWidth: box.maxWidth * .19),
-                              child: Text(city,
-                                  overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
-                          const Icon(Icons.keyboard_arrow_down, size: 16)
-                        ]))
-                  ])),
-              if (!compact) ...[
-                const SizedBox(height: 12),
-                VenueCategories(
-                    active: _filter,
-                    onSelected: (filter) {
-                      FocusScope.of(context).unfocus();
-                      setState(() => _filter = filter);
-                    }),
-              ],
-            ])),
+        if (!_expandedMap && !_focusPin)
+          Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                    key: const ValueKey('mapSearch'),
+                    height: 44,
+                    decoration: panel(radius: 28),
+                    child: Row(children: [
+                      const SizedBox(width: 12),
+                      const Icon(Icons.search, size: 21),
+                      const SizedBox(width: 7),
+                      Expanded(
+                          child: TextField(
+                              controller: _search,
+                              onChanged: (_) => setState(() {}),
+                              onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                              textInputAction: TextInputAction.search,
+                              style: const TextStyle(fontSize: 14),
+                              decoration: InputDecoration.collapsed(
+                                  hintText:
+                                      isEn ? 'Search venues, cuisine, area…' : 'دَوّر على مكان أو منطقة…',
+                                  hintStyle: Txt.footnote))),
+                      if (_search.text.isNotEmpty)
+                        IconButton(
+                            tooltip: isEn ? 'Clear' : 'مسح',
+                            onPressed: () => setState(_search.clear),
+                            icon: const Icon(Icons.close, size: 18)),
+                      Container(width: 1, height: 19, color: AppColors.border),
+                      TextButton(
+                          onPressed: () => _pickArea(app),
+                          style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              foregroundColor: AppColors.accentInk),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(_savedOnly ? Icons.bookmark : Icons.location_on, size: 17),
+                            ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: box.maxWidth * .19),
+                                child: Text(city,
+                                    overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
+                            const Icon(Icons.keyboard_arrow_down, size: 16)
+                          ]))
+                    ])),
+                if (!compact) ...[
+                  const SizedBox(height: 12),
+                  VenueCategories(
+                      active: _filter,
+                      onSelected: (filter) {
+                        FocusScope.of(context).unfocus();
+                        setState(() => _filter = filter);
+                      }),
+                ],
+              ])),
         Expanded(child: LayoutBuilder(builder: (context, canvas) {
           final sheetHeight = canvas.maxHeight - cardHeight < 125 ? 0.0 : cardHeight;
           return Stack(clipBehavior: Clip.hardEdge, children: [
@@ -272,19 +283,26 @@ class _MapScreenState extends State<MapScreen> {
                       MarkerLayer(markers: [
                         Marker(point: _me!, width: 40, height: 40, child: const Center(child: MeDot()))
                       ]),
-                    _DiscoveryPins(places: visible, selected: selected, onSelect: (p) => _select(p, visible)),
+                    _DiscoveryPins(
+                        places: visible,
+                        selected: _expandedMap ? null : selected,
+                        onSelect: (p) => _select(p, visible)),
                   ],
                 )),
-            if (canvas.maxHeight - sheetHeight > 155)
+            if (canvas.maxHeight - sheetHeight >= 125)
               PositionedDirectional(
                   top: 8,
                   end: 10,
                   child: _MapButton(
-                      icon: _expandedMap ? Icons.fullscreen_exit : Icons.fullscreen,
-                      label: _expandedMap
+                      icon: _expandedMap
+                          ? Icons.fullscreen_exit
+                          : _focusPin
+                              ? Icons.tune
+                              : Icons.fullscreen,
+                      label: _expandedMap || _focusPin
                           ? (isEn ? 'Show filters' : 'إظهار الفلاتر')
                           : (isEn ? 'Expand map' : 'تكبير الخريطة'),
-                      onTap: () => _resize(!_expandedMap))),
+                      onTap: () => _resize(!_expandedMap && !_focusPin))),
             if (canvas.maxHeight - sheetHeight > 99)
               PositionedDirectional(
                   end: 10,
@@ -350,7 +368,7 @@ class _MapScreenState extends State<MapScreen> {
                                   onTap: () => _resize(!_expandedMap),
                                   child: SizedBox(
                                       width: double.infinity,
-                                      height: compact ? 14 : 22,
+                                      height: 13,
                                       child: Center(
                                           child: Container(
                                               width: 34,
@@ -369,7 +387,11 @@ class _MapScreenState extends State<MapScreen> {
                                         }
                                       },
                                       itemBuilder: (_, i) => _MapCard(
-                                          place: visible[i], me: _me, compact: compact, short: sheetHeight < 160)))
+                                          key: ValueKey(visible[i].id),
+                                          place: visible[i],
+                                          me: _me,
+                                          compact: compact,
+                                          onClose: () => _resize(true))))
                             ]),
                           ),
                   )),
@@ -433,7 +455,7 @@ class _DiscoveryPins extends StatelessWidget {
     for (final p in [if (selected != null) selected!, ...places.where((p) => p.id != selected?.id)]) {
       final point = camera.latLngToScreenOffset(latLngOf(p)!);
       if (!(Offset.zero & camera.nonRotatedSize).inflate(48).contains(point)) continue;
-      final near = groups.where((g) => (g.$1 - point).distanceSquared < 38 * 38).firstOrNull;
+      final near = groups.where((g) => (g.$1 - point).distanceSquared < 47 * 47).firstOrNull;
       if (near == null) {
         groups.add((point, [p]));
       } else {
@@ -506,7 +528,9 @@ class _VenuePin extends StatelessWidget {
                           bottomLeft: Radius.circular(side),
                           bottomRight: const Radius.circular(3)),
                       border: Border.all(color: selected ? highlight : AppColors.surface, width: 2),
-                      boxShadow: const [BoxShadow(color: Color(0x440f0802), offset: Offset(4, 4), blurRadius: 8)]),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x440f0802), offset: Offset(4, 4), blurRadius: 8)
+                      ]),
                   child: Transform.rotate(
                       angle: -0.785398,
                       child: Icon(VenueFilter.of(place).icon,
@@ -515,7 +539,7 @@ class _VenuePin extends StatelessWidget {
         Positioned(
             left: labelLeft ? null : 39,
             right: labelLeft ? 39 : null,
-            bottom: labelBelow ? -15 : 36,
+            bottom: labelBelow ? -15 : 15,
             child: IgnorePointer(
                 child: Container(
                     constraints: const BoxConstraints(maxWidth: 100),
@@ -524,11 +548,30 @@ class _VenuePin extends StatelessWidget {
                         color: highlight,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: Colors.white),
-                        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2))]),
+                        boxShadow: const [
+                          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2))
+                        ]),
                     child: Text(place.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold))))),
+                        style: const TextStyle(
+                            color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold))))),
+      if (count == 1 && place.reviewCount > 0)
+        Positioned(
+            top: 1,
+            right: -5,
+            child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                    color: selected ? highlight : AppColors.accent,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.surface)),
+                child: Text(place.rating.toStringAsFixed(1),
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: selected ? Colors.black : Colors.white)))),
       if (count > 1)
         Positioned(
             top: 5,
@@ -546,94 +589,102 @@ class _VenuePin extends StatelessWidget {
   }
 }
 
-class _MapCard extends StatelessWidget {
-  const _MapCard({required this.place, required this.me, required this.compact, required this.short});
+class _MapCard extends StatefulWidget {
+  const _MapCard(
+      {super.key, required this.place, required this.me, required this.compact, required this.onClose});
   final Place place;
   final LatLng? me;
-  final bool compact, short;
+  final bool compact;
+  final VoidCallback onClose;
+  @override
+  State<_MapCard> createState() => _MapCardState();
+}
 
+class _MapCardState extends State<_MapCard> {
+  int _photo = 0;
   @override
   Widget build(BuildContext context) {
-    final location = venueDistance(place, me);
-    final details = [place.typeLabel, if (me != null) place.area, ...place.tags.take(3)]
-        .where((s) => s.isNotEmpty)
-        .toSet()
-        .join(' · ');
-    final directions = isEn ? 'Directions' : 'الاتجاهات';
-    final title = Text(place.name,
-        style: Txt.title3.copyWith(fontSize: compact ? 16 : 21), maxLines: 1, overflow: TextOverflow.ellipsis);
+    final p = widget.place;
+    final photos = p.photos;
+    final i = _photo < photos.length ? _photo : 0;
+    final meta = [p.price, p.typeLabel, venueDistance(p, widget.me)].where((v) => v.isNotEmpty).join('  ·  ');
+    final close = IconButton.filled(
+        tooltip: isEn ? 'Close preview' : 'غلق البطاقة',
+        style: IconButton.styleFrom(backgroundColor: AppColors.surface, foregroundColor: AppColors.label),
+        onPressed: widget.onClose,
+        icon: const Icon(Icons.close, size: 19));
+    final name = Text(p.name,
+        style: Txt.headline.copyWith(fontWeight: FontWeight.w800),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis);
     final rating = Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.star_rounded, color: AppColors.star, size: 18),
-      Text(place.reviewCount == 0 ? (isEn ? 'New' : 'جديد') : place.rating.toStringAsFixed(1),
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-      if (place.reviewCount != 0) Text(' (${place.reviewCount})', style: Txt.caption),
-      const SizedBox(width: 8),
-      Container(width: 1, height: 12, color: AppColors.border),
-      const SizedBox(width: 7),
-      const Icon(Icons.location_on, size: 14),
-      Text(location, style: Txt.caption.copyWith(color: AppColors.label))
+      Text(p.reviewCount == 0 ? (isEn ? 'New' : 'جديد') : '${p.rating.toStringAsFixed(1)} (${p.reviewCount})',
+          style: Txt.footnote),
+      const SizedBox(width: 9),
+      Flexible(child: Text(meta, style: Txt.footnote, overflow: TextOverflow.ellipsis, maxLines: 1))
     ]);
     return Material(
         color: Colors.transparent,
         child: InkWell(
-            onTap: () => context.push('/place/${place.id}'),
+            onTap: () => context.push('/place/${p.id}'),
             child: Padding(
-                padding: EdgeInsets.fromLTRB(11, 0, 11, compact ? 9 : 12),
-                child: Row(children: [
-                  Expanded(
-                      flex: compact ? 2 : 42,
-                      child: Stack(fit: StackFit.expand, children: [
-                        PlaceImage(
-                            url: place.photos.firstOrNull, fallback: place.color, radius: compact ? 10 : 17),
-                        if (place.photos.isEmpty)
-                          Center(
-                              child: Icon(VenueFilter.of(place).icon,
-                                  size: compact ? 20 : 34, color: AppColors.accentInk)),
-                        if (!compact)
-                          PositionedDirectional(end: 3, top: 3, child: VenueSave(place, overlay: true)),
-                      ])),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      flex: compact ? 8 : 50,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            title,
-                            FittedBox(fit: BoxFit.scaleDown, child: rating),
-                            if (!compact) ...[
-                              Text(details,
-                                  maxLines: short ? 1 : 2, overflow: TextOverflow.ellipsis, style: Txt.footnote),
-                              Row(children: [
-                                Expanded(
-                                    child: FilledButton(
-                                        onPressed: () => openDirections(context, place),
-                                        style: FilledButton.styleFrom(
-                                            minimumSize: const Size(0, 36),
-                                            shape: const StadiumBorder(),
-                                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                                            tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                                        child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                              const Icon(Icons.near_me_outlined, size: 17),
-                                              const SizedBox(width: 6),
-                                              Text(directions,
-                                                  style:
-                                                      const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))
-                                            ])))),
-                                const SizedBox(width: 7),
-                                Container(decoration: panel(radius: 12), child: VenueSave(place, bookmark: true))
-                              ])
-                            ]
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                child: widget.compact
+                    ? Row(children: [
+                        Expanded(
+                            child: FittedBox(
+                                alignment: AlignmentDirectional.centerStart,
+                                fit: BoxFit.scaleDown,
+                                child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [name, Text(meta, style: Txt.caption)]))),
+                        close
+                      ])
+                    : Column(children: [
+                        Expanded(
+                            child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Stack(fit: StackFit.expand, children: [
+                                  PlaceImage(url: photos.isEmpty ? null : photos[i], fallback: p.color),
+                                  if (photos.isEmpty)
+                                    Center(
+                                        child: Icon(VenueFilter.of(p).icon,
+                                            size: 32, color: AppColors.accentInk)),
+                                  PositionedDirectional(
+                                      end: 2,
+                                      top: 0,
+                                      child: Row(children: [HeartButton(place: p, size: 38), close])),
+                                  if (photos.length > 1)
+                                    PositionedDirectional(
+                                        start: 5,
+                                        bottom: 4,
+                                        child: TextButton.icon(
+                                            onPressed: () => setState(() => _photo = (i + 1) % photos.length),
+                                            style: TextButton.styleFrom(
+                                                backgroundColor: Colors.black54,
+                                                foregroundColor: Colors.white,
+                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                                            icon: const Icon(Icons.collections_outlined, size: 15),
+                                            label: Text('${i + 1}/${photos.length}',
+                                                textDirection: TextDirection.ltr)))
+                                ]))),
+                        const SizedBox(height: 5),
+                        Row(children: [
+                          const SizedBox(width: 6),
+                          Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            name,
+                            rating,
+                            if (p.hours.isNotEmpty) OpenStatusText(p, size: 12)
                           ])),
-                  if (compact)
-                    IconButton.filled(
-                        tooltip: directions,
-                        style:
-                            IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
-                        onPressed: () => openDirections(context, place),
-                        icon: const Icon(Icons.near_me_outlined, size: 20))
-                ]))));
+                          IconButton.filled(
+                              tooltip: isEn ? 'Directions' : 'الاتجاهات',
+                              style: IconButton.styleFrom(
+                                  backgroundColor: AppColors.accent, foregroundColor: Colors.white),
+                              onPressed: () => openDirections(context, p),
+                              icon: const Icon(Icons.near_me_outlined))
+                        ])
+                      ]))));
   }
 }

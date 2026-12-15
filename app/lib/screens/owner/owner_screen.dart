@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import '../../widgets/outly.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -47,7 +48,9 @@ class _OwnerScreenState extends State<OwnerScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final memberships = context.watch<AppState>().memberships;
-    if (_placeId == null && memberships.isNotEmpty) {
+    if (memberships.isEmpty) {
+      _placeId = null;
+    } else if (!memberships.any((m) => m.placeId == _placeId)) {
       _placeId = memberships.first.placeId;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _load();
@@ -59,7 +62,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
     try {
       await repoOf(context).setBookingStatus(b.id, s);
       HapticFeedback.mediumImpact();
-      _load();
+      if (mounted) _load();
     } catch (e) {
       if (mounted) toastError(context, e);
     }
@@ -72,67 +75,126 @@ class _OwnerScreenState extends State<OwnerScreen> {
     final id = _placeId;
     final place = id == null ? null : app.placeById(id);
 
+    final tabs =
+        isEn ? ['Insights', 'Bookings', 'Offers', 'Menu'] : ['الأرقام', 'الحجوزات', 'العروض', 'المنيو'];
     return Scaffold(
-      body: LargeTitlePage(
-        title: tr('لوحة المطعم'),
-        background: AppColors.grouped,
-        onRefresh: () async {
-          _load();
-          await app.refreshPlaces();
-        },
-        children: [
-          if (memberships.isEmpty)
-            EmptyNote(tr('حسابك مو مربوط بأي مكان.'), icon: AppIcons.building_2_fill)
-          else ...[
-            if (memberships.length > 1) ...[
-              const SizedBox(height: 4),
-              ChipsRow(children: [
-                for (final m in memberships)
-                  PillChip(
-                    label: m.placeName,
-                    active: m.placeId == _placeId,
-                    onTap: () {
-                      _placeId = m.placeId;
-                      _load();
-                    },
-                  ),
-              ]),
-              const SizedBox(height: 12),
-            ],
-            if (place != null)
-              _OwnerHero(
-                place: place,
-                stats: _stats,
-                bookings: _bookings,
-                onScan: () => context.push('/scan'),
-                onOffer: () => _newOffer(place),
-                onBookings: () => setState(() => _tab = 1),
-                onEdit: () => _editVenue(place),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Gap.pad, 18, Gap.pad, 14),
-              child: AppSegmented(
-                labels: [tr('الأرقام'), tr('الحجوزات'), tr('العروض'), tr('المنيو')],
-                index: _tab,
-                label: tr('أقسام لوحة المطعم'),
-                onChanged: (v) => setState(() => _tab = v),
-              ),
-            ),
-            if (place != null)
-              switch (_tab) {
-                0 => _NumbersTab(stats: _stats, reviews: _reviews, onReplied: _load),
-                1 => _BookingsTab(bookings: _bookings, onStatus: _setStatus, onRetry: _load),
-                2 => _OffersTab(place: place),
-                _ => _MenuTab(place: place, menu: _menu, onChanged: _load),
-              },
-          ],
-        ],
-      ),
-    );
+        body: SafeArea(
+            child: RefreshIndicator(
+                onRefresh: () async {
+                  _load();
+                  await app.refreshPlaces();
+                },
+                child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
+                  SliverToBoxAdapter(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: OutlyHeader(
+                            logoLeft: true,
+                            trailing: BackButton(onPressed: () {
+                              if (context.canPop()) {
+                                context.pop();
+                              } else {
+                                context.go('/account');
+                              }
+                            }))),
+                    Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                        child: Row(children: [
+                          Expanded(
+                              child: Text(isEn ? 'Venue dashboard' : 'لوحة مالك المكان',
+                                  style: Txt.title2.copyWith(fontSize: 25, fontWeight: FontWeight.w900))),
+                          if (place != null)
+                            IconButton(
+                                tooltip: isEn ? 'Preview venue' : 'عرض المكان',
+                                icon: Icon(Icons.visibility_outlined, color: AppColors.accentInk),
+                                onPressed: () => context.push('/place/${place.id}'))
+                        ])),
+                    if (memberships.isEmpty)
+                      EmptyNote(tr('حسابك مو مربوط بأي مكان.'), icon: AppIcons.building_2_fill)
+                    else ...[
+                      if (memberships.length > 1)
+                        Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: ChipsRow(children: [
+                              for (final m in memberships)
+                                PillChip(
+                                    label: m.placeName,
+                                    active: m.placeId == id,
+                                    onTap: () {
+                                      _placeId = m.placeId;
+                                      _load();
+                                    })
+                            ])),
+                      if (place != null)
+                        _OwnerHero(
+                            key: ValueKey(place.id),
+                            place: place,
+                            stats: _stats,
+                            bookings: _bookings,
+                            onScan: () => context.push('/scan'),
+                            onOffer: () => _newOffer(place),
+                            onBookings: () => setState(() => _tab = 1),
+                            onEdit: () => _editVenue(place))
+                      else if (app.placesLoading)
+                        const CupertinoActivityIndicator()
+                      else
+                        ErrorRetry(
+                            message: isEn ? 'Venue unavailable' : 'ما گدرنا نعرض المكان',
+                            onRetry: app.loadPlaces)
+                    ]
+                  ])),
+                  if (place != null) ...[
+                    PinnedHeaderSliver(
+                        child: ColoredBox(
+                            color: AppColors.bg,
+                            child: Container(
+                                margin: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                                padding: const EdgeInsets.all(4),
+                                decoration: panel(radius: 30),
+                                child: Row(children: [
+                                  for (final (i, label) in tabs.indexed)
+                                    Expanded(
+                                        child: Semantics(
+                                            selected: _tab == i,
+                                            button: true,
+                                            child: InkWell(
+                                                onTap: () => setState(() => _tab = i),
+                                                child: AnimatedContainer(
+                                                    duration: const Duration(milliseconds: 175),
+                                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                                    height: 39,
+                                                    alignment: Alignment.center,
+                                                    decoration: BoxDecoration(
+                                                        color:
+                                                            _tab == i ? AppColors.accent : Colors.transparent,
+                                                        borderRadius: BorderRadius.circular(25)),
+                                                    child: FittedBox(
+                                                        child: Text(label,
+                                                            style: TextStyle(
+                                                                fontSize: 14,
+                                                                fontWeight: FontWeight.w700,
+                                                                color: _tab == i
+                                                                    ? Colors.white
+                                                                    : AppColors.label)))))))
+                                ])))),
+                    SliverToBoxAdapter(
+                        child: KeyedSubtree(
+                            key: ValueKey(place.id),
+                            child: switch (_tab) {
+                              0 => _NumbersTab(stats: _stats, reviews: _reviews, onReplied: _load),
+                              1 => _BookingsTab(bookings: _bookings, onStatus: _setStatus, onRetry: _load),
+                              2 => _OffersTab(place: place),
+                              _ => _MenuTab(place: place, menu: _menu, onChanged: _load),
+                            })),
+                  ],
+                  const SliverToBoxAdapter(child: SizedBox(height: 32))
+                ]))));
   }
 
   Future<void> _newOffer(Place place) async {
-    final ok = await showAppSheet<bool>(context, title: tr('عرض جديد'), builder: (_) => _OfferForm(place: place));
+    final ok =
+        await showAppSheet<bool>(context, title: tr('عرض جديد'), builder: (_) => _OfferForm(place: place));
     if (ok == true && mounted) {
       await context.read<AppState>().refreshPlaces();
       if (mounted) toast(context, tr('نزل العرض'));
@@ -140,7 +202,8 @@ class _OwnerScreenState extends State<OwnerScreen> {
   }
 
   Future<void> _editVenue(Place place) async {
-    final saved = await showAppSheet<bool>(context, title: tr('معلومات المكان'), builder: (_) => _VenueForm(place: place));
+    final saved = await showAppSheet<bool>(context,
+        title: tr('معلومات المكان'), builder: (_) => _VenueForm(place: place));
     if (saved == true && mounted) {
       await context.read<AppState>().refreshPlaces();
       if (mounted) toast(context, tr('انحفظت المعلومات'));
@@ -148,11 +211,9 @@ class _OwnerScreenState extends State<OwnerScreen> {
   }
 }
 
-/// The top of the dashboard: the place on an indigo card with the brand's
-/// path behind it, the month's headline number, and the four things an owner
-/// does most, one tap away.
 class _OwnerHero extends StatelessWidget {
   const _OwnerHero({
+    super.key,
     required this.place,
     required this.stats,
     required this.bookings,
@@ -170,93 +231,108 @@ class _OwnerHero extends StatelessWidget {
   final VoidCallback onBookings;
   final VoidCallback onEdit;
 
-  static const _soft = Color(0xD9FFFFFF); // 85% white on indigo: 9.9:1
-
   @override
   Widget build(BuildContext context) {
-    final photos = place.photos;
+    final status = openStatus(place.hours, DateTime.now());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: AppColors.accent,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [BoxShadow(color: AppColors.accent.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 10))],
-          ),
-          child: Stack(
-            children: [
-              const Positioned.fill(child: BrandPattern(color: Colors.white, opacity: 0.16, flip: true)),
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            clipBehavior: Clip.antiAlias,
+            decoration: panel(color: AppColors.accent, radius: 22),
+            child: Stack(children: [
+              if (place.photos.isNotEmpty)
+                Positioned.fill(child: PlaceImage(url: place.photos.first, fallback: AppColors.accent))
+              else
+                const Positioned.fill(child: BrandPattern(color: Colors.white)),
+              const Positioned.fill(
+                  child: DecoratedBox(
+                      decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0x38001245), Color(0xF100103A)])))),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        PlaceImage(url: photos.isEmpty ? null : photos.first, fallback: place.color, width: 52, height: 52, radius: 14),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(place.name,
-                                  style: Txt.headline.copyWith(color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
-                              const SizedBox(height: 2),
-                              Text(
-                                place.reviewCount == 0
-                                    ? tr('جديد · بعده بلا تقييمات')
-                                    : trf('★ {0} · {1} تقييم', [(place.rating.toStringAsFixed(1)), (formatCount(place.reviewCount))]),
-                                style: const TextStyle(fontSize: 13, color: _soft),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
+                  padding: const EdgeInsets.all(17),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      if (place.hours.isNotEmpty)
+                        Flexible(
+                            child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                    color: status.isOpen ? const Color(0xffe5ff56) : Colors.white,
+                                    borderRadius: BorderRadius.circular(15)),
+                                child: Text(status.label,
+                                    style: const TextStyle(
+                                        color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12)))),
+                      const Spacer(),
+                      const Icon(Icons.star_rounded, color: Color(0xffffc238), size: 19),
+                      Text(
+                          place.reviewCount == 0
+                              ? tr('جديد')
+                              : '${place.rating.toStringAsFixed(1)} (${formatCount(place.reviewCount)})',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))
+                    ]),
+                    const SizedBox(height: 34),
+                    Text(place.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Txt.title1.copyWith(color: Colors.white)),
+                    Text([place.typeLabel, place.area].where((v) => v.isNotEmpty).join('  ·  '),
+                        style: Txt.footnote.copyWith(color: Colors.white)),
+                    const Divider(height: 24, color: Colors.white30),
+                    Text(isEn ? 'Last 30 days' : 'آخر ٣٠ يوم',
+                        style: Txt.footnote.copyWith(color: Colors.white70)),
+                    const SizedBox(height: 6),
                     FutureBuilder<PlaceStats>(
-                      future: stats,
-                      builder: (context, snap) {
-                        final s = snap.data;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(tr('جابلك وين نطلع آخر 30 يوم'),
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _soft)),
-                            Text(
-                              s == null ? '…' : trf('{0} زبون', [(formatCount(s.broughtGuests))]),
-                              style: const TextStyle(fontFamily: Txt.brand, fontSize: 44, fontWeight: FontWeight.w700, height: 1.25, color: Colors.white),
-                            ),
-                            if (s != null)
-                              Text(trf('{0} حجزوا من التطبيق، و{1} مسحوا كود عرضك', [(formatCount(s.bookings)), (formatCount(s.redemptions))]),
-                                  style: const TextStyle(fontSize: 14, color: _soft)),
-                          ],
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+                        future: stats,
+                        builder: (context, snap) {
+                          final s = snap.data;
+                          return Row(children: [
+                            for (final (v, label) in [
+                              (s?.broughtGuests, isEn ? 'Guests' : 'زبائن'),
+                              (s?.bookings, isEn ? 'Bookings' : 'حجوزات'),
+                              (s?.redemptions, isEn ? 'Redeemed' : 'عروض مستخدمة')
+                            ])
+                              Expanded(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(v == null ? (snap.hasError ? '–' : '…') : formatCount(v),
+                                    style: Txt.title2.copyWith(color: const Color(0xffe5ff56))),
+                                FittedBox(
+                                    child: Text(label, style: Txt.footnote.copyWith(color: Colors.white)))
+                              ]))
+                          ]);
+                        })
+                  ]))
+            ])),
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
           child: FutureBuilder<List<(Booking, String)>>(
             future: bookings,
             builder: (context, snap) {
-              final pending = (snap.data ?? const []).where((e) => e.$1.status == BookingStatus.pending).length;
+              final pending =
+                  (snap.data ?? const []).where((e) => e.$1.status == BookingStatus.pending).length;
               return Row(
                 children: [
-                  Expanded(child: _QuickAction(icon: AppIcons.qrcode_viewfinder, label: tr('امسح كود'), onTap: onScan, primary: true)),
+                  Expanded(
+                      child: _QuickAction(
+                          icon: AppIcons.qrcode_viewfinder,
+                          label: tr('امسح كود'),
+                          onTap: onScan,
+                          primary: true)),
                   const SizedBox(width: 8),
-                  Expanded(child: _QuickAction(icon: AppIcons.calendar_badge_plus, label: tr('الحجوزات'), onTap: onBookings, badge: pending)),
+                  Expanded(
+                      child: _QuickAction(
+                          icon: AppIcons.calendar_badge_plus,
+                          label: tr('الحجوزات'),
+                          onTap: onBookings,
+                          badge: pending)),
                   const SizedBox(width: 8),
-                  Expanded(child: _QuickAction(icon: AppIcons.tag_fill, label: tr('عرض جديد'), onTap: onOffer)),
+                  Expanded(
+                      child: _QuickAction(icon: AppIcons.tag_fill, label: tr('عرض جديد'), onTap: onOffer)),
                   const SizedBox(width: 8),
                   Expanded(child: _QuickAction(icon: AppIcons.pencil, label: tr('تعديل'), onTap: onEdit)),
                 ],
@@ -270,7 +346,8 @@ class _OwnerHero extends StatelessWidget {
 }
 
 class _QuickAction extends StatelessWidget {
-  const _QuickAction({required this.icon, required this.label, required this.onTap, this.primary = false, this.badge = 0});
+  const _QuickAction(
+      {required this.icon, required this.label, required this.onTap, this.primary = false, this.badge = 0});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -289,7 +366,8 @@ class _QuickAction extends StatelessWidget {
       child: Container(
         height: 78,
         decoration: BoxDecoration(
-          color: primary ? AppColors.rose : AppColors.surface,
+          color: primary ? AppColors.accent : AppColors.surface,
+          border: Border.all(color: primary ? AppColors.accent : AppColors.separator),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Stack(
@@ -302,7 +380,10 @@ class _QuickAction extends StatelessWidget {
                   Icon(icon, size: 24, color: fg),
                   const SizedBox(height: 6),
                   Text(label,
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primary ? Colors.white : AppColors.label),
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: primary ? Colors.white : AppColors.label),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis),
                 ],
@@ -352,7 +433,8 @@ class _NumbersTab extends StatelessWidget {
           builder: (context, snap) {
             if (snap.hasError) return ErrorRetry(message: friendlyError(snap.error!), onRetry: onReplied);
             final s = snap.data;
-            if (s == null) return const Padding(padding: EdgeInsets.all(30), child: CupertinoActivityIndicator());
+            if (s == null)
+              return const Padding(padding: EdgeInsets.all(30), child: CupertinoActivityIndicator());
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -366,14 +448,41 @@ class _NumbersTab extends StatelessWidget {
                     physics: const NeverScrollableScrollPhysics(),
                     mainAxisSpacing: 8,
                     crossAxisSpacing: 8,
-                    childAspectRatio: 0.92,
+                    mainAxisExtent: 54 + MediaQuery.textScalerOf(context).scale(68),
                     children: [
-                      _Stat(value: s.views, label: tr('شافوا مكانك'), icon: AppIcons.eye_fill, tint: const Color(0xFF5856D6), delta: _delta(s.views, s.viewsPrev)),
-                      _Stat(value: s.calls, label: tr('اتصلوا'), icon: AppIcons.phone_fill, tint: const Color(0xFF34C759), delta: _delta(s.calls, s.callsPrev)),
-                      _Stat(value: s.whatsapp, label: tr('راسلوك واتساب'), icon: AppIcons.chat_bubble_fill, tint: const Color(0xFF30B0C7), delta: _delta(s.whatsapp, s.whatsappPrev)),
-                      _Stat(value: s.directions, label: tr('طلبوا الطريق'), icon: AppIcons.location_fill, tint: const Color(0xFF007AFF)),
-                      _Stat(value: s.bookings, label: tr('حجوزات'), icon: AppIcons.calendar, tint: const Color(0xFFFF9500)),
-                      _Stat(value: s.reviews, label: tr('تقييمات جديدة'), icon: AppIcons.star_fill, tint: AppColors.rose),
+                      _Stat(
+                          value: s.views,
+                          label: tr('شافوا مكانك'),
+                          icon: AppIcons.eye_fill,
+                          tint: const Color(0xFF5856D6),
+                          delta: _delta(s.views, s.viewsPrev)),
+                      _Stat(
+                          value: s.calls,
+                          label: tr('اتصلوا'),
+                          icon: AppIcons.phone_fill,
+                          tint: const Color(0xFF34C759),
+                          delta: _delta(s.calls, s.callsPrev)),
+                      _Stat(
+                          value: s.whatsapp,
+                          label: tr('راسلوك واتساب'),
+                          icon: AppIcons.chat_bubble_fill,
+                          tint: const Color(0xFF30B0C7),
+                          delta: _delta(s.whatsapp, s.whatsappPrev)),
+                      _Stat(
+                          value: s.directions,
+                          label: tr('طلبوا الطريق'),
+                          icon: AppIcons.location_fill,
+                          tint: const Color(0xFF007AFF)),
+                      _Stat(
+                          value: s.bookings,
+                          label: tr('حجوزات'),
+                          icon: AppIcons.calendar,
+                          tint: const Color(0xFFFF9500)),
+                      _Stat(
+                          value: s.reviews,
+                          label: tr('تقييمات جديدة'),
+                          icon: AppIcons.star_fill,
+                          tint: AppColors.rose),
                     ],
                   ),
                 ),
@@ -403,7 +512,8 @@ class _NumbersTab extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label, required this.icon, required this.tint, this.delta = ''});
+  const _Stat(
+      {required this.value, required this.label, required this.icon, required this.tint, this.delta = ''});
   final int value;
   final String label;
   final IconData icon;
@@ -415,7 +525,7 @@ class _Stat extends StatelessWidget {
     final up = !delta.contains('-');
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+      decoration: panel(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -426,7 +536,10 @@ class _Stat extends StatelessWidget {
           Text(label, style: Txt.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
           if (delta.isNotEmpty)
             Text(delta,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: up ? AppColors.accentInk : AppColors.danger)),
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: up ? AppColors.accentInk : AppColors.danger)),
         ],
       ),
     );
@@ -439,7 +552,15 @@ class _WeekChart extends StatelessWidget {
 
   // Saturday first, the Iraqi week.
   static const _order = [6, 7, 1, 2, 3, 4, 5];
-  static Map<int,String> get _names => {6: tr('سبت'), 7: tr('أحد'), 1: tr('اثنين'), 2: tr('ثلاثاء'), 3: tr('أربعاء'), 4: tr('خميس'), 5: tr('جمعة')};
+  static Map<int, String> get _names => {
+        6: tr('سبت'),
+        7: tr('أحد'),
+        1: tr('اثنين'),
+        2: tr('ثلاثاء'),
+        3: tr('أربعاء'),
+        4: tr('خميس'),
+        5: tr('جمعة')
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -447,7 +568,7 @@ class _WeekChart extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
+      decoration: panel(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -457,7 +578,7 @@ class _WeekChart extends StatelessWidget {
             Text(tr('ماكو حجوزات بآخر 30 يوم بعد.'), style: Txt.footnote)
           else
             SizedBox(
-              height: 96,
+              height: 70 + MediaQuery.textScalerOf(context).scale(40),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -475,12 +596,13 @@ class _WeekChart extends StatelessWidget {
                               height: 4 + 56 * (byWeekday[d] ?? 0) / maxV,
                               margin: const EdgeInsets.symmetric(horizontal: 5),
                               decoration: BoxDecoration(
-                                color: (byWeekday[d] ?? 0) == maxV ? AppColors.accentInk : AppColors.fillStrong,
+                                color:
+                                    (byWeekday[d] ?? 0) == maxV ? AppColors.accentInk : AppColors.fillStrong,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(_names[d]!, style: const TextStyle(fontSize: 10)),
+                            FittedBox(child: Text(_names[d]!, style: const TextStyle(fontSize: 10))),
                           ],
                         ),
                       ),
@@ -504,7 +626,7 @@ class _ReplyCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(Gap.pad, 0, Gap.pad, 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
+      decoration: panel(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -521,7 +643,8 @@ class _ReplyCard extends StatelessWidget {
           Tappable(
             label: trf('رد على {0}', [(review.authorName)]),
             onTap: () async {
-              final ok = await showAppSheet<bool>(context, title: tr('ردك'), builder: (_) => _ReplyForm(review: review));
+              final ok = await showAppSheet<bool>(context,
+                  title: tr('ردك'), builder: (_) => _ReplyForm(review: review));
               if (ok == true) {
                 onReplied();
                 if (context.mounted) toast(context, tr('انشر ردك'));
@@ -578,6 +701,7 @@ class _ReplyFormState extends State<_ReplyForm> {
         ),
         const SizedBox(height: 8),
         FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
           onPressed: _busy || _body.text.trim().length < 2
               ? null
               : () async {
@@ -613,14 +737,16 @@ class _BookingsTab extends StatelessWidget {
       future: bookings,
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
-          return const Padding(padding: EdgeInsets.all(40), child: Center(child: CupertinoActivityIndicator()));
+          return const Padding(
+              padding: EdgeInsets.all(40), child: Center(child: CupertinoActivityIndicator()));
         }
         if (snap.hasError) return ErrorRetry(message: friendlyError(snap.error!), onRetry: onRetry);
         final list = snap.data ?? const [];
         if (list.isEmpty) return EmptyNote(tr('ماكو حجوزات جاية.'), icon: AppIcons.calendar);
         return Column(
           children: [
-            for (final (b, guest) in list) _BookingCard(booking: b, guest: guest, onStatus: (s) => onStatus(b, s)),
+            for (final (b, guest) in list)
+              _BookingCard(booking: b, guest: guest, onStatus: (s) => onStatus(b, s)),
           ],
         );
       },
@@ -642,7 +768,7 @@ class _BookingCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(Gap.pad, 0, Gap.pad, 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
+      decoration: panel(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -655,7 +781,10 @@ class _BookingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(guest, style: Txt.headline),
-                    Text(trf('{0} · {1} · {2} أشخاص', [(formatDate(b.date)), (formatTime12(b.time)), (b.people)]), style: Txt.footnote),
+                    Text(
+                        trf('{0} · {1} · {2} أشخاص',
+                            [(formatDate(b.date)), (formatTime12(b.time)), (b.people)]),
+                        style: Txt.footnote),
                   ],
                 ),
               ),
@@ -676,7 +805,10 @@ class _BookingCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 44)),
                     onPressed: () => onStatus(BookingStatus.confirmed),
                     child: Text(tr('أكّد')),
                   ),
@@ -729,7 +861,8 @@ class _OffersTab extends StatelessWidget {
             ].join(' · '),
             action: tr('وقّف العرض'),
             onAction: () async {
-              if (!await confirmDestructive(context, title: trf('توقّف «{0}»؟', [(o.title)]), action: tr('وقّف العرض'))) return;
+              if (!await confirmDestructive(context,
+                  title: trf('توقّف «{0}»؟', [(o.title)]), action: tr('وقّف العرض'))) return;
               if (!context.mounted) return;
               try {
                 await repoOf(context).endOffer(o.id);
@@ -749,7 +882,8 @@ class _OffersTab extends StatelessWidget {
             subtitle: '${e.kind.label} · ${eventWhen(e.startsAt)}',
             action: tr('احذف'),
             onAction: () async {
-              if (!await confirmDestructive(context, title: trf('تحذف «{0}»؟', [(e.title)]), action: tr('احذف الفعالية'))) return;
+              if (!await confirmDestructive(context,
+                  title: trf('تحذف «{0}»؟', [(e.title)]), action: tr('احذف الفعالية'))) return;
               if (!context.mounted) return;
               try {
                 await repoOf(context).deleteEvent(e.id);
@@ -764,7 +898,8 @@ class _OffersTab extends StatelessWidget {
   }
 
   Future<void> _newOffer(BuildContext context) async {
-    final ok = await showAppSheet<bool>(context, title: tr('عرض جديد'), builder: (_) => _OfferForm(place: place));
+    final ok =
+        await showAppSheet<bool>(context, title: tr('عرض جديد'), builder: (_) => _OfferForm(place: place));
     if (ok == true && context.mounted) {
       await context.read<AppState>().refreshPlaces();
       if (context.mounted) toast(context, tr('نزل العرض'));
@@ -772,7 +907,8 @@ class _OffersTab extends StatelessWidget {
   }
 
   Future<void> _newEvent(BuildContext context) async {
-    final ok = await showAppSheet<bool>(context, title: tr('فعالية جديدة'), builder: (_) => _EventForm(place: place));
+    final ok = await showAppSheet<bool>(context,
+        title: tr('فعالية جديدة'), builder: (_) => _EventForm(place: place));
     if (ok == true && context.mounted) {
       await context.read<AppState>().refreshPlaces();
       if (context.mounted) toast(context, tr('انضافت الفعالية'));
@@ -781,7 +917,8 @@ class _OffersTab extends StatelessWidget {
 }
 
 class _ItemCard extends StatelessWidget {
-  const _ItemCard({required this.title, required this.subtitle, required this.action, required this.onAction});
+  const _ItemCard(
+      {required this.title, required this.subtitle, required this.action, required this.onAction});
   final String title;
   final String subtitle;
   final String action;
@@ -792,7 +929,7 @@ class _ItemCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(Gap.pad, 0, Gap.pad, 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
+      decoration: panel(),
       child: Row(
         children: [
           Expanded(
@@ -806,7 +943,8 @@ class _ItemCard extends StatelessWidget {
             onTap: onAction,
             child: Padding(
               padding: const EdgeInsets.all(8),
-              child: Text(action, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger)),
+              child: Text(action,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger)),
             ),
           ),
         ],
@@ -849,7 +987,10 @@ class _OfferFormState extends State<_OfferForm> {
           decoration: InputDecoration(hintText: tr('مثلاً: خصم 10% على الفاتورة')),
         ),
         FieldLabel(tr('التفاصيل (اختياري)'), top: 4),
-        TextField(controller: _details, maxLength: 300, decoration: InputDecoration(hintText: tr('مثلاً: من الأحد للأربعاء'))),
+        TextField(
+            controller: _details,
+            maxLength: 300,
+            decoration: InputDecoration(hintText: tr('مثلاً: من الأحد للأربعاء'))),
         FieldLabel(tr('لمنو؟'), top: 4),
         SizedBox(
           width: double.infinity,
@@ -867,12 +1008,14 @@ class _OfferFormState extends State<_OfferForm> {
         Text(tr('العرض يبقى 30 يوم. كل زبون ياخذه مرة باليوم بكود يمسحه الكاشير.'), style: Txt.footnote),
         const SizedBox(height: 16),
         FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
           onPressed: _busy || _title.text.trim().length < 3
               ? null
               : () async {
                   setState(() => _busy = true);
                   try {
-                    await repoOf(context).addOffer(widget.place.id, title: _title.text, details: _details.text, minPoints: _minPoints);
+                    await repoOf(context).addOffer(widget.place.id,
+                        title: _title.text, details: _details.text, minPoints: _minPoints);
                     if (context.mounted) Navigator.of(context).pop(true);
                   } catch (e) {
                     if (context.mounted) {
@@ -926,7 +1069,8 @@ class _EventFormState extends State<_EventForm> {
           runSpacing: 8,
           children: [
             for (final k in EventKind.values)
-              PillChip(label: k.label, icon: k.icon, active: _kind == k, onTap: () => setState(() => _kind = k)),
+              PillChip(
+                  label: k.label, icon: k.icon, active: _kind == k, onTap: () => setState(() => _kind = k)),
           ],
         ),
         FieldLabel(tr('العنوان')),
@@ -948,9 +1092,13 @@ class _EventFormState extends State<_EventForm> {
           ],
         ),
         FieldLabel(tr('تفاصيل (اختياري)')),
-        TextField(controller: _details, maxLength: 300, decoration: InputDecoration(hintText: tr('مثلاً: احجز قبل بساعة'))),
+        TextField(
+            controller: _details,
+            maxLength: 300,
+            decoration: InputDecoration(hintText: tr('مثلاً: احجز قبل بساعة'))),
         const SizedBox(height: 12),
         FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
           onPressed: _busy || _title.text.trim().length < 3 || startsAt.isBefore(DateTime.now())
               ? null
               : () async {
@@ -986,6 +1134,7 @@ class _MenuTab extends StatelessWidget {
     return FutureBuilder<List<MenuItem>>(
       future: menu,
       builder: (context, snap) {
+        if (snap.hasError) return ErrorRetry(message: friendlyError(snap.error!), onRetry: onChanged);
         final items = snap.data ?? const <MenuItem>[];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -994,7 +1143,8 @@ class _MenuTab extends StatelessWidget {
               final ok = await showAppSheet<bool>(
                 context,
                 title: tr('أكلة جديدة'),
-                builder: (_) => _MenuItemForm(place: place, sections: items.map((i) => i.section).toSet().toList()),
+                builder: (_) =>
+                    _MenuItemForm(place: place, sections: items.map((i) => i.section).toSet().toList()),
               );
               if (ok == true) onChanged();
             }),
@@ -1007,14 +1157,15 @@ class _MenuTab extends StatelessWidget {
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
+                decoration: panel(),
                 child: Column(
                   children: [
                     for (final i in items)
                       MenuRow(
                         item: i,
                         onDelete: () async {
-                          if (!await confirmDestructive(context, title: trf('تحذف «{0}»؟', [(i.name)]), action: tr('احذف'))) return;
+                          if (!await confirmDestructive(context,
+                              title: trf('تحذف «{0}»؟', [(i.name)]), action: tr('احذف'))) return;
                           if (!context.mounted) return;
                           try {
                             await repoOf(context).deleteMenuItem(i.id);
@@ -1044,7 +1195,8 @@ class _MenuItemForm extends StatefulWidget {
 }
 
 class _MenuItemFormState extends State<_MenuItemForm> {
-  late final _section = TextEditingController(text: widget.sections.isEmpty ? tr('المنيو') : widget.sections.first);
+  late final _section =
+      TextEditingController(text: widget.sections.isEmpty ? tr('المنيو') : widget.sections.first);
   final _name = TextEditingController();
   final _price = TextEditingController();
   final _desc = TextEditingController();
@@ -1073,14 +1225,21 @@ class _MenuItemFormState extends State<_MenuItemForm> {
             runSpacing: 8,
             children: [
               for (final sct in widget.sections)
-                PillChip(label: sct, active: _section.text == sct, onTap: () => setState(() => _section.text = sct)),
+                PillChip(
+                    label: sct,
+                    active: _section.text == sct,
+                    onTap: () => setState(() => _section.text = sct)),
             ],
           ),
           const SizedBox(height: 8),
         ],
         TextField(controller: _section, maxLength: 40, onChanged: (_) => setState(() {})),
         FieldLabel(tr('اسم الأكلة'), top: 4),
-        TextField(controller: _name, maxLength: 80, onChanged: (_) => setState(() {}), decoration: InputDecoration(hintText: tr('مثلاً: كباب عراقي'))),
+        TextField(
+            controller: _name,
+            maxLength: 80,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(hintText: tr('مثلاً: كباب عراقي'))),
         FieldLabel(tr('السعر بالدينار'), top: 4),
         TextField(
           controller: _price,
@@ -1090,22 +1249,33 @@ class _MenuItemFormState extends State<_MenuItemForm> {
           decoration: const InputDecoration(hintText: '10000'),
         ),
         FieldLabel(tr('وصف (اختياري)')),
-        TextField(controller: _desc, maxLength: 200, decoration: InputDecoration(hintText: tr('مثلاً: ويا خبز تنور وسلطة'))),
+        TextField(
+            controller: _desc,
+            maxLength: 200,
+            decoration: InputDecoration(hintText: tr('مثلاً: ويا خبز تنور وسلطة'))),
         Row(
           children: [
             Expanded(child: Text(tr('من الأكثر طلباً'), style: Txt.body)),
-            CupertinoSwitch(value: _popular, activeTrackColor: AppColors.accentInk, onChanged: (v) => setState(() => _popular = v)),
+            CupertinoSwitch(
+                value: _popular,
+                activeTrackColor: AppColors.accentInk,
+                onChanged: (v) => setState(() => _popular = v)),
           ],
         ),
         const SizedBox(height: 12),
         FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
           onPressed: _busy || _name.text.trim().isEmpty
               ? null
               : () async {
                   setState(() => _busy = true);
                   try {
                     await repoOf(context).addMenuItem(widget.place.id,
-                        section: _section.text, name: _name.text, price: price, description: _desc.text, popular: _popular);
+                        section: _section.text,
+                        name: _name.text,
+                        price: price,
+                        description: _desc.text,
+                        popular: _popular);
                     if (context.mounted) Navigator.of(context).pop(true);
                   } catch (e) {
                     if (context.mounted) {
@@ -1123,7 +1293,19 @@ class _MenuItemFormState extends State<_MenuItemForm> {
 
 // ─────────────────────────────────────────────────────────────── venue info
 
-const _openTimes = ['06:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '16:00', '17:00', '18:00'];
+const _openTimes = [
+  '06:00',
+  '08:00',
+  '09:00',
+  '10:00',
+  '11:00',
+  '12:00',
+  '13:00',
+  '14:00',
+  '16:00',
+  '17:00',
+  '18:00'
+];
 const _closeTimes = ['22:00', '23:00', '00:00', '01:00', '02:00', '03:00', '04:00'];
 
 class _VenueForm extends StatefulWidget {
@@ -1183,11 +1365,13 @@ class _VenueFormState extends State<_VenueForm> {
       children: [
         FieldLabel(tr('يفتح الساعة'), top: 0),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final t in opens) PillChip(label: clockWords(t), active: _open == t, onTap: () => setState(() => _open = t)),
+          for (final t in opens)
+            PillChip(label: clockWords(t), active: _open == t, onTap: () => setState(() => _open = t)),
         ]),
         FieldLabel(tr('يسد الساعة')),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final t in closes) PillChip(label: clockWords(t), active: _close == t, onTap: () => setState(() => _close = t)),
+          for (final t in closes)
+            PillChip(label: clockWords(t), active: _close == t, onTap: () => setState(() => _close = t)),
         ]),
         const SizedBox(height: 6),
         Text(tr('نفس الساعات لكل أيام الأسبوع.'), style: Txt.footnote),
@@ -1206,16 +1390,28 @@ class _VenueFormState extends State<_VenueForm> {
           TextField(controller: _wifi, keyboardType: TextInputType.number, textDirection: TextDirection.ltr),
         ],
         FieldLabel(tr('معدل صرف الشخص بالدينار')),
-        TextField(controller: _price, keyboardType: TextInputType.number, textDirection: TextDirection.ltr,
+        TextField(
+            controller: _price,
+            keyboardType: TextInputType.number,
+            textDirection: TextDirection.ltr,
             decoration: const InputDecoration(hintText: '12500')),
         FieldLabel(tr('رقم الهاتف')),
-        TextField(controller: _phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr,
+        TextField(
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
             decoration: const InputDecoration(hintText: '07700000000')),
         FieldLabel(tr('واتساب (بدون +)')),
-        TextField(controller: _whatsapp, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr,
+        TextField(
+            controller: _whatsapp,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
             decoration: const InputDecoration(hintText: '9647700000000')),
         const SizedBox(height: 20),
-        FilledButton(onPressed: _busy ? null : _save, child: Text(tr('احفظ'))),
+        FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
+            onPressed: _busy ? null : _save,
+            child: Text(tr('احفظ'))),
       ],
     );
   }

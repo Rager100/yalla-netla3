@@ -14,14 +14,16 @@ BoxDecoration panel({Color? color, double radius = 16}) => BoxDecoration(
     boxShadow: [BoxShadow(color: Color(0x140E0800), blurRadius: 9, offset: Offset(0, 3))]);
 
 class OutlyHeader extends StatelessWidget {
-  const OutlyHeader({super.key, this.back, this.trailing, this.heading});
-  final Widget? trailing;
+  const OutlyHeader(
+      {super.key, this.back, this.trailing, this.heading, this.beforeBell, this.logoLeft = false});
+  final Widget? trailing, beforeBell;
+  final bool logoLeft;
   final String? heading;
   final VoidCallback? back;
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    return Row(children: [
+    return Row(textDirection: logoLeft ? TextDirection.ltr : null, children: [
       if (back != null) IconButton(onPressed: back, icon: const BackButtonIcon()),
       if (heading != null)
         Expanded(child: Text(heading!, style: Txt.largeTitle, maxLines: 1, overflow: TextOverflow.ellipsis))
@@ -35,8 +37,13 @@ class OutlyHeader extends StatelessWidget {
         Padding(
             padding: const EdgeInsets.only(bottom: 25),
             child: Icon(Icons.auto_awesome, size: 16, color: AppColors.accentInk)),
-        const Spacer()
+        if (beforeBell == null) const Spacer()
       ],
+      if (beforeBell != null)
+        Expanded(
+            child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(fit: BoxFit.scaleDown, child: beforeBell!))),
       IconButton(
           tooltip: isEn ? 'Updates' : 'المستجدات',
           style: IconButton.styleFrom(backgroundColor: AppColors.surface),
@@ -46,7 +53,8 @@ class OutlyHeader extends StatelessWidget {
               builder: (ctx) => SafeArea(
                       child: ListView(shrinkWrap: true, children: [
                     ListTile(
-                        title: Text(isEn ? 'Latest offers & events' : 'آخر العروض والفعاليات', style: Txt.title3)),
+                        title: Text(isEn ? 'Latest offers & events' : 'آخر العروض والفعاليات',
+                            style: Txt.title3)),
                     if (app.offers.isEmpty && app.events.isEmpty)
                       ListTile(title: Text(isEn ? 'No updates yet' : 'ماكو جديد حالياً')),
                     for (final item in [

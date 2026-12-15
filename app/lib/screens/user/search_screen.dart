@@ -9,6 +9,7 @@ import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/widgets/yalla_sheets.dart' show EventCard;
 import 'package:yalla_netla3/l10n/tr.dart';
 
 /// Full-screen search: text, category and mood filters, results best-rated first.
@@ -76,6 +77,11 @@ class _SearchScreenState extends State<SearchScreen> {
         final r = b.rating.compareTo(a.rating);
         return r != 0 ? r : b.reviewCount.compareTo(a.reviewCount);
       });
+    final term = normalizeArabic(_query.text.trim());
+    final matchingVenues = filterPlaces(app.places, category: _category, mood: _mood,
+      amenities: _amenities, openNow: _openNow).map((p) => p.id).toSet();
+    final events = app.events.where((e) => term.isNotEmpty && matchingVenues.contains(e.placeId) &&
+        normalizeArabic('${e.title} ${e.kind.label} ${e.details ?? ""}').contains(term)).toList();
     final autofocus = widget.initialQuery.isEmpty &&
         widget.initialCategory == null &&
         widget.initialMood == null &&
@@ -144,7 +150,12 @@ class _SearchScreenState extends State<SearchScreen> {
                       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: EdgeInsets.only(top: 12, bottom: 24 + MediaQuery.paddingOf(context).bottom),
                       children: [
-                        Padding(
+                        if (events.isNotEmpty) ...[
+                          SectionHeader(isEn ? 'Events' : 'الفعاليات'),
+                          for (final event in events)
+                            Padding(padding: const EdgeInsets.fromLTRB(Gap.pad, 6, Gap.pad, 6), child: EventCard(event: event)),
+                        ],
+                        if (events.isEmpty || results.isNotEmpty) Padding(
                           padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
                           child: Semantics(
                             liveRegion: true,
@@ -152,7 +163,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        if (results.isEmpty)
+                        if (events.isEmpty && results.isEmpty)
                           EmptyNote(tr('جرّب كلمة ثانية أو شيل أحد الفلاتر.'), icon: AppIcons.search)
                         else
                           for (final p in results) PlaceRow(place: p),

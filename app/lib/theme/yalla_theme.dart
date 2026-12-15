@@ -6,8 +6,8 @@ class AppColors {
   static bool isDark = false;
   static Color _c(int light, int dark) => Color(isDark ? dark : light);
 
-  static Color get bg => _c(0xFFFCF5EE, 0xFF000000);
-  static Color get surface => _c(0xFFFFF9F3, 0xFF1C1C1E); // cards and sheets over bg
+  static Color get bg => _c(0xFFFCF9F4, 0xFF000000);
+  static Color get surface => _c(0xFFFFFFFF, 0xFF1C1C1E); // cards and sheets over bg
   static Color get grouped => _c(0xFFF4EAE0, 0xFF000000); // iOS systemGroupedBackground
   static Color get fill => _c(0xFFF4EAE0, 0xFF1C1C1E); // inputs, chips
   static Color get fillStrong => _c(0xFFE8DDD3, 0xFF2C2C2E);
@@ -16,17 +16,17 @@ class AppColors {
   static Color get chevron => _c(0xFFC7C7CC, 0xFF5A5A5F);
   static Color get barBg => _c(0xF0FCF5EE, 0xF0161618); // translucent tab bar
   static Color get barLine => _c(0x4D000000, 0x29FFFFFF);
-  static Color get mapVeil => _c(0xFFFCF5EE, 0xFF000000); // fades over the map edge
+  static Color get mapVeil => _c(0xFFFCF9F4, 0xFF000000); // fades over the map edge
 
   static Color get label => _c(0xFF000000, 0xFFFFFFFF);
-  static Color get onLabel => _c(0xFFFCF5EE, 0xFF000000); // text and icons on a `label` fill
+  static Color get onLabel => _c(0xFFFCF9F4, 0xFF000000); // text and icons on a `label` fill
   static Color get secondary => _c(0xFF424752, 0xFF98989F); // 5.2:1 on white, 7.0:1 on black
 
-  static const accent = Color(0xFF05269F); // brand indigo: fills, white on top in both modes
-  static const onAccent = Color(0xFFFFFFFF); // text and icons on an `accent` fill (12.9:1)
+  static const accent = Color(0xFF093AE0); // brand indigo: fills, white on top in both modes
+  static const onAccent = Color(0xFFFFFFFF); // text and icons on an `accent` fill (7.4:1)
   static const rose = Color(0xFFB5617E); // the logo's pin
-  static Color get accentInk => _c(0xFF05269F, 0xFFA9A5F5); // indigo text: 12.9:1 on white, 9.1:1 on black
-  static Color get accentOnLabel => _c(0xFFA9A5F5, 0xFF05269F); // brand text on a `label` fill
+  static Color get accentInk => _c(0xFF093AE0, 0xFFA9A5F5); // indigo text: 7.4:1 on white, 9.1:1 on black
+  static Color get accentOnLabel => _c(0xFFA9A5F5, 0xFF093AE0); // brand text on a `label` fill
   static Color get accentTint => _c(0xFFF0FAA4, 0xFF1C1A3A);
   static Color get star => _c(0xFFFFAC00, 0xFFFFBD36); // muted rose: 4.6:1 on white, 8.6:1 on black
   static Color get starEmpty => _c(0xFFD9D9DE, 0xFF3A3A3C);

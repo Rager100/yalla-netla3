@@ -95,7 +95,8 @@ final _router = GoRouter(
     ),
     GoRoute(
       path: '/place/:id',
-      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: PlaceScreen(placeId: s.pathParameters['id']!)),
+      pageBuilder: (_, s) =>
+          CupertinoPage(key: s.pageKey, child: PlaceScreen(placeId: s.pathParameters['id']!)),
     ),
     GoRoute(
       path: '/search',
@@ -125,12 +126,14 @@ final _router = GoRouter(
     ),
     GoRoute(
       path: '/videos',
-      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const VideosScreen()),
+      pageBuilder: (_, s) =>
+          CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const VideosScreen()),
     ),
     // The cashier's in-app scanner for guests' offer codes.
     GoRoute(
       path: '/scan',
-      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const ScanCodeScreen()),
+      pageBuilder: (_, s) =>
+          CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const ScanCodeScreen()),
     ),
     // A guest's offer code, opened by scanning their QR (yallanetla3://app/redeem/CODE).
     GoRoute(
@@ -212,7 +215,7 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: tr('وين نطلع'),
+      title: 'Outly',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       // Light/dark switches in one frame: our own colours change at once too.
@@ -252,11 +255,11 @@ class NavShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      (Icons.search_rounded, isEn ? 'Explore' : 'استكشف'),
-      (Icons.map_outlined, isEn ? 'Map' : 'الخريطة'),
-      (Icons.favorite_border, isEn ? 'Trips' : 'طلعاتي'),
-      (Icons.chat_bubble_outline, isEn ? 'Review' : 'قيّم'),
-      (Icons.account_circle_outlined, isEn ? 'Account' : 'حسابي'),
+      (0, Icons.home_rounded, isEn ? 'Home' : 'الرئيسية'),
+      (1, Icons.map_outlined, isEn ? 'Map' : 'الخريطة'),
+      (-1, Icons.auto_awesome, isEn ? 'Ask Outly' : 'اسأل Outly'),
+      (2, Icons.favorite_border, isEn ? 'Saved' : 'المفضلة'),
+      (4, Icons.person_outline_rounded, isEn ? 'Account' : 'حسابي'),
     ];
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom > 0;
@@ -271,15 +274,28 @@ class NavShell extends StatelessWidget {
               child: shell),
           if (!keyboard)
             Positioned(
-                left: 16,
-                right: 16,
+                left: 6,
+                right: 6,
                 bottom: mq.padding.bottom + 5,
                 child: Center(
                     child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 540),
                         child: _TabSurface(
                             child: Row(children: [
-                          for (final (i, (icon, label)) in items.indexed) _tab(i, icon, label)
+                          for (final (i, icon, label) in items)
+                            if (i == -1)
+                              Expanded(
+                                  child: Center(
+                                      child: IconButton.filled(
+                                          tooltip: label,
+                                          style: IconButton.styleFrom(
+                                              backgroundColor: AppColors.accent,
+                                              foregroundColor: Colors.white,
+                                              fixedSize: const Size.square(48)),
+                                          onPressed: () => context.push('/ask'),
+                                          icon: Icon(icon, size: 26))))
+                            else
+                              _tab(i, icon, label)
                         ])))))
         ]));
   }
@@ -300,16 +316,15 @@ class NavShell extends StatelessWidget {
                 child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     height: 50,
-                    decoration: BoxDecoration(
-                        color: selected ? AppColors.accentInk.withValues(alpha: .13) : Colors.transparent,
-                        borderRadius: BorderRadius.circular(27)),
+                    decoration:
+                        BoxDecoration(color: Colors.transparent, borderRadius: BorderRadius.circular(27)),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(icon, size: 22, color: ink),
                       const SizedBox(height: 2),
                       FittedBox(
                           fit: BoxFit.scaleDown,
-                          child:
-                              Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ink)))
+                          child: Text(label,
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ink)))
                     ])))));
   }
 }

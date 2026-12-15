@@ -77,7 +77,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
               width: 250,
               height: 250,
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.white, width: 3),
+                border: Border.all(color: const Color(0xffe5ff56), width: 3),
                 borderRadius: BorderRadius.circular(28),
               ),
             ),
@@ -90,7 +90,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
                   Row(
                     children: [
                       _RoundButton(icon: AppIcons.xmark, label: tr('سد'), onTap: () => context.pop()),
-                      const Spacer(),
+                      const Spacer(), const Text('Outly',style:TextStyle(color:Colors.white,fontFamily:'Outly',fontStyle:FontStyle.italic,fontSize:28)),const Spacer(),
                       ValueListenableBuilder(
                         valueListenable: _controller,
                         builder: (_, state, __) => _RoundButton(
@@ -111,10 +111,10 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: CupertinoButton(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(27),
                       onPressed: _type,
-                      child: Text(tr('اكتب الكود بيدك'), style: Txt.headline.copyWith(color: AppColors.accent)),
+                      child: Text(tr('اكتب الكود بيدك'), style: Txt.headline.copyWith(color: Colors.white)),
                     ),
                   ),
                 ],
