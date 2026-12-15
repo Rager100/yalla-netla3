@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'venue_photos.dart';
 import 'package:flutter/cupertino.dart';
 import '../../widgets/outly.dart';
@@ -185,8 +186,8 @@ class _OwnerScreenState extends State<OwnerScreen> {
                                                                     : AppColors.label)))))))
                                 ])))),
                     SliverToBoxAdapter(
-                        child: KeyedSubtree(
-                            key: ValueKey(place.id),
+                        child: SectionReveal(
+                            key: ValueKey((place.id, _tab)),
                             child: switch (_tab) {
                               0 => _NumbersTab(stats: _stats, reviews: _reviews, onReplied: _load),
                               1 => _BookingsTab(bookings: _bookings, onStatus: _setStatus, onRetry: _load),

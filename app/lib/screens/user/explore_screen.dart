@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -116,7 +117,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       nearby.sort((a, b) => meters(a).compareTo(meters(b)));
     }
     final events = app.events.where((e) => app.placeById(e.placeId) != null).toList();
-    final recent = app.recentPlaces;
+
     final areaTitle = _area ?? (isEn ? 'Baghdad' : 'بغداد');
     final nearTitle =
         me != null ? (isEn ? 'Near you' : 'قريب عليك') : (isEn ? 'In $areaTitle' : 'أماكن بـ$areaTitle');
@@ -237,11 +238,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           ErrorRetry(message: app.placesError!, onRetry: app.loadPlaces)
                         else ...[
                           if (nearby.isNotEmpty)
-                            _Plans(
+                            SectionReveal(key: ValueKey((_choice, _area, me)),child: _Plans(
                                 key: ValueKey((_choice, _area, me)),
                                 options: nearby,
                                 local: local,
-                                choice: _choice),
+                                choice: _choice)),
                           _Heading(nearTitle,
                               action: nearby.isEmpty ? null : () => _showPlaces(context, nearTitle, nearby),
                               leading: IconButton(
@@ -273,10 +274,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             _Heading(isEn ? 'Explore Baghdad' : 'اكتشف مناطق بغداد'),
                             _Areas(areas.entries.toList())
                           ],
-                          if (recent.isNotEmpty) ...[
-                            _Heading(isEn ? 'Recently viewed' : 'شفتها مؤخراً'),
-                            _Venues(places: recent)
-                          ],
+                          ListenableBuilder(
+                              listenable: app.recentChanges,
+                              builder: (_, __) {
+                                final recent = app.recentPlaces;
+                                if (recent.isEmpty) return const SizedBox.shrink();
+                                return Column(crossAxisAlignment: CrossAxisAlignment.stretch,children: [
+                                  _Heading(isEn ? 'Recently viewed' : 'شفتها مؤخراً'),
+                                  _Venues(places: recent)
+                                ]);
+                              }),
                           const _Banner(),
                           TextButton.icon(
                               onPressed: () => _scroll.animateTo(0,

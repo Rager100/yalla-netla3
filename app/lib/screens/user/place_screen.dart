@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:yalla_netla3/widgets/outly.dart';
@@ -53,6 +54,16 @@ class _PlaceScreenState extends State<PlaceScreen> {
   }
 
   Future<List<Review>> _loadReviews() => repoOf(context).reviewsFor(widget.placeId, limit: 50);
+
+  void _selectTab(int tab) {
+    if (_tab == tab) return;
+    setState(() => _tab = tab);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(0);
+    } else if (_scroll.hasClients && _scroll.offset > 0) {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+    }
+  }
 
   void _back() {
     if (context.canPop()) {
@@ -130,7 +141,9 @@ class _PlaceScreenState extends State<PlaceScreen> {
         controller: _scroll,
         slivers: [
           SliverToBoxAdapter(
-              child: SizedBox(
+              child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
                   height: (MediaQuery.sizeOf(context).width * (_tab == 1 ? .52 : .69)).clamp(190.0, 390.0),
                   child: Stack(fit: StackFit.expand, children: [
                     _Gallery(place: place),
@@ -155,7 +168,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                                   backgroundColor: Colors.black54, foregroundColor: Colors.white),
                               onPressed: () {
                                 if (_tab != 0) {
-                                  setState(() => _tab = 0);
+                                  _selectTab(0);
                                 } else {
                                   _back();
                                 }
@@ -176,7 +189,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   ]))),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(Gap.pad, 18, Gap.pad, 0),
-            sliver: SliverList(
+            sliver: SectionReveal(key: ValueKey(_tab), sliver: true, child: SliverList(
               delegate: SliverChildListDelegate([
                 if (_tab != 1) ...[
                   Text(place.name,
@@ -185,8 +198,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     InkWell(
                         onTap: () {
-                          setState(() => _tab = 1);
-                          _scroll.jumpTo(0);
+                          _selectTab(1);
                         },
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(Icons.star_rounded, color: AppColors.star, size: 21),
@@ -296,8 +308,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                           Expanded(
                               child: InkWell(
                                   onTap: () {
-                                    setState(() => _tab = index);
-                                    _scroll.jumpTo(0);
+                                    _selectTab(index);
                                   },
                                   child: Container(
                                       alignment: Alignment.center,
@@ -470,8 +481,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   const SizedBox(height: 20),
                   TextButton(
                       onPressed: () {
-                        setState(() => _tab = 1);
-                        _scroll.jumpTo(0);
+                        _selectTab(1);
                       },
                       child: Text(isEn ? 'Reviews & Ratings →' : 'التقييمات والآراء ←')),
                 ],
@@ -607,7 +617,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   ),
                 ],
                 const SizedBox(height: 28),
-              ]),
+              ])),
             ),
           ),
         ],

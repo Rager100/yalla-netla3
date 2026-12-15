@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -50,6 +51,7 @@ class OutlyHeader extends StatelessWidget {
           icon: const Icon(Icons.notifications_none_rounded),
           onPressed: () => showModalBottomSheet<void>(
               context: context,
+              sheetAnimationStyle: sheetMotion(context),
               builder: (ctx) => SafeArea(
                       child: ListView(shrinkWrap: true, children: [
                     ListTile(

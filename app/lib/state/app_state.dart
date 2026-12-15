@@ -11,14 +11,25 @@ import 'package:yalla_netla3/models/models.dart';
 /// each screen directly from [Repository].
 class AppState extends ChangeNotifier {
   AppState(this.repo) {
-    var viewer = repo.currentUser?.id;
+    _viewerId = repo.currentUser?.id;
     _authSub = repo.authChanges.listen((data) {
       final id = repo.currentUser?.id;
-      if (id != viewer) {
+      final changed = id != _viewerId;
+      if (changed) {
+        _viewerId = id;
+        _session++;
+        profile = null;
+        profileError = null;
+        memberships = [];
+        favorites = {};
+        _favoriteWrites.clear();
+        _changedDuringRead = null;
         _recent.clear();
-        viewer = id;
+        _history.value++;
+        notifyListeners();
       }
-      if (data.event == AuthChangeEvent.signedIn ||
+      if (changed ||
+          data.event == AuthChangeEvent.signedIn ||
           data.event == AuthChangeEvent.signedOut ||
           data.event == AuthChangeEvent.userUpdated ||
           data.event == AuthChangeEvent.initialSession) {
@@ -33,12 +44,16 @@ class AppState extends ChangeNotifier {
 
   // Session-only history. Keep only IDs so refreshed places replace stale ratings.
   final _recent = <String>[];
+  // A visit only affects the history strip, not the map or a page being pushed.
+  final _history = ValueNotifier<int>(0);
+  Listenable get recentChanges => _history;
   List<Place> get recentPlaces => _recent.map(placeById).whereType<Place>().toList();
   void recordVisit(String id) {
+    if (_recent.firstOrNull == id) return;
     _recent.remove(id);
     _recent.insert(0, id);
     if (_recent.length > 10) _recent.removeLast();
-    notifyListeners();
+    _history.value++;
   }
 
   List<Place> places = [];
@@ -94,45 +109,73 @@ class AppState extends ChangeNotifier {
   List<Offer> offersFor(String placeId) => offers.where((o) => o.placeId == placeId).toList();
   List<CityEvent> eventsFor(String placeId) => events.where((e) => e.placeId == placeId).toList();
 
+  String? _viewerId;
+  String? get viewerId => _viewerId;
+  String? profileError;
+  int _session = 0, _profileRequest = 0, _membershipRequest = 0, _favoriteVersion = 0;
+  final _favoriteWrites = <String>{};
+  Set<String>? _changedDuringRead;
+
+  bool _current(int session) => !_disposed && session == _session && repo.currentUser?.id == _viewerId;
+
   Future<void> _loadUserData() async {
-    if (!signedIn) {
-      profile = null;
-      favorites = {};
-      memberships = [];
-      notifyListeners();
-      return;
-    }
+    if (!signedIn) return;
+    // A failed request must not discard two other successful requests.
+    await Future.wait([refreshProfile(), refreshMemberships(), _loadFavorites()]);
+  }
+
+  Future<void> _loadFavorites() async {
+    final session = _session;
+    final version = ++_favoriteVersion;
+    final edited = _changedDuringRead = {..._favoriteWrites};
     try {
-      final results = await Future.wait([repo.myProfile(), repo.favorites(), repo.myMemberships()]);
-      profile = results[0] as Profile?;
-      favorites = results[1] as Set<String>;
-      memberships = results[2] as List<Membership>;
+      final saved = await repo.favorites();
+      if (!_current(session) || version != _favoriteVersion) return;
+      // Merge edits made while the server was returning the initial list.
+      favorites = {...saved.difference(edited), ...favorites.intersection(edited)};
+      notifyListeners();
     } catch (_) {
-      // keep whatever we had; screens show their own errors
+      // Keep this account's last known list when offline.
+    } finally {
+      if (identical(_changedDuringRead, edited)) _changedDuringRead = null;
+    }
+  }
+
+  Future<void> refreshProfile() async {
+    if (!signedIn) return;
+    final session = _session;
+    final request = ++_profileRequest;
+    try {
+      final result = await repo.myProfile();
+      if (!_current(session) || request != _profileRequest) return;
+      if (result == null || result.id != _viewerId) throw StateError('Missing profile');
+      profile = result;
+      profileError = null;
+    } catch (error) {
+      if (!_current(session) || request != _profileRequest) return;
+      profileError = friendlyError(error);
     }
     notifyListeners();
   }
 
-  /// Refresh points/name after an action that changes them.
-  Future<void> refreshProfile() async {
-    if (!signedIn) return;
-    try {
-      profile = await repo.myProfile();
-      notifyListeners();
-    } catch (_) {}
-  }
-
-  /// Re-reads which places this account owns or works at (after the admin page changes it).
   Future<void> refreshMemberships() async {
     if (!signedIn) return;
+    final session = _session;
+    final request = ++_membershipRequest;
     try {
-      memberships = await repo.myMemberships();
+      final result = await repo.myMemberships();
+      if (!_current(session) || request != _membershipRequest) return;
+      memberships = result;
       notifyListeners();
-    } catch (_) {}
+    } catch (_) {
+      // Only retain memberships for the current account.
+    }
   }
 
-  /// Optimistic toggle; rolls back if the request fails. Throws for the UI to report.
   Future<bool> toggleFavorite(String placeId) async {
+    if (!signedIn || !_favoriteWrites.add(placeId)) return favorites.contains(placeId);
+    final session = _session;
+    _changedDuringRead?.add(placeId);
     final wasFav = favorites.contains(placeId);
     favorites = {...favorites}..toggle(placeId);
     notifyListeners();
@@ -140,9 +183,13 @@ class AppState extends ChangeNotifier {
       wasFav ? await repo.removeFavorite(placeId) : await repo.addFavorite(placeId);
       return !wasFav;
     } catch (e) {
-      favorites = {...favorites}..toggle(placeId);
-      notifyListeners();
+      if (_current(session)) {
+        favorites = {...favorites}..toggle(placeId);
+        notifyListeners();
+      }
       rethrow;
+    } finally {
+      if (_current(session)) _favoriteWrites.remove(placeId);
     }
   }
 
@@ -157,6 +204,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _authSub?.cancel();
+    _history.dispose();
     super.dispose();
   }
 }

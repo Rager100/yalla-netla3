@@ -32,7 +32,7 @@ class _Counts {
 
 class _AccountScreenState extends State<AccountScreen> {
   Future<_Counts>? _counts;
-  bool? _wasSignedIn;
+  String? _viewer;
 
   Future<_Counts> _loadCounts() async {
     final repo = repoOf(context);
@@ -46,10 +46,10 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _counts = signedIn ? _loadCounts() : null;
+    final viewer = context.watch<AppState>().viewerId;
+    if (_viewer != viewer) {
+      _viewer = viewer;
+      _counts = viewer != null ? _loadCounts() : null;
     }
   }
 
@@ -84,12 +84,15 @@ class _AccountScreenState extends State<AccountScreen> {
           ] else if (profile != null) ...[
             MemberIdentity(profile, onEdit: () => _open('/account/profile')),
             MemberCard(profile.points),
-          ] else
+          ] else if (app.profileError != null)
+            ErrorRetry(message: app.profileError!, onRetry: app.refreshProfile)
+          else
             const Padding(padding: EdgeInsets.all(24), child: CupertinoActivityIndicator()),
           const SizedBox(height: 22),
           Text(isEn ? 'My activity' : 'نشاطي', style: Txt.title2),
           const SizedBox(height: 10),
           FutureBuilder<_Counts>(
+              key: ValueKey(_viewer),
               future: _counts,
               builder: (context, snap) {
                 final c = snap.data;

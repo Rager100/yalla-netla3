@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
@@ -1055,6 +1056,7 @@ Future<void> showMenuSheet(BuildContext context, Place place, List<MenuItem> ite
   repoOf(context).logEvent(place.id, 'menu');
   return showModalBottomSheet<void>(
     context: context,
+    sheetAnimationStyle: sheetMotion(context),
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: AppColors.bg,
@@ -1176,7 +1178,7 @@ class _VenueMenuState extends State<_VenueMenu> {
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  sliver: SliverList.list(
+                  sliver: SectionReveal(key: ValueKey(section), sliver: true, child: SliverList.list(
                     children: [
                       if (results.isEmpty) EmptyNote(isEn ? 'No matching items' : 'ماكو أصناف مطابقة'),
                       for (final group in groups.entries) ...[
@@ -1195,7 +1197,7 @@ class _VenueMenuState extends State<_VenueMenu> {
                         textAlign: TextAlign.center,
                       ),
                     ],
-                  ),
+                  )),
                 ),
               ],
             ],

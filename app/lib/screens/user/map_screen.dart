@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import '../../widgets/glass_surface.dart';
 import '../../utils/logic.dart';
@@ -226,6 +227,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   Future<void> _options(String title, List<String> items, String? active, ValueChanged<String?> set) async {
     final result = await showModalBottomSheet<int>(
         context: context,
+        sheetAnimationStyle: sheetMotion(context),
         showDragHandle: true,
         useSafeArea: true,
         builder: (ctx) => SafeArea(
@@ -768,6 +770,7 @@ class _DiscoveryPins extends StatelessWidget {
     }
     final place = await showModalBottomSheet<Place>(
         context: context,
+        sheetAnimationStyle: sheetMotion(context),
         showDragHandle: true,
         builder: (sheet) => SafeArea(
                 child: ListView(shrinkWrap: true, children: [

@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:cupertino_native_better/cupertino_native_better.dart';
@@ -64,6 +65,7 @@ Future<bool> requireSignIn(BuildContext context) async {
 Future<T?> showAppSheet<T>(BuildContext context, {required String title, required WidgetBuilder builder}) {
   return showModalBottomSheet<T>(
     context: context,
+    sheetAnimationStyle: sheetMotion(context),
     isScrollControlled: true,
     useSafeArea: true,
     builder: (ctx) => Padding(

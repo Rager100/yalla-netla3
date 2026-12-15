@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
 import 'package:yalla_netla3/screens/owner/venue_photos.dart';
 import 'dart:convert';
@@ -55,6 +56,8 @@ class _State extends ChangeNotifier implements AppState {
   @override
   void recordVisit(String id) {}
   @override
+  final recentChanges = ChangeNotifier();
+  @override
   List<Place> get recentPlaces => places;
   @override
   Future<void> loadPlaces() async {}
@@ -73,6 +76,10 @@ class _State extends ChangeNotifier implements AppState {
       ];
   @override
   bool get signedIn => true;
+  @override
+  String get viewerId => '1';
+  @override
+  String? get profileError => null;
   @override
   bool get placesLoading => false;
   @override
@@ -190,16 +197,19 @@ void main() {
     addTearDown(tester.view.reset);
     final app = _State();
     final router = GoRouter(routes: [
-      StatefulShellRoute.indexedStack(builder: (context, state, shell) => NavShell(shell: shell), branches: [
-        for (final (path, page) in <(String, Widget)>[
-          ('/', const ExploreScreen()),
-          ('/map', const MapScreen()),
-          ('/trips', const SizedBox()),
-          ('/review', const SizedBox()),
-          ('/account', const AccountScreen())
-        ])
-          StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, __) => page)])
-      ])
+      StatefulShellRoute(
+          navigatorContainerBuilder: AppTabs.buildContainer,
+          builder: (context, state, shell) => NavShell(shell: shell),
+          branches: [
+            for (final (path, page) in <(String, Widget)>[
+              ('/', const ExploreScreen()),
+              ('/map', const MapScreen()),
+              ('/trips', const SizedBox()),
+              ('/review', const SizedBox()),
+              ('/account', const AccountScreen())
+            ])
+              StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, __) => page)])
+          ])
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MultiProvider(

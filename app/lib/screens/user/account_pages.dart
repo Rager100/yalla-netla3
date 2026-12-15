@@ -224,15 +224,15 @@ class WalletScreen extends StatefulWidget {
 
 class _WalletScreenState extends State<WalletScreen> {
   Future<List<PointsEntry>>? _history;
-  bool? _wasSignedIn;
+  String? _viewer;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _history = signedIn ? repoOf(context).pointsHistory() : null;
+    final viewer = context.watch<AppState>().viewerId;
+    if (_viewer != viewer) {
+      _viewer = viewer;
+      _history = viewer != null ? repoOf(context).pointsHistory() : null;
     }
   }
 
@@ -354,6 +354,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         ]))
                   ]))),
           FutureBuilder<List<PointsEntry>>(
+            key: ValueKey(_viewer),
             future: _history,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const _Loading();
@@ -451,15 +452,15 @@ class BookingsScreen extends StatefulWidget {
 
 class _BookingsScreenState extends State<BookingsScreen> {
   Future<List<Booking>>? _future;
-  bool? _wasSignedIn;
+  String? _viewer;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _future = signedIn ? repoOf(context).myBookings() : null;
+    final viewer = context.watch<AppState>().viewerId;
+    if (_viewer != viewer) {
+      _viewer = viewer;
+      _future = viewer != null ? repoOf(context).myBookings() : null;
     }
   }
 
@@ -497,6 +498,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
           const _NeedsAccount()
         else
           FutureBuilder<List<Booking>>(
+            key: ValueKey(_viewer),
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const _Loading();
@@ -569,15 +571,15 @@ class MyReviewsScreen extends StatefulWidget {
 
 class _MyReviewsScreenState extends State<MyReviewsScreen> {
   Future<List<Review>>? _future;
-  bool? _wasSignedIn;
+  String? _viewer;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _future = signedIn ? repoOf(context).myReviews() : null;
+    final viewer = context.watch<AppState>().viewerId;
+    if (_viewer != viewer) {
+      _viewer = viewer;
+      _future = viewer != null ? repoOf(context).myReviews() : null;
     }
   }
 
@@ -600,6 +602,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
           const _NeedsAccount()
         else
           FutureBuilder<List<Review>>(
+            key: ValueKey(_viewer),
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const _Loading();
@@ -677,15 +680,15 @@ class FriendsScreen extends StatefulWidget {
 
 class _FriendsScreenState extends State<FriendsScreen> {
   Future<List<Friend>>? _future;
-  bool? _wasSignedIn;
+  String? _viewer;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _future = signedIn ? repoOf(context).following() : null;
+    final viewer = context.watch<AppState>().viewerId;
+    if (_viewer != viewer) {
+      _viewer = viewer;
+      _future = viewer != null ? repoOf(context).following() : null;
     }
   }
 
@@ -761,6 +764,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               ],
             ),
           FutureBuilder<List<Friend>>(
+            key: ValueKey(_viewer),
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const _Loading();
@@ -803,9 +807,13 @@ class SettingsScreen extends StatelessWidget {
     if (!context.mounted) return;
     final repo = repoOf(context);
     final router = GoRouter.of(context);
-    await repo.signOut();
-    router.go('/account');
-    if (context.mounted) toast(context, tr('طلعت من حسابك'));
+    try {
+      await repo.signOut();
+      router.go('/account');
+      if (context.mounted) toast(context, tr('طلعت من حسابك'));
+    } catch (e) {
+      if (context.mounted) toastError(context, e);
+    }
   }
 
   Future<void> _delete(BuildContext context) async {

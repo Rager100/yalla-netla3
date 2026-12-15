@@ -30,7 +30,7 @@ class _TripsData {
 
 class _TripsScreenState extends State<TripsScreen> {
   Future<_TripsData>? _data;
-  bool? _wasSignedIn;
+  String? _viewer;
 
   Future<_TripsData> _load() async {
     final repo = repoOf(context);
@@ -48,10 +48,10 @@ class _TripsScreenState extends State<TripsScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Reload when the user signs in or out.
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _data = signedIn ? _load() : null;
+    final viewer = context.watch<AppState>().viewerId;
+    if (_viewer != viewer) {
+      _viewer = viewer;
+      _data = viewer != null ? _load() : null;
     }
   }
 
@@ -87,6 +87,7 @@ class _TripsScreenState extends State<TripsScreen> {
           SignInPrompt(title: tr('خطط طلعاتك'), message: tr('سجّل دخول حتى تخطط طلعاتك ويا الربع وتحفظ أماكنك المفضلة.'))
         else
           FutureBuilder<_TripsData>(
+            key: ValueKey(_viewer),
             future: _data,
             builder: (context, snap) {
               if (!snap.hasData && snap.connectionState == ConnectionState.waiting) {

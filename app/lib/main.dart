@@ -1,6 +1,6 @@
+import 'widgets/app_motion.dart';
 import 'widgets/glass_surface.dart';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -51,33 +51,43 @@ Future<void> main() async {
 
 /// An iOS push (swipe from the edge to go back) for a page that lives inside a tab.
 GoRoute _tabPage(String path, Widget child) =>
-    GoRoute(path: path, pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: child));
+    GoRoute(path: path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: child));
 
 final _router = GoRouter(
   // Keeps the native Liquid Glass views (tab bar, glass buttons) under sheets and pages.
   observers: [CNTabBarRouteObserver()],
   routes: [
-    StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => NavShell(shell: shell),
+    StatefulShellRoute(
+      navigatorContainerBuilder: AppTabs.buildContainer,
+      pageBuilder: (context, state, shell) => AppPage(key: state.pageKey, child: NavShell(shell: shell)),
       branches: [
-        StatefulShellBranch(
-            observers: [CNTabBarRouteObserver()],
-            routes: [GoRoute(path: '/', builder: (_, __) => const ExploreScreen())]),
-        StatefulShellBranch(
-            observers: [CNTabBarRouteObserver()],
-            routes: [GoRoute(path: '/map', builder: (_, __) => const MapScreen())]),
-        StatefulShellBranch(
-            observers: [CNTabBarRouteObserver()],
-            routes: [GoRoute(path: '/trips', builder: (_, __) => const TripsScreen())]),
-        StatefulShellBranch(
-            observers: [CNTabBarRouteObserver()],
-            routes: [GoRoute(path: '/review', builder: (_, __) => const ReviewScreen())]),
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
+          GoRoute(path: '/', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ExploreScreen()))
+        ]),
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
+          GoRoute(path: '/map', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const MapScreen()))
+        ]),
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
+          GoRoute(path: '/trips', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const TripsScreen()))
+        ]),
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
+          GoRoute(
+              path: '/review', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ReviewScreen()))
+        ]),
         StatefulShellBranch(observers: [
           CNTabBarRouteObserver()
         ], routes: [
           GoRoute(
             path: '/account',
-            builder: (_, __) => const AccountScreen(),
+            pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const AccountScreen()),
             // Pages of the account tab: pushed inside it, so the tab bar stays.
             routes: [
               _tabPage('profile', const ProfileScreen()),
@@ -95,15 +105,14 @@ final _router = GoRouter(
     ),
     GoRoute(
       path: '/place/:id',
-      pageBuilder: (_, s) =>
-          CupertinoPage(key: s.pageKey, child: PlaceScreen(placeId: s.pathParameters['id']!)),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, child: PlaceScreen(placeId: s.pathParameters['id']!)),
     ),
     GoRoute(
       path: '/search',
       pageBuilder: (_, s) {
         final q = s.uri.queryParameters;
         final cat = q['cat'];
-        return CupertinoPage(
+        return AppPage(
           key: s.pageKey,
           child: SearchScreen(
             initialQuery: q['q'] ?? '',
@@ -117,28 +126,26 @@ final _router = GoRouter(
     ),
     GoRoute(
       path: '/auth',
-      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const AuthScreen()),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const AuthScreen()),
     ),
-    GoRoute(path: '/owner', pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: const OwnerScreen())),
+    GoRoute(path: '/owner', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const OwnerScreen())),
     GoRoute(
       path: '/ask',
-      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const AskScreen()),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const AskScreen()),
     ),
     GoRoute(
       path: '/videos',
-      pageBuilder: (_, s) =>
-          CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const VideosScreen()),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const VideosScreen()),
     ),
     // The cashier's in-app scanner for guests' offer codes.
     GoRoute(
       path: '/scan',
-      pageBuilder: (_, s) =>
-          CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const ScanCodeScreen()),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const ScanCodeScreen()),
     ),
     // A guest's offer code, opened by scanning their QR (yallanetla3://app/redeem/CODE).
     GoRoute(
       path: '/redeem/:code',
-      pageBuilder: (_, s) => CupertinoPage(
+      pageBuilder: (_, s) => AppPage(
         key: s.pageKey,
         fullscreenDialog: true,
         child: RedeemScreen(code: s.pathParameters['code']!, placeId: s.extra as String?),
