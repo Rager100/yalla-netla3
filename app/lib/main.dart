@@ -255,7 +255,7 @@ class NavShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      (0, Icons.home_rounded, isEn ? 'Home' : 'الرئيسية'),
+      (0, Icons.home_outlined, isEn ? 'Home' : 'الرئيسية'),
       (1, Icons.map_outlined, isEn ? 'Map' : 'الخريطة'),
       (-1, Icons.auto_awesome, isEn ? 'Ask Outly' : 'اسأل Outly'),
       (2, Icons.favorite_border, isEn ? 'Saved' : 'المفضلة'),
@@ -263,7 +263,9 @@ class NavShell extends StatelessWidget {
     ];
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom > 0;
-    final bottom = mq.padding.bottom + 72;
+    final inset = mq.padding.bottom + 6;
+    final bottom = inset + 68;
+    final active = items.indexWhere((item) => item.$1 == shell.currentIndex);
     return Scaffold(
         resizeToAvoidBottomInset: false,
         body: Stack(children: [
@@ -274,54 +276,48 @@ class NavShell extends StatelessWidget {
               child: shell),
           if (!keyboard)
             Positioned(
-                left: 12,
-                right: 12,
-                bottom: mq.padding.bottom + 5,
+                left: 16,
+                right: 16,
+                bottom: inset,
                 child: Center(
                     child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 540),
+                        constraints: const BoxConstraints(maxWidth: 530),
                         child: GlassSurface(
+                            radius: 36,
                             child: Padding(
-                                padding: const EdgeInsets.all(5),
+                                padding: const EdgeInsets.all(4),
                                 child: Stack(children: [
-                                  if (shell.currentIndex != 3)
+                                  if (active >= 0)
                                     Positioned.fill(
                                         child: AnimatedAlign(
-                                            alignment: AlignmentDirectional(
-                                                -1 +
-                                                    items.indexWhere(
-                                                            (item) => item.$1 == shell.currentIndex) *
-                                                        .5,
-                                                0),
-                                            duration: MediaQuery.disableAnimationsOf(context)
+                                            alignment: AlignmentDirectional(active * .5 - 1, 0),
+                                            duration: mq.disableAnimations
                                                 ? Duration.zero
-                                                : const Duration(milliseconds: 280),
+                                                : const Duration(milliseconds: 290),
                                             curve: Curves.easeOutCubic,
                                             child: FractionallySizedBox(
                                                 widthFactor: .2,
                                                 heightFactor: 1,
                                                 child: DecoratedBox(
                                                     decoration: BoxDecoration(
-                                                        color: AppColors.accentInk
-                                                            .withValues(alpha: AppColors.isDark ? .21 : .12),
-                                                        borderRadius: BorderRadius.circular(28),
+                                                        borderRadius: BorderRadius.circular(32),
+                                                        gradient: LinearGradient(
+                                                            begin: Alignment.topCenter,
+                                                            end: Alignment.bottomCenter,
+                                                            colors: AppColors.isDark
+                                                                ? const [Color(0x42ffffff), Color(0x26ffffff)]
+                                                                : const [
+                                                                    Color(0xbaffffff),
+                                                                    Color(0x68ffffff)
+                                                                  ]),
                                                         border: Border.all(
-                                                            color: Colors.white.withValues(alpha: .3))))))),
+                                                            color: Colors.white.withValues(alpha: .18)),
+                                                        boxShadow: const [
+                                                      BoxShadow(color: Color(0x10000000), blurRadius: 8)
+                                                    ]))))),
                                   Row(children: [
-                                    for (final (i, icon, label) in items)
-                                      if (i == -1)
-                                        Expanded(
-                                            child: Center(
-                                                child: IconButton.filled(
-                                                    tooltip: label,
-                                                    style: IconButton.styleFrom(
-                                                        backgroundColor: AppColors.accent,
-                                                        foregroundColor: Colors.white,
-                                                        fixedSize: const Size.square(48)),
-                                                    onPressed: () => context.push('/ask'),
-                                                    icon: Icon(icon, size: 26))))
-                                      else
-                                        _tab(context, i, icon, label)
+                                    for (final (index, icon, label) in items)
+                                      _tab(context, index, icon, label)
                                   ])
                                 ]))))))
         ]));
@@ -329,7 +325,7 @@ class NavShell extends StatelessWidget {
 
   Widget _tab(BuildContext context, int index, IconData icon, String label) {
     final selected = shell.currentIndex == index;
-    final ink = selected ? AppColors.accentInk : AppColors.label;
+    final ink = AppColors.isDark ? Colors.white : (selected ? AppColors.accentInk : const Color(0xff10182a));
     return Expanded(
         child: Semantics(
             selected: selected,
@@ -338,22 +334,29 @@ class NavShell extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   HapticFeedback.selectionClick();
+                  if (index < 0) {
+                    context.push('/ask');
+                    return;
+                  }
                   shell.goBranch(index, initialLocation: selected);
                 },
                 child: SizedBox(
-                    height: 50,
+                    height: 53,
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       AnimatedScale(
-                          scale: selected ? 1.1 : 1,
+                          scale: selected ? 1.09 : 1,
                           duration: MediaQuery.disableAnimationsOf(context)
                               ? Duration.zero
-                              : const Duration(milliseconds: 180),
-                          child: Icon(icon, size: 22, color: ink)),
-                      const SizedBox(height: 2),
+                              : const Duration(milliseconds: 170),
+                          child: Icon(icon, size: 23, color: ink)),
+                      const SizedBox(height: 3),
                       FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(label,
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ink)))
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                  color: ink)))
                     ])))));
   }
 }

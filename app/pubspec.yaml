@@ -1,7 +1,7 @@
 name: yalla_netla3
 description: "وين نطلع — دليل الطلعات ببغداد: مطاعم، كافيهات وأماكن ترفيه."
 publish_to: 'none'
-version: 0.2.2+2026121504
+version: 0.2.3+2026121505
 
 environment:
   sdk: ^3.6.0

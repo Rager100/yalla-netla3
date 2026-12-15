@@ -8,18 +8,20 @@ class GlassSurface extends StatelessWidget {
   final Widget child;
   final double radius;
   final bool dense;
-  static final _blur = ImageFilter.blur(sigmaX: 14, sigmaY: 14);
+  static final _blur = ImageFilter.blur(sigmaX: 9, sigmaY: 9);
 
   @override
   Widget build(BuildContext context) {
     final corners = BorderRadius.circular(radius);
     final dark = AppColors.isDark;
-    final tint = dark ? const Color(0xff161e30) : const Color(0xfffffcf7);
+    final tint = dark ? const Color(0xff101116) : const Color(0xfffffcf7);
     final alpha = MediaQuery.highContrastOf(context)
         ? 1.0
         : dense
             ? .86
-            : .68;
+            : dark
+                ? .42
+                : .52;
     return DecoratedBox(
       decoration: BoxDecoration(
           borderRadius: corners,
@@ -31,11 +33,11 @@ class GlassSurface extends StatelessWidget {
             child: DecoratedBox(
                 decoration: BoxDecoration(
                     gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [
-                      tint.withValues(alpha: (alpha + .12).clamp(0, 1)),
+                      tint.withValues(alpha: (alpha + .15).clamp(0, 1)),
                       tint.withValues(alpha: alpha)
                     ]),
                     borderRadius: corners,
-                    border: Border.all(color: Colors.white.withValues(alpha: dark ? .27 : .88), width: .9)),
+                    border: Border.all(color: Colors.white.withValues(alpha: dark ? .25 : .83), width: .9)),
                 child: Material(type: MaterialType.transparency, child: child)),
           )),
     );
