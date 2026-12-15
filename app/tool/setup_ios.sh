@@ -5,6 +5,8 @@ set -e
 cd "$(dirname "$0")/.."
 BUNDLE_ID="${1:-app.yallanetla3.ios}"
 
+# Exclude the unused Always authorization path when SwiftPM resolves geolocator.
+export BYPASS_PERMISSION_LOCATION_ALWAYS=1
 flutter pub get
 flutter create . --platforms=ios --project-name yalla_netla3 --org app.yallanetla3
 rm -f test/widget_test.dart
@@ -23,7 +25,14 @@ pb CFBundleDisplayName string "Outly"
 pb NSPhotoLibraryUsageDescription string "حتى تضيف صور لمكانك أو ترفق صور وفيديو بتقييماتك."
 pb NSCameraUsageDescription string "حتى تصوّر المكان ويا تقييمك، وحتى صاحب المكان يمسح أكواد العروض."
 pb NSMicrophoneUsageDescription string "لتسجيل صوت الفيديو اللي ترفعه ويا تقييمك."
-pb NSLocationWhenInUseUsageDescription string "حتى نوريك موقعك والأماكن القريبة منك على الخريطة."
+# Xcode launched separately may resolve Swift packages without the shell flag.
+# Keep WhenInUse present: geolocator prioritizes it over the Always fallback.
+location_reason="نستخدم موقعك عند طلبك لعرض مكانك على الخريطة وحساب المسافة إلى الأماكن القريبة أثناء استخدام التطبيق فقط. لا نتتبّع موقعك في الخلفية."
+pb NSLocationWhenInUseUsageDescription string "$location_reason"
+pb NSLocationAlwaysAndWhenInUseUsageDescription string "$location_reason"
+for key in NSLocationWhenInUseUsageDescription NSLocationAlwaysAndWhenInUseUsageDescription; do
+  test -n "$(/usr/libexec/PlistBuddy -c "Print :$key" "$P")"
+done
 pb ITSAppUsesNonExemptEncryption bool false
 pb FlutterDeepLinkingEnabled bool true
 
