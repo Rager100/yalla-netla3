@@ -80,7 +80,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
         isEn ? ['Insights', 'Bookings', 'Offers', 'Menu'] : ['الأرقام', 'الحجوزات', 'العروض', 'المنيو'];
     return Scaffold(
         body: SafeArea(
-            child: RefreshIndicator(
+            child: RefreshIndicator.adaptive(
                 onRefresh: () async {
                   _load();
                   await app.refreshPlaces();
@@ -505,7 +505,7 @@ class _NumbersTab extends StatelessWidget {
           future: reviews,
           builder: (context, snap) {
             final list = (snap.data ?? const <Review>[]).where((r) => r.reply == null).take(5).toList();
-            if (snap.connectionState == ConnectionState.waiting) {
+            if (!snap.hasData && snap.connectionState == ConnectionState.waiting) {
               return const Padding(padding: EdgeInsets.all(20), child: CupertinoActivityIndicator());
             }
             if (list.isEmpty) return EmptyNote(tr('رديت على كل التقييمات.'), icon: AppIcons.checkmark_seal);
@@ -742,7 +742,7 @@ class _BookingsTab extends StatelessWidget {
     return FutureBuilder<List<(Booking, String)>>(
       future: bookings,
       builder: (context, snap) {
-        if (snap.connectionState == ConnectionState.waiting) {
+        if (!snap.hasData && snap.connectionState == ConnectionState.waiting) {
           return const Padding(
               padding: EdgeInsets.all(40), child: Center(child: CupertinoActivityIndicator()));
         }
@@ -1155,7 +1155,7 @@ class _MenuTab extends StatelessWidget {
               if (ok == true) onChanged();
             }),
             const SizedBox(height: 8),
-            if (snap.connectionState == ConnectionState.waiting)
+            if (!snap.hasData && snap.connectionState == ConnectionState.waiting)
               const Padding(padding: EdgeInsets.all(30), child: CupertinoActivityIndicator())
             else if (items.isEmpty)
               EmptyNote(tr('ضيف أكلاتك وأسعارها حتى الزبون يعرف شكد راح يدفع.'))

@@ -62,28 +62,33 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  Future<void> loadPlaces() async {
-    placesLoading = true;
-    placesError = null;
-    notifyListeners();
+  Future<void>? _loading;
+  bool _disposed = false;
+
+  Future<void> loadPlaces() => _loading ??= _fetchPlaces().whenComplete(() => _loading = null);
+
+  Future<void> _fetchPlaces() async {
+    final initial = places.isEmpty;
+    if (initial) {
+      placesLoading = true;
+      placesError = null;
+      notifyListeners();
+    }
+    // Fetch independently, keeping the last usable feed during a refresh.
+    final deals = repo.offers().catchError((Object _) => offers);
+    final calendar = repo.upcomingEvents().catchError((Object _) => events);
     try {
       places = await repo.places();
+      placesError = null;
     } catch (e) {
       placesError = friendlyError(e);
     }
+    if (_disposed) return;
     placesLoading = false;
-    notifyListeners();
-    await _loadExtras();
-  }
-
-  /// Offers and events: nice to have, so a failure here stays quiet.
-  Future<void> _loadExtras() async {
-    try {
-      final r = await Future.wait([repo.offers(), repo.upcomingEvents()]);
-      offers = r[0] as List<Offer>;
-      events = r[1] as List<CityEvent>;
-      notifyListeners();
-    } catch (_) {}
+    if (initial) notifyListeners();
+    offers = await deals;
+    events = await calendar;
+    if (!_disposed) notifyListeners();
   }
 
   List<Offer> offersFor(String placeId) => offers.where((o) => o.placeId == placeId).toList();
@@ -143,15 +148,14 @@ class AppState extends ChangeNotifier {
 
   /// Re-reads the places so ratings reflect a newly posted review.
   Future<void> refreshPlaces() async {
-    try {
-      places = await repo.places();
-      notifyListeners();
-    } catch (_) {}
-    await _loadExtras();
+    // Writes may have completed while an earlier request was in flight.
+    if (_loading != null) await _loading;
+    if (!_disposed) await loadPlaces();
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _authSub?.cancel();
     super.dispose();
   }

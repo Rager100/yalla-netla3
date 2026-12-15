@@ -149,7 +149,7 @@ class _AccountScreenState extends State<AccountScreen> {
         body: SafeArea(
             child: !app.signedIn
                 ? content
-                : RefreshIndicator(
+                : RefreshIndicator.adaptive(
                     onRefresh: () async {
                       final c = _loadCounts();
                       setState(() => _counts = c);

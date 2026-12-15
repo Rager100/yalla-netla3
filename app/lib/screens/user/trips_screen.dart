@@ -89,7 +89,7 @@ class _TripsScreenState extends State<TripsScreen> {
           FutureBuilder<_TripsData>(
             future: _data,
             builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) {
+              if (!snap.hasData && snap.connectionState == ConnectionState.waiting) {
                 return const Padding(padding: EdgeInsets.all(60), child: Center(child: CupertinoActivityIndicator(radius: 14)));
               }
               if (snap.hasError) return ErrorRetry(message: friendlyError(snap.error!), onRetry: _reload);

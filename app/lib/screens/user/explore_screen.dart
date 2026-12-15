@@ -129,8 +129,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return Scaffold(
         body: SafeArea(
             bottom: false,
-            child: RefreshIndicator(
-                onRefresh: app.loadPlaces,
+            child: RefreshIndicator.adaptive(
+                onRefresh: () async {
+                  await app.loadPlaces();
+                  if (context.mounted && app.placesError != null && app.places.isNotEmpty) {
+                    toast(context, app.placesError!);
+                  }
+                },
                 child: CustomScrollView(
                     controller: _scroll,
                     physics: const AlwaysScrollableScrollPhysics(),

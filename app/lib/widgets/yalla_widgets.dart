@@ -291,6 +291,7 @@ class PlaceImage extends StatelessWidget {
             final w = width ?? (c.maxWidth.isFinite ? c.maxWidth : 400);
             return Image.network(
               sizedPhoto(u, w, MediaQuery.devicePixelRatioOf(context)),
+              cacheWidth: (w * MediaQuery.devicePixelRatioOf(context) / 200).ceil().clamp(1, 8) * 200,
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,

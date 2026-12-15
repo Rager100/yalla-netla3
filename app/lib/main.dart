@@ -1,4 +1,4 @@
-import 'dart:ui' show ImageFilter;
+import 'widgets/glass_surface.dart';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -274,33 +274,60 @@ class NavShell extends StatelessWidget {
               child: shell),
           if (!keyboard)
             Positioned(
-                left: 6,
-                right: 6,
+                left: 12,
+                right: 12,
                 bottom: mq.padding.bottom + 5,
                 child: Center(
                     child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 540),
-                        child: _TabSurface(
-                            child: Row(children: [
-                          for (final (i, icon, label) in items)
-                            if (i == -1)
-                              Expanded(
-                                  child: Center(
-                                      child: IconButton.filled(
-                                          tooltip: label,
-                                          style: IconButton.styleFrom(
-                                              backgroundColor: AppColors.accent,
-                                              foregroundColor: Colors.white,
-                                              fixedSize: const Size.square(48)),
-                                          onPressed: () => context.push('/ask'),
-                                          icon: Icon(icon, size: 26))))
-                            else
-                              _tab(i, icon, label)
-                        ])))))
+                        child: GlassSurface(
+                            child: Padding(
+                                padding: const EdgeInsets.all(5),
+                                child: Stack(children: [
+                                  if (shell.currentIndex != 3)
+                                    Positioned.fill(
+                                        child: AnimatedAlign(
+                                            alignment: AlignmentDirectional(
+                                                -1 +
+                                                    items.indexWhere(
+                                                            (item) => item.$1 == shell.currentIndex) *
+                                                        .5,
+                                                0),
+                                            duration: MediaQuery.disableAnimationsOf(context)
+                                                ? Duration.zero
+                                                : const Duration(milliseconds: 280),
+                                            curve: Curves.easeOutCubic,
+                                            child: FractionallySizedBox(
+                                                widthFactor: .2,
+                                                heightFactor: 1,
+                                                child: DecoratedBox(
+                                                    decoration: BoxDecoration(
+                                                        color: AppColors.accentInk
+                                                            .withValues(alpha: AppColors.isDark ? .21 : .12),
+                                                        borderRadius: BorderRadius.circular(28),
+                                                        border: Border.all(
+                                                            color: Colors.white.withValues(alpha: .3))))))),
+                                  Row(children: [
+                                    for (final (i, icon, label) in items)
+                                      if (i == -1)
+                                        Expanded(
+                                            child: Center(
+                                                child: IconButton.filled(
+                                                    tooltip: label,
+                                                    style: IconButton.styleFrom(
+                                                        backgroundColor: AppColors.accent,
+                                                        foregroundColor: Colors.white,
+                                                        fixedSize: const Size.square(48)),
+                                                    onPressed: () => context.push('/ask'),
+                                                    icon: Icon(icon, size: 26))))
+                                      else
+                                        _tab(context, i, icon, label)
+                                  ])
+                                ]))))))
         ]));
   }
 
-  Widget _tab(int index, IconData icon, String label) {
+  Widget _tab(BuildContext context, int index, IconData icon, String label) {
     final selected = shell.currentIndex == index;
     final ink = selected ? AppColors.accentInk : AppColors.label;
     return Expanded(
@@ -313,42 +340,20 @@ class NavShell extends StatelessWidget {
                   HapticFeedback.selectionClick();
                   shell.goBranch(index, initialLocation: selected);
                 },
-                child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
+                child: SizedBox(
                     height: 50,
-                    decoration:
-                        BoxDecoration(color: Colors.transparent, borderRadius: BorderRadius.circular(27)),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(icon, size: 22, color: ink),
+                      AnimatedScale(
+                          scale: selected ? 1.1 : 1,
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          child: Icon(icon, size: 22, color: ink)),
                       const SizedBox(height: 2),
                       FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(label,
                               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ink)))
                     ])))));
-  }
-}
-
-class _TabSurface extends StatelessWidget {
-  const _TabSurface({required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(36);
-    return Container(
-        decoration: BoxDecoration(
-            borderRadius: radius,
-            boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 15, offset: Offset(0, 4))]),
-        child: ClipRRect(
-            borderRadius: radius,
-            child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                        color: AppColors.surface.withValues(alpha: .84),
-                        borderRadius: radius,
-                        border: Border.all(color: AppColors.label.withValues(alpha: .12))),
-                    child: child))));
   }
 }
