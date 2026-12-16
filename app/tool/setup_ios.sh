@@ -18,6 +18,9 @@ sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = app\.yallanetla3\.yallaNetla3/PRODUCT_B
 perl -pi -e 's/IPHONEOS_DEPLOYMENT_TARGET = (?:[0-9]|1[0-4])\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/Runner.xcodeproj/project.pbxproj
 if [ -f ios/Podfile ]; then sed -i '' "s/^# *platform :ios, .*/platform :ios, '15.0'/" ios/Podfile; fi
 
+# iPhone only (no iPad build, so no iPad screenshots are required).
+perl -pi -e 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' ios/Runner.xcodeproj/project.pbxproj
+
 # Name under the icon + the permission texts Apple requires
 P=ios/Runner/Info.plist
 pb() { /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$P" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$1 $3" "$P"; }
