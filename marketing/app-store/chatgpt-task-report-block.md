@@ -5,6 +5,7 @@ Apple requires apps with user-generated content to have: (1) a way to report off
 This app (Flutter + Supabase, Arabic/English) has user reviews (text, photo, video) but none of this yet.
 
 ## Project facts (read before coding)
+- Work on the LATEST branch on GitHub: `claude/zen-galileo-owo55s` (repo Rager100/yalla-netla3). Pull it first; do not work from an older local copy.
 - Folder: `app/` (Flutter). Backend: Supabase, SQL migrations in `supabase/migrations/` (name them `YYYYMMDDHHMMSS_name.sql`,
   later than the newest file there). Apply migrations to the real database only after reading them twice; do not drop data.
 - All visible text goes through `tr('arabic text')` / `trf('... {0}', [x])` from `lib/l10n/tr.dart`. Arabic text is the key.
