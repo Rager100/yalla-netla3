@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -26,7 +27,8 @@ class _Social {
   final List<Review> feed;
 }
 
-class _ReviewScreenState extends State<ReviewScreen> {
+class _ReviewScreenState extends State<ReviewScreen> with RefreshReviews<ReviewScreen> {
+ @override void reloadReviews(){if(_wasSignedIn==true)setState(()=>_social=_loadSocial());}
   Future<List<Review>>? _mine;
   Future<_Social>? _social;
   bool? _wasSignedIn;
@@ -396,7 +398,7 @@ class _Feed extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Avatar(name: r.authorName, size: 38),
+                        SafetyMenu(r),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(

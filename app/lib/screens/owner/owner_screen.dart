@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'venue_photos.dart';
 import 'package:flutter/cupertino.dart';
@@ -26,7 +27,8 @@ class OwnerScreen extends StatefulWidget {
   State<OwnerScreen> createState() => _OwnerScreenState();
 }
 
-class _OwnerScreenState extends State<OwnerScreen> {
+class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScreen> {
+ @override void reloadReviews(){_load();}
   String? _placeId;
   int _tab = 0;
   Future<PlaceStats>? _stats;
@@ -639,7 +641,7 @@ class _ReplyCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(review.authorName, style: Txt.headline)),
+              Expanded(child: Text(review.authorName, style: Txt.headline)),SafetyMenu(review),
               Stars(value: review.rating.toDouble(), size: 13),
             ],
           ),

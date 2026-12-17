@@ -1,19 +1,22 @@
-# Reply to App Review: Guideline 2.1, Information Needed
+# App Review 2.1 — submission checklist
 
-Paste the "Reply" part into App Store Connect (Resolution Center), and the "Notes" part into
-App Information > App Review Information > Notes. Put the two demo accounts in the Sign-in fields / Notes.
-(Passwords are NOT stored in this file: copy them from the chat.)
+Use the same seven answers in the App Review reply and in App Review Information > Notes.
+Replace every bracketed field after testing the submitted build on physical devices.
+Provide passwords only in App Store Connect. Never commit them.
+Check media rights, region availability, login options and enabled integrations before submitting.
+Use a separate disposable account to demonstrate deletion. Keep both reviewer accounts active.
+Use a second account’s genuine review for the report and block flow. Unblock after filming.
 
-## Reply (Resolution Center)
+## Reply and Notes
 
 Hello App Review team,
 
 Thank you for the review. Here is the information requested.
 
 **1. Screen recording**
-A screen recording captured on a physical iPhone (latest iOS) is attached. It starts from launching the app and shows:
+Physical iPhone recording [link], [device], [latest iOS version], [submitted version and build]. It starts from launching the app and shows:
 account registration, sign in, browsing places, a place page, booking a table, writing a review with a rating,
-claiming an offer code, the points and levels page, switching the language (Arabic/English) and appearance in Settings,
+reporting a review, blocking and unblocking its author, claiming an offer code, the points and levels page, switching the language (Arabic/English) and appearance in Settings,
 and account deletion (Account > Settings > Delete account). It also shows the venue-owner side (venue dashboard,
 confirming a booking, scanning an offer code) using the demo venue account.
 There is no paid content and there are no in-app purchases.
@@ -28,10 +31,10 @@ Problem solved: there is no reliable, up-to-date, review-based guide to venues i
 cost, are they good).
 
 **3. How to access the main features**
-Everything browsable (home, search, map, place pages, menus, reviews, the assistant) works without an account.
+Everything browsable (home, search, map, place pages, menus, reviews) works without an account.
 Booking, reviewing, saving places, claiming offers and points require an account. Two ready demo accounts are provided:
-- Customer: see Sign-in information (email + password). It has 300 points, so booking a table (needs 250 points) works.
-- Venue owner: see Sign-in information. It is linked to the demo venue "Rooftop Zayouna" and opens the venue dashboard
+- Customer: [login in Sign-in Information]. It has 300 points, so booking a table (needs 250 points) works.
+- Venue owner: [email and password in private Notes]. It is linked to the demo venue "Rooftop Zayouna" and opens the venue dashboard
   (Account > Venue dashboard): confirm bookings, create offers, reply to reviews, scan a customer's offer code.
 Offer codes: as the customer, open an offer on the home screen or a place page and tap "Get the code" to see a QR and
 a 6-character code; as the venue owner, tap "Scan code" on the dashboard and scan the QR (or type the code).
@@ -50,21 +53,10 @@ The app functions identically in all regions. Its content (venues) is about Bagh
 The interface is available in Arabic and English.
 
 **6. Regulated industry / protected material**
-The app is not in a regulated industry and contains no protected third-party material. Venue names, addresses and coordinates come
-from public sources (OpenStreetMap) and from the venues themselves.
+Outly is a venue discovery guide. Map tiles use OpenStreetMap with attribution. [Describe sources and authorization for all venue photos, logos and menus. Attach relevant licenses or permissions.]
 
 **7. In-App Purchase**
 None. The app has no in-app purchases and no paid features.
 
 **User-generated content safety**
-Reviews are written by signed-in users and appear under the user's name. [FILL IN AFTER THE NEXT BUILD: reporting and blocking
-features, see below.] Users can delete their account and all their content in Account > Settings > Delete account.
-
-## Notes (App Review Information > Notes)
-
-Purpose: city guide for restaurants/cafes/entertainment venues in Baghdad, with reviews, free table booking, venue offers and a points system.
-Demo accounts (also in Sign-in fields): customer (300 points) and venue owner (linked to "Rooftop Zayouna").
-Main flows: browse without account; sign in to book, review, save places, claim offers; venue owner dashboard under Account.
-Account deletion: Account > Settings > Delete account.
-External services: Supabase (backend), Sign in with Apple, Anthropic Claude API (assistant only), OpenStreetMap tiles.
-No in-app purchases. Same functionality in all regions. Languages: Arabic and English.
+Reviews are written by signed-in users and appear under the user's name. Open a venue > Reviews and tap (…) next to another user’s review or venue reply. Choose Report, pick a reason, optionally enter details and submit. Use the same menu to block the author and hide their reviews and replies. Manage blocks under Account > Settings > Blocked users. Text filters check for abusive language and repeated links. Administrators review reported content, including attached media, and can remove content and restrict posting. Support: https://outly-support-iraq.gabledblossom33.chatgpt.site/ Users can delete their account and all their content in Account > Settings > Delete account.

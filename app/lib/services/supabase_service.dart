@@ -125,8 +125,21 @@ class Repository {
 
   Future<void> deleteList(String id) => _db.from('saved_lists').delete().eq('id', id);
 
-  // ---------------------------------------------------------------- reviews
-  static const _reviewCols = '*, review_replies(body, created_at)';
+
+ Future<void> reportContent(String id,bool reply,String reason,String details) async {
+ await _db.from('content_reports').insert({'review_id':id,'target':reply?'reply':'review','reason':reason,'details':details});
+ }
+ Future<void> blockUser(String id)async{await _db.from('user_blocks').insert({'blocked_id':id});}
+ Future<void> unblockUser(String id)async{await _db.from('user_blocks').delete().eq('blocked_id',id).eq('blocker_id',currentUser!.id);}
+ Future<List<Map<String,dynamic>>> safetyItems(bool admin)async{
+ final items=await _db.rpc(admin?'admin_reports':'blocked_users');
+ return (items as List).cast<Map<String,dynamic>>();
+ }
+ Future<void> handleReport(String id,String action)async{
+ await _db.rpc('admin_handle_report',params:{'p_id':id,'p_action':action});
+ }
+
+  static const _reviewCols = '*, review_replies(author_id,body, created_at)';
 
   Future<List<Review>> reviewsFor(String placeId, {int limit = 20}) async {
     final rows = await _db.from('reviews').select(_reviewCols).eq('place_id', placeId).order('created_at', ascending: false).limit(limit);
@@ -467,6 +480,9 @@ class MediaUpload {
 
 /// Turns Supabase / network errors into a short Arabic message.
 String friendlyError(Object e) {
+ if(e is PostgrestException && e.message.contains('posting_disabled')) return tr('النشر موقوف لحسابك. تواصل ويانا.');
+ if(e is PostgrestException && e.message.contains('content_rejected')) return tr('عدّل الكلمات المسيئة أو الروابط المتكررة وحاول مرة ثانية.');
+
   if (e is AuthException) {
     final m = e.message.toLowerCase();
     if (m.contains('invalid login')) return tr('الإيميل أو الرمز غلط');

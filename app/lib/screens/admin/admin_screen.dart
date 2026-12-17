@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -146,7 +147,7 @@ class _AdminScreenState extends State<AdminScreen> {
       title: tr('إدارة التطبيق'),
       previousTitle: tr('حسابي'),
       onRefresh: _reload,
-      children: [
+      children: [const SafetyListButton(admin:true),
         _section(
           header: Text(tr('خلّي حساب صاحب مكان')),
           footer: Text(tr('صاحب المكان يسوّي حساب بالتطبيق أول، وبعدين تدوّر عليه بإيميله هنا.')),

@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:yalla_netla3/widgets/member_card.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -842,7 +843,7 @@ class SettingsScreen extends StatelessWidget {
     return InlinePage(
       title: tr('الإعدادات'),
       previousTitle: _back,
-      children: [
+      children: [if(app.signedIn)const SafetyListButton(),const SafetyLinks(),
         if (app.signedIn)
           _section(
             header: Text(tr('التنبيهات')),

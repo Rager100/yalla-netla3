@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -26,7 +27,8 @@ class PlaceScreen extends StatefulWidget {
   State<PlaceScreen> createState() => _PlaceScreenState();
 }
 
-class _PlaceScreenState extends State<PlaceScreen> {
+class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScreen> {
+ @override void reloadReviews(){setState(()=>_reviews=_loadReviews());}
   final _scroll = ScrollController();
   late Future<List<Review>> _reviews;
   late Future<List<MenuItem>> _menu;
@@ -590,7 +592,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                                 ]))
                           ],
                           Text('${isEn ? "Reviews" : "التقييمات"} (${filtered.length})', style: Txt.title3),
-                          for (final r in shown) _ReviewTile(review: r),
+                          const SafetyLinks(),for (final r in shown) _ReviewTile(review: r),
                           if (filtered.length > 3)
                             Align(
                               alignment: AlignmentDirectional.centerStart,
@@ -827,7 +829,7 @@ class _ReviewTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (review.verified) const VerifiedBadge(),
+              if (review.verified) const VerifiedBadge(),SafetyMenu(review),
             ],
           ),
           const SizedBox(height: 10),
@@ -885,7 +887,7 @@ class _ReviewTile extends StatelessWidget {
                 children: [
                   Text(tr('رد المكان'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  Text(review.reply!.body, style: Txt.subhead),
+                  SafetyMenu(review,reply:true),Text(review.reply!.body, style: Txt.subhead),
                 ],
               ),
             ),

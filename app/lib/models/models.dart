@@ -302,12 +302,13 @@ ReviewReply? _firstReply(dynamic v) {
 }
 
 class ReviewReply {
-  const ReviewReply({required this.body, required this.createdAt});
+  final String? authorId;
+  const ReviewReply({this.authorId, required this.body, required this.createdAt});
   final String body;
   final DateTime createdAt;
 
   factory ReviewReply.fromJson(Map<String, dynamic> j) =>
-      ReviewReply(body: j['body'] as String, createdAt: _date(j['created_at']).toLocal());
+      ReviewReply(authorId: j['author_id'] as String?, body: j['body'] as String, createdAt: _date(j['created_at']).toLocal());
 }
 
 class Trip {

@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,7 +23,8 @@ class VideosScreen extends StatefulWidget {
   State<VideosScreen> createState() => _VideosScreenState();
 }
 
-class _VideosScreenState extends State<VideosScreen> {
+class _VideosScreenState extends State<VideosScreen> with RefreshReviews<VideosScreen> {
+ @override void reloadReviews(){setState((){_page=0;_future=repoOf(context).videoReviews();});}
   late Future<List<Review>> _future = repoOf(context).videoReviews();
   int _page = 0;
 
@@ -71,11 +73,11 @@ class _VideosScreenState extends State<VideosScreen> {
                     },
                   );
                 }
-                return PageView.builder(
+                return PageView.builder(key:ObjectKey(_future),
                   scrollDirection: Axis.vertical,
                   itemCount: list.length,
                   onPageChanged: (i) => setState(() => _page = i),
-                  itemBuilder: (_, i) => _VideoPage(review: list[i], active: i == _page),
+                  itemBuilder: (_, i) => _VideoPage(key:ValueKey(list[i].id),review: list[i], active: i == _page),
                 );
               },
             ),
@@ -101,7 +103,7 @@ class _VideosScreenState extends State<VideosScreen> {
 }
 
 class _VideoPage extends StatefulWidget {
-  const _VideoPage({required this.review, required this.active});
+  const _VideoPage({super.key,required this.review, required this.active});
   final Review review;
   final bool active;
 
@@ -196,7 +198,7 @@ class _VideoPageState extends State<_VideoPage> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Text(r.authorName, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white)),
+                    SafetyMenu(r,color:Colors.white),Expanded(child:Text(r.authorName, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white))),
                     const SizedBox(width: 8),
                     Stars(value: r.rating.toDouble(), size: 13),
                   ],
