@@ -47,7 +47,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   late final _pan = AnimationController(vsync: this, duration: const Duration(milliseconds: 350));
   VoidCallback? _move;
   double _top = 0, _bottom = 0;
-  Offset get _offset => Offset(0, (_top - _bottom) / 2 + 14);
+  double _side = 0;
+  Offset get _offset => Offset(-_side / 2, (_top - _bottom) / 2 + 14);
 
   void _center(LatLng target, double zoom, {bool restore = false}) {
     _pan.stop();
@@ -191,9 +192,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   void _searchHere() {
     final camera = _map.camera;
     final size = camera.nonRotatedSize;
-    final end = (size.height - _sheet.pixels - 5).clamp(_top + 1, size.height);
-    final bounds = LatLngBounds(
-        camera.screenOffsetToLatLng(Offset(0, _top)), camera.screenOffsetToLatLng(Offset(size.width, end)));
+    final end = (size.height - (_side > 0 ? _bottom : _sheet.pixels) - 5).clamp(0.0, size.height);
+    final bounds = LatLngBounds(camera.screenOffsetToLatLng(Offset(0, _top)),
+        camera.screenOffsetToLatLng(Offset(size.width - _side, end)));
     _moved.value = false;
     _change(() {
       _bounds = bounds;
@@ -374,7 +375,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       }
     }
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final w = width * .49;
+    final w = (width * .49).clamp(150.0, 255.0);
     return CustomScrollView(
         controller: scroll,
         physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -530,7 +531,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     final size = _map.camera.nonRotatedSize;
     if (size.height - _top - _bottom < 105 || size.width < 160) return;
     _map.fitCamera(CameraFit.coordinates(
-        coordinates: points, padding: EdgeInsets.fromLTRB(44, _top + 44, 70, _bottom + 12), maxZoom: 15));
+        coordinates: points,
+        padding: EdgeInsets.fromLTRB(44, _top + 44, _side + 70, _bottom + 12),
+        maxZoom: 15));
   }
 
   Future<void> _locate() async {
@@ -576,13 +579,34 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     final reduced = MediaQuery.disableAnimationsOf(context);
     return Scaffold(body: LayoutBuilder(builder: (context, box) {
       final height = box.maxHeight;
+      if (height <= 0 || box.maxWidth <= 0) return const SizedBox.shrink();
+      final wide = box.maxWidth - safe.horizontal >= 680 && (box.maxWidth > height || box.maxWidth >= 900);
+      final panelWidth = wide ? (box.maxWidth * .42).clamp(308.0, 420.0) : box.maxWidth;
+      final edge = wide ? safe.right + 10 : 0.0;
+      final wasWide = _side > 0;
+      _side = wide ? panelWidth + edge : 0;
+      if (wasWide != wide && _ready) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _snap(_mid);
+          if (selected == null) {
+            _fit(places);
+          } else {
+            _center(latLngOf(selected)!, _map.camera.zoom);
+          }
+        });
+      }
       _max = ((height - safe.top - 5) / height).clamp(.55, .995);
       _min = ((safe.bottom + 83) / height).clamp(.12, _max - .12);
-      _mid = .46.clamp(_min + .06, _max - .04);
+      _mid = (wide ? 0.78 : .46).clamp(_min + .06, _max - .04);
       final compact = height - safe.vertical < 400 || MediaQuery.textScalerOf(context).scale(16) > 24;
       final cardHeight = compact ? 96.0 : (height * .37).clamp(200.0, 348.0);
       _top = safe.top + 10;
-      _bottom = selected != null ? safe.bottom + cardHeight + 10 : height * _mid;
+      _bottom = wide
+          ? safe.bottom + 8
+          : selected != null
+              ? safe.bottom + cardHeight + 10
+              : height * _mid;
       if (!_fitted && places.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _ready && !_fitted) {
@@ -633,7 +657,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             ]),
         Positioned(
             top: _top,
-            right: 12,
+            right: 12 + (_side > 0 ? _side : safe.right),
             child: Column(children: [
               _MapButton(
                   label: isEn ? 'My location' : 'موقعي',
@@ -649,27 +673,29 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         if (selected == null)
           Positioned(
               top: _top,
-              left: 12,
+              left: safe.left + 12,
               child: _MapButton(
                   label: isEn ? 'Search map' : 'بحث بالخريطة', icon: Icons.search, onTap: _searchPlaces)),
         AnimatedBuilder(
             animation: Listenable.merge([_sheet, _moved]),
             builder: (_, child) {
-              final bottom = selected != null
+              final bottom = wide
                   ? _bottom
-                  : _sheet.isAttached
-                      ? _sheet.pixels
-                      : height * _mid;
+                  : selected != null
+                      ? _bottom
+                      : _sheet.isAttached
+                          ? _sheet.pixels
+                          : height * _mid;
               return Stack(children: [
                 if (height - bottom > safe.top + 28)
-                  Positioned(left: 4, bottom: bottom, child: const OsmAttribution()),
+                  Positioned(left: safe.left + 4, bottom: bottom, child: const OsmAttribution()),
                 if (selected == null &&
                     height - bottom > safe.top + 100 &&
                     (_moved.value || bottom <= height * _min + 5))
                   Positioned(
-                      bottom: bottom + 12,
-                      left: 0,
-                      right: 0,
+                      bottom: bottom + 24,
+                      left: safe.left,
+                      right: _side + safe.right,
                       child: Center(
                           child: GlassSurface(
                               child: TextButton(
@@ -682,6 +708,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             }),
         Positioned.fill(
             key: const ValueKey('discoveryPanel'),
+            left: box.maxWidth - panelWidth - edge,
+            right: edge,
             child: Offstage(
                 offstage: selected != null,
                 child: DraggableScrollableSheet(
@@ -704,11 +732,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                               ...ScrollConfiguration.of(ctx).dragDevices,
                               PointerDeviceKind.mouse
                             }),
-                            child: _feed(app, places, scroll, safe.bottom, box.maxWidth)))))),
+                            child: _feed(app, places, scroll, safe.bottom, panelWidth)))))),
         if (selected != null)
           Positioned(
-              left: 14,
-              right: 14,
+              left: wide ? box.maxWidth - _side : safe.left + 14,
+              right: wide ? edge : safe.right + 14,
               bottom: safe.bottom + 7,
               height: cardHeight,
               child: TweenAnimationBuilder<double>(
@@ -745,16 +773,26 @@ class _MapButton extends StatelessWidget {
   final VoidCallback onTap;
   final bool busy;
   @override
-  Widget build(BuildContext context) => GlassSurface(
-      dense: true,
-      child: IconButton(
-          tooltip: label,
-          style: IconButton.styleFrom(
-              minimumSize: const Size.square(44), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-          onPressed: busy ? null : onTap,
-          icon: busy
-              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : Icon(icon, size: 21, color: AppColors.accentInk)));
+  Widget build(BuildContext context) => nativeGlass && !busy
+      ? GlassIconButton(
+          label: label,
+          fallback: icon,
+          onPressed: onTap,
+          symbol: icon == Icons.search
+              ? 'magnifyingglass'
+              : icon == Icons.near_me_outlined
+                  ? 'location'
+                  : 'square.3.layers.3d')
+      : GlassSurface(
+          dense: true,
+          child: IconButton(
+              tooltip: label,
+              style: IconButton.styleFrom(
+                  minimumSize: const Size.square(44), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+              onPressed: busy ? null : onTap,
+              icon: busy
+                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Icon(icon, size: 21, color: AppColors.accentInk)));
 }
 
 class _DiscoveryPins extends StatelessWidget {

@@ -1,5 +1,6 @@
 import 'widgets/app_motion.dart';
 import 'widgets/glass_surface.dart';
+import 'widgets/yalla_widgets.dart' show nativeGlass, Tappable;
 import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -53,18 +54,23 @@ Future<void> main() async {
 
 /// An iOS push (swipe from the edge to go back) for a page that lives inside a tab.
 GoRoute _tabPage(String path, Widget child) =>
-    GoRoute(path: path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: child));
+    GoRoute(path: path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: ReadingPane(child)));
 
 String? _recoveryUser;
-void repoRecoveryListener(){
- Supabase.instance.client.auth.onAuthStateChange.listen((event){
- if(event.event==AuthChangeEvent.passwordRecovery && event.session!=null){
- _recoveryUser=event.session!.user.id;
- WidgetsBinding.instance.addPostFrameCallback((_){_router.go('/reset-password?verified=1');});
- WidgetsBinding.instance.scheduleFrame();
- }else if(event.event==AuthChangeEvent.signedOut||event.event==AuthChangeEvent.userUpdated){_recoveryUser=null;}
- },onError:(Object error){});
+void repoRecoveryListener() {
+  Supabase.instance.client.auth.onAuthStateChange.listen((event) {
+    if (event.event == AuthChangeEvent.passwordRecovery && event.session != null) {
+      _recoveryUser = event.session!.user.id;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _router.go('/reset-password?verified=1');
+      });
+      WidgetsBinding.instance.scheduleFrame();
+    } else if (event.event == AuthChangeEvent.signedOut || event.event == AuthChangeEvent.userUpdated) {
+      _recoveryUser = null;
+    }
+  }, onError: (Object error) {});
 }
+
 final _router = GoRouter(
   // Keeps the native Liquid Glass views (tab bar, glass buttons) under sheets and pages.
   observers: [CNTabBarRouteObserver()],
@@ -76,7 +82,10 @@ final _router = GoRouter(
         StatefulShellBranch(observers: [
           CNTabBarRouteObserver()
         ], routes: [
-          GoRoute(path: '/', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ExploreScreen()))
+          GoRoute(
+              path: '/',
+              pageBuilder: (_, s) =>
+                  AppPage(key: s.pageKey, child: const ReadingPane(ExploreScreen(), limit: 960)))
         ]),
         StatefulShellBranch(observers: [
           CNTabBarRouteObserver()
@@ -86,20 +95,26 @@ final _router = GoRouter(
         StatefulShellBranch(observers: [
           CNTabBarRouteObserver()
         ], routes: [
-          GoRoute(path: '/trips', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const TripsScreen()))
+          GoRoute(
+              path: '/trips',
+              pageBuilder: (_, s) =>
+                  AppPage(key: s.pageKey, child: const ReadingPane(TripsScreen(), limit: 740)))
         ]),
         StatefulShellBranch(observers: [
           CNTabBarRouteObserver()
         ], routes: [
           GoRoute(
-              path: '/review', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ReviewScreen()))
+              path: '/review',
+              pageBuilder: (_, s) =>
+                  AppPage(key: s.pageKey, child: const ReadingPane(ReviewScreen(), limit: 740)))
         ]),
         StatefulShellBranch(observers: [
           CNTabBarRouteObserver()
         ], routes: [
           GoRoute(
             path: '/account',
-            pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const AccountScreen()),
+            pageBuilder: (_, s) =>
+                AppPage(key: s.pageKey, child: const ReadingPane(AccountScreen(), limit: 680)),
             // Pages of the account tab: pushed inside it, so the tab bar stays.
             routes: [
               _tabPage('profile', const ProfileScreen()),
@@ -117,7 +132,8 @@ final _router = GoRouter(
     ),
     GoRoute(
       path: '/place/:id',
-      pageBuilder: (_, s) => AppPage(key: s.pageKey, child: PlaceScreen(placeId: s.pathParameters['id']!)),
+      pageBuilder: (_, s) =>
+          AppPage(key: s.pageKey, child: ReadingPane(PlaceScreen(placeId: s.pathParameters['id']!))),
     ),
     GoRoute(
       path: '/search',
@@ -126,29 +142,37 @@ final _router = GoRouter(
         final cat = q['cat'];
         return AppPage(
           key: s.pageKey,
-          child: SearchScreen(
+          child: ReadingPane(SearchScreen(
             initialQuery: q['q'] ?? '',
             initialCategory: cat == null ? null : PlaceCategory.parse(cat),
             initialMood: q['mood'] == null ? null : Mood.tryParse(q['mood']!),
             initialAmenity: q['amenity'] == null ? null : Amenity.tryParse(q['amenity']!),
             initialOpenNow: q['open'] == '1',
-          ),
+          )),
         );
       },
     ),
     GoRoute(
       path: '/auth',
-      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const AuthScreen()),
+      pageBuilder: (_, s) =>
+          AppPage(key: s.pageKey, fullscreenDialog: true, child: const ReadingPane(AuthScreen(), limit: 480)),
     ),
-    GoRoute(path:'/forgot',builder:(_,s)=>RecoveryPage(email:s.extra is String?s.extra as String:'')),
-    GoRoute(path:'/reset-password',builder:(context,s){
-      final verified=_recoveryUser!=null&&context.watch<AppState>().repo.currentUser?.id==_recoveryUser;
-      return RecoveryPage(key:ValueKey(verified),verified:verified);
-    }),
-    GoRoute(path: '/owner', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const OwnerScreen())),
+    GoRoute(
+        path: '/forgot', builder: (_, s) => RecoveryPage(email: s.extra is String ? s.extra as String : '')),
+    GoRoute(
+        path: '/reset-password',
+        builder: (context, s) {
+          final verified =
+              _recoveryUser != null && context.watch<AppState>().repo.currentUser?.id == _recoveryUser;
+          return RecoveryPage(key: ValueKey(verified), verified: verified);
+        }),
+    GoRoute(
+        path: '/owner',
+        pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ReadingPane(OwnerScreen(), limit: 820))),
     GoRoute(
       path: '/ask',
-      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const AskScreen()),
+      pageBuilder: (_, s) =>
+          AppPage(key: s.pageKey, fullscreenDialog: true, child: const ReadingPane(AskScreen(), limit: 680)),
     ),
     GoRoute(
       path: '/videos',
@@ -255,7 +279,11 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
       // Status-bar icons that read on the canvas; photo headers override this.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: AppColors.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-        child: child ?? const SizedBox(),
+        child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+                disableAnimations:
+                    MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context)),
+            child: child ?? const SizedBox()),
       ),
       routerConfig: _router,
     );
@@ -287,9 +315,23 @@ class NavShell extends StatelessWidget {
     ];
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom > 0;
-    final inset = mq.padding.bottom + 6;
-    final bottom = inset + 68;
+    final short = mq.size.height < 480;
+    final native = nativeGlass;
+    final inset = mq.padding.bottom + (short ? 2 : 6);
+    final tabHeight = short ? 44.0 : 53.0;
+    final bottom = inset + (native ? 68 : tabHeight + 14);
     final active = items.indexWhere((item) => item.$1 == shell.currentIndex);
+    const symbols = ['house', 'map', 'sparkles', 'heart', 'person.crop.circle'];
+    final margin = mq.size.width < 360 ? 8.0 : 16.0;
+    void navigate(int index) {
+      HapticFeedback.selectionClick();
+      if (index < 0) {
+        context.push('/ask');
+        return;
+      }
+      shell.goBranch(index, initialLocation: shell.currentIndex == index);
+    }
+
     return Scaffold(
         resizeToAvoidBottomInset: false,
         body: Stack(children: [
@@ -298,10 +340,31 @@ class NavShell extends StatelessWidget {
                   padding: mq.padding.copyWith(bottom: keyboard ? 0 : bottom),
                   viewPadding: mq.viewPadding.copyWith(bottom: bottom)),
               child: shell),
-          if (!keyboard)
+          if (!keyboard && native && active >= 0)
             Positioned(
-                left: 16,
-                right: 16,
+                left: mq.padding.left,
+                right: mq.padding.right,
+                bottom: 0,
+                child: Center(
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 620),
+                        child: CNTabBar(
+                            textDirection: Directionality.of(context),
+                            tint: AppColors.accentInk,
+                            currentIndex: active,
+                            items: [
+                              for (final (i, item) in items.indexed)
+                                CNTabBarItem(
+                                    label: item.$3,
+                                    icon: CNSymbol(symbols[i]),
+                                    activeIcon: i == 2 ? null : CNSymbol('${symbols[i]}.fill'),
+                                    onPressed: item.$1 < 0 ? () => navigate(-1) : null)
+                            ],
+                            onTap: (i) => navigate(items[i].$1))))),
+          if (!keyboard && (!native || active < 0))
+            Positioned(
+                left: mq.padding.left + margin,
+                right: mq.padding.right + margin,
                 bottom: inset,
                 child: Center(
                     child: ConstrainedBox(
@@ -341,46 +404,38 @@ class NavShell extends StatelessWidget {
                                                     ]))))),
                                   Row(children: [
                                     for (final (index, icon, label) in items)
-                                      _tab(context, index, icon, label)
+                                      _tab(context, index, icon, label, tabHeight, () => navigate(index))
                                   ])
                                 ]))))))
         ]));
   }
 
-  Widget _tab(BuildContext context, int index, IconData icon, String label) {
+  Widget _tab(
+      BuildContext context, int index, IconData icon, String label, double height, VoidCallback onTap) {
     final selected = shell.currentIndex == index;
     final ink = AppColors.isDark ? Colors.white : (selected ? AppColors.accentInk : const Color(0xff10182a));
     return Expanded(
-        child: Semantics(
+        child: Tappable(
             selected: selected,
-            button: true,
-            child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  if (index < 0) {
-                    context.push('/ask');
-                    return;
-                  }
-                  shell.goBranch(index, initialLocation: selected);
-                },
-                child: SizedBox(
-                    height: 53,
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      AnimatedScale(
-                          scale: selected ? 1.09 : 1,
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 170),
-                          child: Icon(icon, size: 23, color: ink)),
-                      const SizedBox(height: 3),
-                      FittedBox(
+            onTap: onTap,
+            child: SizedBox(
+                height: height,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  AnimatedScale(
+                      scale: selected ? 1.09 : 1,
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 170),
+                      child: Icon(icon, size: 23, color: ink)),
+                  const SizedBox(height: 3),
+                  Flexible(
+                      child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(label,
                               style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                                  color: ink)))
-                    ])))));
+                                  color: ink))))
+                ]))));
   }
 }

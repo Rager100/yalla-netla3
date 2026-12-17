@@ -28,7 +28,11 @@ class PlaceScreen extends StatefulWidget {
 }
 
 class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScreen> {
- @override void reloadReviews(){setState(()=>_reviews=_loadReviews());}
+  @override
+  void reloadReviews() {
+    setState(() => _reviews = _loadReviews());
+  }
+
   final _scroll = ScrollController();
   late Future<List<Review>> _reviews;
   late Future<List<MenuItem>> _menu;
@@ -144,9 +148,12 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
         slivers: [
           SliverToBoxAdapter(
               child: AnimatedContainer(
-                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 280),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 280),
                   curve: Curves.easeOutCubic,
-                  height: (MediaQuery.sizeOf(context).width * (_tab == 1 ? .52 : .69)).clamp(190.0, 390.0),
+                  height: (MediaQuery.sizeOf(context).width * (_tab == 1 ? .52 : .69))
+                      .clamp(175.0, (MediaQuery.sizeOf(context).height * .57).clamp(180.0, 390.0)),
                   child: Stack(fit: StackFit.expand, children: [
                     _Gallery(place: place),
                     if (_tab == 1)
@@ -161,38 +168,39 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
                                       shadows: const [Shadow(color: Colors.black, blurRadius: 8)])))),
                     Positioned(
                         top: MediaQuery.paddingOf(context).top + 6,
-                        left: 12,
-                        right: 12,
+                        left: 12 + MediaQuery.paddingOf(context).left,
+                        right: 12 + MediaQuery.paddingOf(context).right,
                         child: Row(children: [
-                          IconButton.filled(
-                              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                              style: IconButton.styleFrom(
-                                  backgroundColor: Colors.black54, foregroundColor: Colors.white),
+                          GlassIconButton(
+                              symbol: Directionality.of(context) == TextDirection.rtl
+                                  ? 'chevron.right'
+                                  : 'chevron.left',
+                              fallback: Icons.arrow_back_ios_new_rounded,
+                              label: MaterialLocalizations.of(context).backButtonTooltip,
                               onPressed: () {
                                 if (_tab != 0) {
                                   _selectTab(0);
                                 } else {
                                   _back();
                                 }
-                              },
-                              icon: const BackButtonIcon()),
+                              }),
                           const Spacer(),
-                          DecoratedBox(
-                              decoration: BoxDecoration(
-                                  color: Colors.black45, borderRadius: BorderRadius.circular(32)),
-                              child: Row(children: [
-                                IconButton(
-                                    tooltip: isEn ? 'Share' : 'مشاركة',
-                                    onPressed: () => _share(place),
-                                    icon: const Icon(Icons.ios_share, color: Colors.white, size: 21)),
-                                HeartButton(place: place, glass: true)
-                              ]))
+                          GlassIconButton(
+                              symbol: 'square.and.arrow.up',
+                              fallback: Icons.ios_share,
+                              label: isEn ? 'Share' : 'مشاركة',
+                              onPressed: () => _share(place)),
+                          const SizedBox(width: 6),
+                          HeartButton(place: place, glass: true, size: 44)
                         ]))
                   ]))),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(Gap.pad, 18, Gap.pad, 0),
-            sliver: SectionReveal(key: ValueKey(_tab), sliver: true, child: SliverList(
-              delegate: SliverChildListDelegate([
+            sliver: SectionReveal(
+              key: ValueKey(_tab),
+              sliver: true,
+              child: SliverList(
+                  delegate: SliverChildListDelegate([
                 if (_tab != 1) ...[
                   Text(place.name,
                       style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, height: 1.22)),
@@ -592,7 +600,8 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
                                 ]))
                           ],
                           Text('${isEn ? "Reviews" : "التقييمات"} (${filtered.length})', style: Txt.title3),
-                          const SafetyLinks(),for (final r in shown) _ReviewTile(review: r),
+                          const SafetyLinks(),
+                          for (final r in shown) _ReviewTile(review: r),
                           if (filtered.length > 3)
                             Align(
                               alignment: AlignmentDirectional.centerStart,
@@ -829,7 +838,8 @@ class _ReviewTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (review.verified) const VerifiedBadge(),SafetyMenu(review),
+              if (review.verified) const VerifiedBadge(),
+              SafetyMenu(review),
             ],
           ),
           const SizedBox(height: 10),
@@ -887,7 +897,8 @@ class _ReviewTile extends StatelessWidget {
                 children: [
                   Text(tr('رد المكان'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  SafetyMenu(review,reply:true),Text(review.reply!.body, style: Txt.subhead),
+                  SafetyMenu(review, reply: true),
+                  Text(review.reply!.body, style: Txt.subhead),
                 ],
               ),
             ),

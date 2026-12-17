@@ -1,4 +1,5 @@
 import 'package:yalla_netla3/widgets/app_motion.dart';
+import 'glass_surface.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:cupertino_native_better/cupertino_native_better.dart';
@@ -30,7 +31,6 @@ bool get nativeControls => onIOSApp && PlatformVersion.shouldUseNativeControls;
 
 /// SF Symbols, drawn by iOS.
 bool get nativeSymbols => onIOSApp && PlatformVersion.supportsSFSymbols;
-
 
 void toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
@@ -92,7 +92,8 @@ Future<T?> showAppSheet<T>(BuildContext context, {required String title, require
 }
 
 /// iOS action sheet asking to confirm a destructive action. True when confirmed.
-Future<bool> confirmDestructive(BuildContext context, {required String title, required String action, String? message}) async {
+Future<bool> confirmDestructive(BuildContext context,
+    {required String title, required String action, String? message}) async {
   if (onIOSApp) {
     // The system's own action sheet (Liquid Glass on iOS 26+).
     final yes = await CNActionSheet.show<bool>(
@@ -117,7 +118,8 @@ Future<bool> confirmDestructive(BuildContext context, {required String title, re
           child: Text(action),
         ),
       ],
-      cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('إلغاء'))),
+      cancelButton:
+          CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('إلغاء'))),
     ),
   );
   return yes == true;
@@ -148,6 +150,9 @@ class _TappableState extends State<Tappable> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
+    final down = enabled && _down;
+    final duration =
+        MediaQuery.disableAnimationsOf(context) ? Duration.zero : Duration(milliseconds: down ? 85 : 220);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -159,11 +164,11 @@ class _TappableState extends State<Tappable> {
         onTapUp: enabled ? (_) => _set(false) : null,
         onTapCancel: enabled ? () => _set(false) : null,
         onTap: widget.onTap,
-        child: AnimatedOpacity(
-          opacity: _down ? 0.55 : 1,
-          duration: Duration(milliseconds: _down ? 60 : 180),
-          child: widget.child,
-        ),
+        child: AnimatedScale(
+            scale: down && !MediaQuery.disableAnimationsOf(context) ? 0.94 : 1,
+            duration: duration,
+            curve: down ? Curves.easeOut : Curves.easeOutBack,
+            child: AnimatedOpacity(opacity: down ? 0.78 : 1, duration: duration, child: widget.child)),
       ),
     );
   }
@@ -285,7 +290,8 @@ class PlaceImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = ColoredBox(color: Color.alphaBlend((fallback ?? AppColors.fill).withValues(alpha: 0.30), AppColors.fill));
+    final placeholder = ColoredBox(
+        color: Color.alphaBlend((fallback ?? AppColors.fill).withValues(alpha: 0.30), AppColors.fill));
     final u = url;
     final Widget child = u == null
         ? placeholder
@@ -377,7 +383,8 @@ class RatingRow extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(tr('جديد'), style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+            Text(tr('جديد'),
+                style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
             const SizedBox(width: 5),
             Text(tr('· بعده بلا تقييمات'), style: TextStyle(fontSize: size, color: AppColors.secondary)),
           ],
@@ -385,7 +392,10 @@ class RatingRow extends StatelessWidget {
       );
     }
     return Semantics(
-      label: trf('التقييم {0} من 5{1}', [(value.toStringAsFixed(1)), (n == null ? '' : trf('، {0} تقييم', [(formatCount(n))]))]),
+      label: trf('التقييم {0} من 5{1}', [
+        (value.toStringAsFixed(1)),
+        (n == null ? '' : trf('، {0} تقييم', [(formatCount(n))]))
+      ]),
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -436,14 +446,28 @@ class HeartButton extends StatelessWidget {
             width: 44,
             height: 44,
             child: CNButton.icon(
-              icon: CNSymbol(fav ? 'heart.fill' : 'heart', size: 17, weight: CNSymbolWeight.semibold,
-                  color: fav ? AppColors.heart : AppColors.label),
+              icon: CNSymbol(fav ? 'heart.fill' : 'heart',
+                  size: 17, weight: CNSymbolWeight.semibold, color: fav ? AppColors.heart : AppColors.label),
               config: const CNButtonConfig(style: CNButtonStyle.glass),
               semanticLabel: label,
               onPressed: toggle,
             ),
           ),
         ),
+      );
+    }
+    if (glass) {
+      return Tappable(
+        label: label,
+        selected: fav,
+        onTap: toggle,
+        child: GlassSurface(
+            dense: true,
+            child: SizedBox.square(
+              dimension: 44,
+              child: Icon(fav ? AppIcons.heart_fill : AppIcons.heart,
+                  size: 21, color: fav ? AppColors.heart : AppColors.label),
+            )),
       );
     }
     return Tappable(
@@ -488,7 +512,8 @@ class AwardBadge extends StatelessWidget {
         children: [
           const Icon(AppIcons.rosette, size: 13, color: AppColors.onAccent),
           const SizedBox(width: 4),
-          Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.onAccent)),
+          Text(text,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.onAccent)),
         ],
       ),
     );
@@ -524,7 +549,8 @@ class PlaceCard extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: PlaceImage(url: photos.isEmpty ? null : photos.first, fallback: place.color, radius: 14),
+                    child: PlaceImage(
+                        url: photos.isEmpty ? null : photos.first, fallback: place.color, radius: 14),
                   ),
                   PositionedDirectional(top: 2, end: 2, child: HeartButton(place: place)),
                   if (b != null) PositionedDirectional(start: 10, bottom: 10, child: AwardBadge(b)),
@@ -553,7 +579,8 @@ class PlaceCard extends StatelessWidget {
 
 /// Horizontal carousel of [PlaceCard]s.
 class PlaceCarousel extends StatelessWidget {
-  const PlaceCarousel({super.key, required this.places, this.cardWidth = 220, this.imageHeight = 165, this.badge});
+  const PlaceCarousel(
+      {super.key, required this.places, this.cardWidth = 220, this.imageHeight = 165, this.badge});
 
   final List<Place> places;
   final double cardWidth;
@@ -569,7 +596,8 @@ class PlaceCarousel extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
         itemCount: places.length,
         separatorBuilder: (_, __) => const SizedBox(width: 14),
-        itemBuilder: (_, i) => PlaceCard(place: places[i], width: cardWidth, imageHeight: imageHeight, badge: badge),
+        itemBuilder: (_, i) =>
+            PlaceCard(place: places[i], width: cardWidth, imageHeight: imageHeight, badge: badge),
       ),
     );
   }
@@ -595,7 +623,12 @@ class PlaceRow extends StatelessWidget {
     final photos = place.photos;
     final r = rank;
     return Tappable(
-      label: trf('{0}{1}، {2}، {3}', [(r == null ? '' : trf('رقم {0}، ', [r])), (place.name), (place.typeLabel), (place.area)]),
+      label: trf('{0}{1}، {2}، {3}', [
+        (r == null ? '' : trf('رقم {0}، ', [r])),
+        (place.name),
+        (place.typeLabel),
+        (place.area)
+      ]),
       onTap: onTap ?? () => context.push('/place/${place.id}'),
       child: Padding(
         padding: padding,
@@ -604,10 +637,16 @@ class PlaceRow extends StatelessWidget {
             if (r != null)
               SizedBox(
                 width: 28,
-                child: Text('$r', textAlign: TextAlign.center, style: Txt.title3.copyWith(color: AppColors.secondary)),
+                child: Text('$r',
+                    textAlign: TextAlign.center, style: Txt.title3.copyWith(color: AppColors.secondary)),
               ),
             if (r != null) const SizedBox(width: 6),
-            PlaceImage(url: photos.isEmpty ? null : photos.first, fallback: place.color, width: 86, height: 86, radius: 12),
+            PlaceImage(
+                url: photos.isEmpty ? null : photos.first,
+                fallback: place.color,
+                width: 86,
+                height: 86,
+                radius: 12),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -686,7 +725,9 @@ class AmenityChips extends StatelessWidget {
                 Icon(a.icon, size: 15, color: AppColors.label),
                 const SizedBox(width: 6),
                 Text(
-                  a == Amenity.wifi && place.wifiMbps != null ? trf('واي فاي {0} ميگا', [(place.wifiMbps)]) : a.label,
+                  a == Amenity.wifi && place.wifiMbps != null
+                      ? trf('واي فاي {0} ميگا', [(place.wifiMbps)])
+                      : a.label,
                   style: const TextStyle(fontSize: 14),
                 ),
               ],
@@ -732,7 +773,8 @@ class SectionHeader extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   a,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
                 ),
               ),
             ),
@@ -826,7 +868,8 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
                   middle: glass ? const SizedBox.shrink() : null,
                   trailing: glass ? null : widget.trailing,
                   transitionBetweenRoutes: false,
-                  backgroundColor: glass ? background.withValues(alpha: 0) : background.withValues(alpha: 0.94),
+                  backgroundColor:
+                      glass ? background.withValues(alpha: 0) : background.withValues(alpha: 0.94),
                   border: glass ? null : Border(bottom: BorderSide(color: AppColors.barLine, width: 0.0)),
                 ),
                 if (refresh != null) CupertinoSliverRefreshControl(onRefresh: refresh),
@@ -1102,7 +1145,10 @@ class SignInPrompt extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.accent,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: AppColors.accent.withValues(alpha: 0.25), blurRadius: 22, offset: const Offset(0, 10))],
+        boxShadow: [
+          BoxShadow(
+              color: AppColors.accent.withValues(alpha: 0.25), blurRadius: 22, offset: const Offset(0, 10))
+        ],
       ),
       child: Stack(
         children: [
@@ -1119,7 +1165,8 @@ class SignInPrompt extends StatelessWidget {
                 Text(message, style: const TextStyle(fontSize: 15, height: 1.4, color: Color(0xD9FFFFFF))),
                 const SizedBox(height: 18),
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.accent),
+                  style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white, foregroundColor: AppColors.accent),
                   onPressed: () => context.push('/auth'),
                   child: Text(tr('سجّل دخول أو سوّي حساب')),
                 ),
@@ -1167,7 +1214,8 @@ class VerifiedBadge extends StatelessWidget {
         children: [
           Icon(AppIcons.checkmark_seal_fill, size: 13, color: AppColors.accentInk),
           const SizedBox(width: 4),
-          Text(tr('زيارة مؤكدة'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+          Text(tr('زيارة مؤكدة'),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
         ],
       ),
     );
@@ -1266,16 +1314,9 @@ class GlassIconButton extends StatelessWidget {
     return Tappable(
       label: label,
       onTap: onPressed,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColors.surface.withValues(alpha: 0.9),
-          boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 10, offset: Offset(0, 2))],
-        ),
-        child: Icon(fallback, size: 20, color: AppColors.label),
-      ),
+      child: GlassSurface(
+          dense: true,
+          child: SizedBox.square(dimension: 44, child: Icon(fallback, size: 20, color: AppColors.label))),
     );
   }
 }
@@ -1305,7 +1346,8 @@ class AppSwitch extends StatelessWidget {
 
 /// A segmented control: UIKit's own on the iPhone, Cupertino's elsewhere.
 class AppSegmented extends StatelessWidget {
-  const AppSegmented({super.key, required this.labels, required this.index, required this.onChanged, this.label});
+  const AppSegmented(
+      {super.key, required this.labels, required this.index, required this.onChanged, this.label});
   final List<String> labels;
   final int index;
   final ValueChanged<int> onChanged;
@@ -1314,7 +1356,8 @@ class AppSegmented extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (nativeControls) {
-      return CNSegmentedControl(labels: labels, selectedIndex: index, semanticLabel: label, onValueChanged: onChanged);
+      return CNSegmentedControl(
+          labels: labels, selectedIndex: index, semanticLabel: label, onValueChanged: onChanged);
     }
     return CupertinoSlidingSegmentedControl<int>(
       groupValue: index,
@@ -1355,8 +1398,8 @@ class YallaMark extends StatelessWidget {
   const YallaMark({super.key, this.size = 32});
   final double size;
   @override
-  Widget build(BuildContext context) => Image.asset('tool/icons/launch.png',
-      width: size, height: size, semanticLabel: 'Outly');
+  Widget build(BuildContext context) =>
+      Image.asset('tool/icons/launch.png', width: size, height: size, semanticLabel: 'Outly');
 }
 
 /// The brand's dotted path drawn big and soft behind a hero card, with a couple

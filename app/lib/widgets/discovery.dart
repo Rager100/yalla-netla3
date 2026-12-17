@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:latlong2/latlong.dart';
 import '../l10n/tr.dart';
@@ -41,7 +42,8 @@ class VenueCategories extends StatelessWidget {
   final ValueChanged<VenueFilter> onSelected;
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final width = box.maxWidth.clamp(324.0, 650.0);
+        final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+        final width = box.maxWidth.clamp(324.0 * scale.clamp(1.0, 2.0), 960.0);
         return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(
@@ -64,24 +66,31 @@ class VenueCategories extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(15),
                                     clipBehavior: Clip.antiAlias,
                                     child: InkWell(
-                                        onTap: () => onSelected(f),
+                                        onTap: () {
+                                          HapticFeedback.selectionClick();
+                                          onSelected(f);
+                                        },
                                         child: SizedBox(
-                                            height: 60,
-                                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                              Icon(f.icon,
-                                                  size: 22, color: f == active ? Colors.white : AppColors.label),
-                                              const SizedBox(height: 4),
-                                              Padding(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                                                  child: FittedBox(
-                                                      fit: BoxFit.scaleDown,
-                                                      child: Text(f.label,
-                                                          style: TextStyle(
-                                                              fontSize: 11.5,
-                                                              fontWeight: FontWeight.w500,
-                                                              color:
-                                                                  f == active ? Colors.white : AppColors.label))))
-                                            ]))))))),
+                                            height: 60 + (scale - 1).clamp(0.0, 1.0) * 20,
+                                            child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                  Icon(f.icon,
+                                                      size: 22,
+                                                      color: f == active ? Colors.white : AppColors.label),
+                                                  const SizedBox(height: 4),
+                                                  Padding(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                                                      child: FittedBox(
+                                                          fit: BoxFit.scaleDown,
+                                                          child: Text(f.label,
+                                                              style: TextStyle(
+                                                                  fontSize: 11.5,
+                                                                  fontWeight: FontWeight.w500,
+                                                                  color: f == active
+                                                                      ? Colors.white
+                                                                      : AppColors.label))))
+                                                ]))))))),
                 ])));
       });
 }
@@ -111,21 +120,29 @@ class VenueSave extends StatelessWidget {
           }
         },
         style: IconButton.styleFrom(
-            minimumSize: const Size.square(36),
+            minimumSize: const Size.square(44),
             padding: EdgeInsets.zero,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap),
         icon: Container(
             padding: EdgeInsets.all(overlay ? 6 : 0),
             decoration: overlay ? const BoxDecoration(color: Colors.black54, shape: BoxShape.circle) : null,
-            child: Icon(
-                bookmark
-                    ? (fav ? Icons.bookmark : Icons.bookmark_border)
-                    : (fav ? Icons.favorite : Icons.favorite_border),
-                size: overlay ? 17 : 20,
-                color: fav
-                    ? (overlay ? const Color(0xffecfa80) : AppColors.accentInk)
-                    : overlay
-                        ? Colors.white
-                        : AppColors.label)));
+            child: AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
+                switchInCurve: Curves.easeOutBack,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+                child: Icon(
+                    bookmark
+                        ? (fav ? Icons.bookmark : Icons.bookmark_border)
+                        : (fav ? Icons.favorite : Icons.favorite_border),
+                    key: ValueKey(fav),
+                    size: overlay ? 17 : 20,
+                    color: fav
+                        ? (overlay ? const Color(0xffecfa80) : AppColors.accentInk)
+                        : overlay
+                            ? Colors.white
+                            : AppColors.label))));
   }
 }

@@ -1,3 +1,4 @@
+import '../../widgets/glass_surface.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -179,31 +180,28 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                 ])
                               ]))),
                       PinnedHeaderSliver(
-                          child: ColoredBox(
-                              color: AppColors.bg,
-                              child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                                  child: Container(
-                                      decoration: panel(radius: 32),
-                                      child: InkWell(
-                                          onTap: () => context.push('/search'),
-                                          child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                              child: Row(children: [
-                                                const Icon(Icons.search_rounded),
-                                                const SizedBox(width: 8),
-                                                Expanded(
-                                                    child: Text(
-                                                        isEn
-                                                            ? 'Find a place or event'
-                                                            : 'دوّر على مكان أو فعالية',
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow.ellipsis,
-                                                        style: Txt.secondary)),
-                                                const SizedBox(height: 19, child: VerticalDivider(width: 24)),
-                                                Icon(Icons.tune_rounded, color: AppColors.accentInk, size: 21)
-                                              ]))))))),
+                          child: Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                              child: GlassSurface(
+                                  dense: true,
+                                  child: InkWell(
+                                      onTap: () => context.push('/search'),
+                                      child: Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                          child: Row(children: [
+                                            const Icon(Icons.search_rounded),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                                child: Text(
+                                                    isEn
+                                                        ? 'Find a place or event'
+                                                        : 'دوّر على مكان أو فعالية',
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: Txt.secondary)),
+                                            const SizedBox(height: 19, child: VerticalDivider(width: 24)),
+                                            Icon(Icons.tune_rounded, color: AppColors.accentInk, size: 21)
+                                          ])))))),
                       SliverList.list(children: [
                         Padding(
                             padding: _edge,
@@ -238,11 +236,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           ErrorRetry(message: app.placesError!, onRetry: app.loadPlaces)
                         else ...[
                           if (nearby.isNotEmpty)
-                            SectionReveal(key: ValueKey((_choice, _area, me)),child: _Plans(
+                            SectionReveal(
                                 key: ValueKey((_choice, _area, me)),
-                                options: nearby,
-                                local: local,
-                                choice: _choice)),
+                                child: _Plans(
+                                    key: ValueKey((_choice, _area, me)),
+                                    options: nearby,
+                                    local: local,
+                                    choice: _choice)),
                           _Heading(nearTitle,
                               action: nearby.isEmpty ? null : () => _showPlaces(context, nearTitle, nearby),
                               leading: IconButton(
@@ -279,7 +279,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               builder: (_, __) {
                                 final recent = app.recentPlaces;
                                 if (recent.isEmpty) return const SizedBox.shrink();
-                                return Column(crossAxisAlignment: CrossAxisAlignment.stretch,children: [
+                                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                   _Heading(isEn ? 'Recently viewed' : 'شفتها مؤخراً'),
                                   _Venues(places: recent)
                                 ]);
@@ -327,19 +327,31 @@ class _Heading extends StatelessWidget {
   final VoidCallback? action;
   final Widget? leading;
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) {
+    final heading = Text(title, style: Txt.title2.copyWith(fontWeight: FontWeight.w800));
+    final controls = [
+      if (leading != null) leading!,
+      if (action != null)
+        TextButton(
+          onPressed: action,
+          style: TextButton.styleFrom(foregroundColor: AppColors.accentInk),
+          child: Text(isEn ? 'View all →' : 'عرض الكل  ←'),
+        )
+    ];
+    return Padding(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-      child: Row(children: [
-        Flexible(child: Text(title, style: Txt.title2.copyWith(fontWeight: FontWeight.w800))),
-        if (leading != null) leading!,
-        if (action != null) ...[
-          const SizedBox(width: 6),
-          TextButton(
-              onPressed: action,
-              style: TextButton.styleFrom(foregroundColor: AppColors.accentInk),
-              child: Text(isEn ? 'View all →' : 'عرض الكل  ←'))
-        ]
-      ], mainAxisAlignment: MainAxisAlignment.spaceBetween));
+      child: LayoutBuilder(builder: (context, box) {
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        if (controls.isNotEmpty && box.maxWidth < 275 * scale) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            heading,
+            Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: controls),
+          ]);
+        }
+        return Row(children: [Expanded(child: heading), ...controls]);
+      }),
+    );
+  }
 }
 
 class _Photo extends StatelessWidget {
@@ -374,7 +386,8 @@ class _PlansState extends State<_Plans> {
     final count = firsts.length.clamp(1, 3);
     return Column(children: [
       SizedBox(
-          height: (MediaQuery.sizeOf(context).width * .63).clamp(222.0, 330.0),
+          height: (MediaQuery.sizeOf(context).width * .63).clamp(222.0, 330.0) +
+              (MediaQuery.textScalerOf(context).scale(110) - 110).clamp(0.0, 220.0),
           child: PageView.builder(
               itemCount: count,
               onPageChanged: (p) => setState(() => page = p),
@@ -553,7 +566,7 @@ class _Tile extends StatelessWidget {
   final String? sub;
   final Widget? badge;
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Tappable(
       onTap: onTap,
       child: ClipRRect(
           borderRadius: BorderRadius.circular(16),

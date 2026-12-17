@@ -2,6 +2,17 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
 
+Widget _press(BuildContext context, Set<WidgetState> states, Widget? child) {
+  final pressed = states.contains(WidgetState.pressed);
+  return AnimatedScale(
+      scale: pressed && !MediaQuery.disableAnimationsOf(context) ? 0.94 : 1,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : Duration(milliseconds: pressed ? 80 : 190),
+      curve: pressed ? Curves.easeOut : Curves.easeOutBack,
+      child: child);
+}
+
 class AppColors {
   static bool isDark = false;
   static Color _c(int light, int dark) => Color(isDark ? dark : light);
@@ -67,10 +78,25 @@ class Gap {
 class Txt {
   /// Brand face for the biggest titles and hero numbers; the rest stays SF Arabic.
   static const brand = 'Outly';
-  static const largeTitle = TextStyle(fontFamily: brand, fontFamilyFallback: ['ElMessiri'], fontSize: 34, fontWeight: FontWeight.w700, height: 1.25);
-  static const title1 = TextStyle(fontFamily: brand, fontFamilyFallback: ['ElMessiri'], fontSize: 28, fontWeight: FontWeight.w700, height: 1.3);
+  static const largeTitle = TextStyle(
+      fontFamily: brand,
+      fontFamilyFallback: ['ElMessiri'],
+      fontSize: 34,
+      fontWeight: FontWeight.w700,
+      height: 1.25);
+  static const title1 = TextStyle(
+      fontFamily: brand,
+      fontFamilyFallback: ['ElMessiri'],
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      height: 1.3);
   static const title2 = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.25);
-  static const title3 = TextStyle(fontFamily: brand,fontFamilyFallback: ['ElMessiri'],fontSize: 20, fontWeight: FontWeight.w600, height: 1.3);
+  static const title3 = TextStyle(
+      fontFamily: brand,
+      fontFamilyFallback: ['ElMessiri'],
+      fontSize: 20,
+      fontWeight: FontWeight.w600,
+      height: 1.3);
   static const headline = TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.35);
   static const body = TextStyle(fontSize: 17, height: 1.45);
   static const callout = TextStyle(fontSize: 16, height: 1.4);
@@ -124,6 +150,8 @@ ThemeData buildTheme() {
   return base.copyWith(
     textTheme: text,
     iconTheme: IconThemeData(color: AppColors.label),
+    iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(foregroundBuilder: _press, minimumSize: WidgetStatePropertyAll(Size.square(44)))),
     dividerTheme: DividerThemeData(color: AppColors.separator, thickness: 0.5, space: 0.5),
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.bg,
@@ -143,7 +171,7 @@ ThemeData buildTheme() {
         minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-      ),
+      ).copyWith(foregroundBuilder: _press),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -153,14 +181,15 @@ ThemeData buildTheme() {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-      ),
+      ).copyWith(foregroundBuilder: _press),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.label,
         minimumSize: const Size(44, 44),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
-      ),
+        textStyle:
+            const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
+      ).copyWith(foregroundBuilder: _press),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -184,6 +213,7 @@ ThemeData buildTheme() {
     ),
     textSelectionTheme: TextSelectionThemeData(cursorColor: AppColors.accentInk),
     bottomSheetTheme: BottomSheetThemeData(
+      constraints: const BoxConstraints(maxWidth: 620),
       backgroundColor: dark ? AppColors.surface : AppColors.bg,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,

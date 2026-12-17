@@ -30,6 +30,7 @@ class OutlyHeader extends StatelessWidget {
         Expanded(child: Text(heading!, style: Txt.largeTitle, maxLines: 1, overflow: TextOverflow.ellipsis))
       else ...[
         Text('Outly',
+            textScaler: TextScaler.noScaling,
             style: TextStyle(
                 fontFamily: 'Outly',
                 fontSize: 34,

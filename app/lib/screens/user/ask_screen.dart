@@ -1,3 +1,4 @@
+import '../../widgets/glass_surface.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:yalla_netla3/widgets/outly.dart';
@@ -82,7 +83,8 @@ class _AskScreenState extends State<AskScreen> {
         'type': p.typeLabel,
         'rating': p.rating,
         'open_now': openStatus(p.hours, now).isOpen,
-        'hours_today': p.hours[now.weekday] == null ? null : '${p.hours[now.weekday]!.$1}-${p.hours[now.weekday]!.$2}',
+        'hours_today':
+            p.hours[now.weekday] == null ? null : '${p.hours[now.weekday]!.$1}-${p.hours[now.weekday]!.$2}',
         'amenities': [for (final a in p.amenities) a.label],
         'wifi_mbps': p.wifiMbps,
         'price_per_person_iqd': p.pricePerPerson,
@@ -106,25 +108,44 @@ class _AskScreenState extends State<AskScreen> {
     _Msg answer;
 
     final wantsEvents = normalizeArabic(q).contains(RegExp('مباراه|ماتش|الكلاسيكو|حفله|فعاليه|فعاليات|طرب'));
-    final viewer=app.viewerId;
-    final allow=app.signedIn && await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
-      title:Text(isEn?'Use Claude for this question?':'تريد تستخدم Claude لهذا السؤال؟'),
-      content:Text(isEn?'Outly will send your question and venue information via Supabase to Anthropic to suggest places. Avoid personal details. You can search on your device instead.':'راح نرسل سؤالك ومعلومات الأماكن عبر Supabase إلى Anthropic حتى يقترحلك أماكن. تجنّب كتابة معلومات شخصية. تگدر تختار البحث على جهازك.'),
-      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(isEn?'Search on device':'بحث على الجهاز')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(isEn?'Allow once':'سماح مرة واحدة'))]))==true;
-    if(!mounted)return;
-    final ai = allow&&app.signedIn&&viewer==app.viewerId ? await repo.askAssistant(q, [for (final p in app.places) _brief(p, now)]) : null;
+    final viewer = app.viewerId;
+    final allow = app.signedIn &&
+        await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                        title:
+                            Text(isEn ? 'Use Claude for this question?' : 'تريد تستخدم Claude لهذا السؤال؟'),
+                        content: Text(isEn
+                            ? 'Outly will send your question and venue information via Supabase to Anthropic to suggest places. Avoid personal details. You can search on your device instead.'
+                            : 'راح نرسل سؤالك ومعلومات الأماكن عبر Supabase إلى Anthropic حتى يقترحلك أماكن. تجنّب كتابة معلومات شخصية. تگدر تختار البحث على جهازك.'),
+                        actions: [
+                          TextButton(
+                              onPressed: () => Navigator.pop(c, false),
+                              child: Text(isEn ? 'Search on device' : 'بحث على الجهاز')),
+                          FilledButton(
+                              onPressed: () => Navigator.pop(c, true),
+                              child: Text(isEn ? 'Allow once' : 'سماح مرة واحدة'))
+                        ])) ==
+            true;
+    if (!mounted) return;
+    final ai = allow && app.signedIn && viewer == app.viewerId
+        ? await repo.askAssistant(q, [for (final p in app.places) _brief(p, now)])
+        : null;
     if (ai != null) {
       final byId = {for (final p in app.places) p.id: p};
-      answer = _Msg.bot(ai.reply, places: ai.placeIds.map((id) => byId[id]).whereType<Place>().take(4).toList());
+      answer =
+          _Msg.bot(ai.reply, places: ai.placeIds.map((id) => byId[id]).whereType<Place>().take(4).toList());
     } else if (wantsEvents) {
-      final e = app.events.where((e) => e.kind == EventKind.match || !q.contains(tr('مباراة'))).take(3).toList();
+      final e =
+          app.events.where((e) => e.kind == EventKind.match || !q.contains(tr('مباراة'))).take(3).toList();
       answer = e.isEmpty
           ? _Msg.bot(tr('ما عدنا فعاليات مسجلة هالأسبوع. جرّب «كافيه بيه شاشة مباريات».'))
           : _Msg.bot(tr('هذني الجاي:'), events: e);
     } else {
       final parsed = parseAsk(q, app.places.map((p) => p.area).toSet());
       if (parsed.isEmpty) {
-        answer = _Msg.bot(tr('ما فهمت عليك زين. جرّب تكتب نوع المكان والمنطقة، مثلاً: «مطعم عائلي بالمنصور بيه باركينگ».'));
+        answer = _Msg.bot(
+            tr('ما فهمت عليك زين. جرّب تكتب نوع المكان والمنطقة، مثلاً: «مطعم عائلي بالمنصور بيه باركينگ».'));
       } else {
         final found = answerAsk(app.places, parsed, now);
         final wanted = [
@@ -154,12 +175,16 @@ class _AskScreenState extends State<AskScreen> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final available = MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom;
+    final compact = available < 280;
     return Scaffold(
       body: SafeArea(
           bottom: false,
           child: Column(
             children: [
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: OutlyHeader(back: _close)),
+              if (!compact)
+                Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14), child: OutlyHeader(back: _close)),
               Expanded(
                 child: ListView(
                   controller: _scroll,
@@ -178,7 +203,8 @@ class _AskScreenState extends State<AskScreen> {
                             Padding(
                                 padding: const EdgeInsetsDirectional.only(end: 7),
                                 child: ActionChip(
-                                    avatar: Icon(Icons.auto_awesome_outlined, size: 16, color: AppColors.accentInk),
+                                    avatar: Icon(Icons.auto_awesome_outlined,
+                                        size: 16, color: AppColors.accentInk),
                                     shape: const StadiumBorder(),
                                     backgroundColor: AppColors.surface,
                                     label: Text(s),
@@ -194,43 +220,58 @@ class _AskScreenState extends State<AskScreen> {
                   ],
                 ),
               ),
-              Container(
-                margin: EdgeInsets.fromLTRB(14, 8, 14, 8 + bottom),
-                padding: const EdgeInsets.all(4),
-                decoration: panel(radius: 30),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _input,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: _send,
-                        minLines: 1,
-                        maxLines: 4,
-                        decoration: InputDecoration(
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          prefixIcon: Icon(Icons.auto_awesome, color: lime),
-                          hintText: isEn ? 'Ask Outly anything…' : 'اسأل Outly…',
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Tappable(
-                      label: tr('إرسال'),
-                      onTap: () => _send(_input.text),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
-                        child: Icon(Icons.send_outlined, color: Colors.white, size: 20),
-                      ),
-                    ),
-                  ],
-                ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(14, 8, 14, 8 + bottom),
+                child: GlassSurface(
+                    child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _input,
+                                textInputAction: TextInputAction.send,
+                                onSubmitted: _send,
+                                minLines: 1,
+                                maxLines: compact
+                                    ? 1
+                                    : available < 420
+                                        ? 2
+                                        : 4,
+                                decoration: InputDecoration(
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  prefixIcon: Icon(Icons.auto_awesome, color: lime),
+                                  hintText: isEn ? 'Ask Outly anything…' : 'اسأل Outly…',
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: _input,
+                                builder: (_, value, __) {
+                                  final enabled = !_thinking && value.text.trim().isNotEmpty;
+                                  return Tappable(
+                                    label: tr('إرسال'),
+                                    onTap: enabled ? () => _send(_input.text) : null,
+                                    child: AnimatedContainer(
+                                      duration: MediaQuery.disableAnimationsOf(context)
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 180),
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                          color: enabled ? AppColors.accent : AppColors.chevron,
+                                          shape: BoxShape.circle),
+                                      child: Icon(Icons.send_outlined, color: Colors.white, size: 20),
+                                    ),
+                                  );
+                                }),
+                          ],
+                        ))),
               ),
             ],
           )),
@@ -256,8 +297,8 @@ class _Bubble extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: panel(color: user ? AppColors.accent : AppColors.surface),
-              child:
-                  Text(msg.text, style: TextStyle(fontSize: 16, height: 1.5, color: user ? Colors.white : AppColors.label)),
+              child: Text(msg.text,
+                  style: TextStyle(fontSize: 16, height: 1.5, color: user ? Colors.white : AppColors.label)),
             ),
           ),
           for (final p in msg.places)
@@ -273,7 +314,11 @@ class _Bubble extends StatelessWidget {
                       child: Column(children: [
                         Stack(children: [
                           PlaceImage(
-                              url: p.photos.firstOrNull, fallback: p.color, width: double.infinity, height: 130, radius: 14),
+                              url: p.photos.firstOrNull,
+                              fallback: p.color,
+                              width: double.infinity,
+                              height: 130,
+                              radius: 14),
                           PositionedDirectional(top: 4, end: 4, child: HeartButton(place: p, glass: true))
                         ]),
                         Padding(
@@ -285,8 +330,8 @@ class _Bubble extends StatelessWidget {
                                 FittedBox(child: RatingRow(value: p.rating, count: p.reviewCount))
                               ])),
                               TextButton(
-                                  style:
-                                      TextButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
+                                  style: TextButton.styleFrom(
+                                      backgroundColor: AppColors.accent, foregroundColor: Colors.white),
                                   onPressed: () => context.push('/place/${p.id}'),
                                   child: Text(isEn ? 'View Details →' : 'شوف التفاصيل ←'))
                             ]))
@@ -297,7 +342,8 @@ class _Bubble extends StatelessWidget {
           for (final e in msg.events)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: EventCard(event: e)),
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 340), child: EventCard(event: e)),
             ),
           if (first != null)
             Padding(

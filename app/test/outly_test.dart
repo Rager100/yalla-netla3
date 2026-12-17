@@ -1,3 +1,5 @@
+import 'package:yalla_netla3/widgets/yalla_widgets.dart' show Tappable;
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
 import 'package:yalla_netla3/screens/owner/venue_photos.dart';
@@ -190,6 +192,46 @@ void main() {
     expect(photos, isEmpty);
   });
 
+  testWidgets('Assistant keeps input and send state through rotation and keyboard', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1024, 768);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MultiProvider(providers: [
+      Provider<Repository>.value(value: _Repo()),
+      ChangeNotifierProvider<AppState>.value(value: _State()),
+    ], child: MaterialApp(theme: buildTheme(), home: const ReadingPane(AskScreen(), limit: 680))));
+    await tester.pumpAndSettle();
+    final send = find.ancestor(of: find.byIcon(Icons.send_outlined), matching: find.byType(Tappable));
+    expect(tester.widget<Tappable>(send).onTap, isNull);
+    expect(tester.getSize(find.byType(AskScreen)).width, 680);
+    await tester.enterText(find.byType(TextField), 'مطاعم');
+    tester.view.physicalSize = const Size(667, 320);
+    tester.view.viewInsets = FakeViewPadding(bottom: 195);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Tappable>(send).onTap, isNotNull);
+    expect(find.text('مطاعم'), findsOneWidget);
+    expect(send.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('High contrast removes blur and reduced motion skips press scaling', (tester) async {
+    for (final reduced in [false, true]) {
+      await tester.pumpWidget(MaterialApp(
+          home: MediaQuery(
+        data: MediaQueryData(highContrast: reduced, disableAnimations: reduced),
+        child: GlassSurface(child: Tappable(onTap: () {}, child: const Text('Outly'))),
+      )));
+      final blur = find.descendant(of: find.byType(GlassSurface), matching: find.byType(BackdropFilter));
+      expect(blur, reduced ? findsNothing : findsOneWidget);
+      final press = await tester.startGesture(tester.getCenter(find.text('Outly')));
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, reduced ? 1 : .94);
+      await press.up();
+      await tester.pumpAndSettle();
+      expect(tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, 1);
+    }
+  });
+
   testWidgets('Compact phone with floating tabs, map and menu', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 568);
@@ -223,6 +265,12 @@ void main() {
             builder: (_, child) => Directionality(textDirection: TextDirection.rtl, child: child!))));
     await tester.pumpAndSettle();
     expect(find.text('وين نطلع الليلة؟'), findsOneWidget);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    tester.platformDispatcher.textScaleFactorTestValue = 1;
+    await tester.pumpAndSettle();
     await tester.tap(find.text('الخريطة'));
     await tester.pumpAndSettle();
     expect(find.byType(FlutterMap), findsOneWidget);
@@ -239,6 +287,16 @@ void main() {
     expect(find.text('ابحث بهالمنطقة'), findsOneWidget);
     expect(find.text('اكتشف').hitTestable(), findsOneWidget);
     await tester.drag(handle, const Offset(0, -116));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(handle).dy, closeTo(initial.dy, 1));
+    for (final size in const [Size(844, 390), Size(1024, 768)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byKey(const ValueKey('discoveryPanel'))).dx, greaterThan(size.width / 2));
+      expect(tester.getCenter(handle).dy, lessThan(size.height / 3));
+      expect(tester.takeException(), isNull);
+    }
+    tester.view.physicalSize = const Size(320, 568);
     await tester.pumpAndSettle();
     expect(tester.getCenter(handle).dy, closeTo(initial.dy, 1));
     await tester.tap(find.text('حسابي'));
