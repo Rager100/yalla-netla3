@@ -161,7 +161,7 @@ class _VideoPageState extends State<_VideoPage> {
         fit: StackFit.expand,
         children: [
           if (_failed)
-            const Center(child: Text(tr('ما گدرنا نشغّل هذا الفيديو'), style: TextStyle(color: Colors.white)))
+            Center(child: Text(tr('ما گدرنا نشغّل هذا الفيديو'), style: TextStyle(color: Colors.white)))
           else if (c != null && c.value.isInitialized)
             Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c)))
           else

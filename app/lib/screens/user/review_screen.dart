@@ -111,7 +111,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 const SizedBox(height: 8),
                 CupertinoListSection.insetGrouped(
                   backgroundColor: AppColors.grouped,
-                  header: const Text(tr('إنجازاتك')),
+                  header: Text(tr('إنجازاتك')),
                   children: [
                     for (final a in achievements(mine))
                       CupertinoListTile(
@@ -140,7 +140,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 if (mine.isNotEmpty)
                   CupertinoListSection.insetGrouped(
                     backgroundColor: AppColors.grouped,
-                    header: const Text(tr('تقييماتي')),
+                    header: Text(tr('تقييماتي')),
                     children: [
                       for (final r in mine.take(10))
                         Builder(builder: (context) {
@@ -194,7 +194,7 @@ class _Hero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(tr('شاركنا تجربتك'), style: Txt.title3),
+                    Text(tr('شاركنا تجربتك'), style: Txt.title3),
                     Text(tr('رأيك يساعد غيرك يختار وين يطلع'), style: Txt.footnote),
                   ],
                 ),
@@ -202,7 +202,7 @@ class _Hero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const Row(
+          Row(
             children: [
               Expanded(child: _PointsChip(tr('تقييم'), Points.review)),
               SizedBox(width: 8),
@@ -215,13 +215,13 @@ class _Hero extends StatelessWidget {
           FilledButton.icon(
             onPressed: onWrite,
             icon: const Icon(AppIcons.square_pencil, size: 19),
-            label: const Text(tr('اكتب تقييم')),
+            label: Text(tr('اكتب تقييم')),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: onWrite,
             icon: const Icon(AppIcons.camera, size: 19),
-            label: const Text(tr('ارفع صورة أو فيديو')),
+            label: Text(tr('ارفع صورة أو فيديو')),
           ),
         ],
       ),
@@ -266,7 +266,7 @@ class _Challenge extends StatelessWidget {
             children: [
               const TileIcon(AppIcons.gift_fill, Color(0xFFAF52DE)),
               const SizedBox(width: 10),
-              const Expanded(child: Text(tr('تحدي الشهر'), style: Txt.headline)),
+              Expanded(child: Text(tr('تحدي الشهر'), style: Txt.headline)),
               Text(trf('{0} من {1}', [progress, monthlyGoal]), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ],
           ),
@@ -306,7 +306,7 @@ class _Board extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             children: [
               TileIcon(AppIcons.chart_bar_alt_fill, Color(0xFFFF9500)),
               SizedBox(width: 10),
@@ -363,7 +363,7 @@ class _Feed extends StatelessWidget {
             children: [
               const TileIcon(AppIcons.person_2_fill, Color(0xFF0A84FF)),
               const SizedBox(width: 10),
-              const Expanded(child: Text(tr('شنو صاير بالربع'), style: Txt.headline)),
+              Expanded(child: Text(tr('شنو صاير بالربع'), style: Txt.headline)),
               Tappable(
                 label: tr('ضيف صديق'),
                 onTap: () async {
@@ -405,7 +405,7 @@ class _Feed extends StatelessWidget {
                               Text.rich(
                                 TextSpan(children: [
                                   TextSpan(text: r.authorName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                  const TextSpan(text: tr(' قيّم ')),
+                                  TextSpan(text: tr(' قيّم ')),
                                   TextSpan(text: place?.name ?? tr('مكان'), style: const TextStyle(fontWeight: FontWeight.w700)),
                                 ]),
                                 style: const TextStyle(fontSize: 15),

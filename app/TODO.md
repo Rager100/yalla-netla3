@@ -73,7 +73,7 @@ tool/screenshots.mjs         صور الشاشات بحجم آيفون (فاتح
 - [ ] **الرفع على TestFlight**
   - [ ] من الماك: `bash tool/setup_ios.sh` ← Xcode ← Archive ← Upload
   - [ ] أو: إضافة مفاتيح Apple بـ GitHub Secrets
-- [x] **أيقونة iOS** بكل الأحجام (`tool/make_icon.swift` يرسمها و`setup_ios.sh` يحطها)
+- [x] **أيقونة iOS** بكل الأحجام (`tool/make_icons.py` يرسمها و`setup_ios.sh` يحطها)
 - [ ] **أيقونة Android** بكل الأحجام
 - [ ] **شاشة البداية** بيضة ويا الشعار حتى تطابق التصميم الجديد
 - [ ] **صور الأماكن الحقيقية** بدل الصور المؤقتة (`gallery` بجدول places)

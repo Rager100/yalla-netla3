@@ -1,3 +1,7 @@
+import 'package:provider/provider.dart';
+import 'package:yalla_netla3/state/app_state.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
+import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +26,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  String? _pending;
   bool _signUp = false;
   bool _busy = false;
   bool _obscure = true;
@@ -30,6 +36,7 @@ class _AuthScreenState extends State<AuthScreen> {
   void dispose() {
     _name.dispose();
     _email.dispose();
+    _confirm.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -43,43 +50,74 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
+    if (_busy || !_form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     final repo = repoOf(context);
+    final email = _email.text.trim().toLowerCase();
     try {
       if (_signUp) {
-        final active = await repo.signUp(_email.text, _password.text, _name.text);
+        final active = await repo.signUp(email, _password.text, _name.text.trim());
         if (!mounted) return;
         if (!active) {
           setState(() {
             _busy = false;
             _signUp = false;
+            _pending = email;
+            _password.clear();
+            _confirm.clear();
           });
-          toast(context, tr('دزّينا لك رابط تأكيد على الإيميل. أكّده وارجع سجّل دخول.'));
           return;
         }
       } else {
-        await repo.signIn(_email.text, _password.text);
+        await repo.signIn(email, _password.text);
       }
       if (mounted) _close();
     } catch (e) {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() {
+          _busy = false;
+          if (e is AuthException &&
+              (e.code == 'email_not_confirmed' || e.message.toLowerCase().contains('email not confirmed'))) {
+            _pending = email;
+          }
+        });
         toastError(context, e);
       }
     }
   }
 
-  bool get _appleAvailable => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  Future<void> _resend() async {
+    if (_busy || _pending == null) return;
+    setState(() => _busy = true);
+    try {
+      await repoOf(context).resendConfirmation(_pending!);
+      if (mounted) {
+        toast(context, isEn ? 'Check your inbox for a confirmation link.' : 'شيّك بريدك حتى تأكّد الحساب.');
+      }
+    } catch (e) {
+      if (mounted) toastError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  bool get _appleAvailable =>
+      const bool.fromEnvironment('ENABLE_APPLE_SIGN_IN') && !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   Future<void> _apple() async {
     setState(() => _busy = true);
     try {
       await repoOf(context).signInWithApple();
-      if (mounted) _close();
+      if (!mounted) return;
+      // Apple returns the display name separately on first authorization.
+      context.read<AppState>().refreshProfile();
+      _close();
     } on SignInWithAppleAuthorizationException catch (e) {
       if (mounted) setState(() => _busy = false);
-      if (e.code != AuthorizationErrorCode.canceled && mounted) toast(context, tr('ما گدرنا ندخلك بـ Apple، جرّب مرة ثانية'));
+      if (e.code != AuthorizationErrorCode.canceled && mounted) {
+        toast(context, tr('ما گدرنا ندخلك بـ Apple، جرّب مرة ثانية'));
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
@@ -111,10 +149,14 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const YallaMark(size: 56),
               const SizedBox(height: 14),
-              Text(_signUp ? tr('سوّي حسابك') : tr('هلا بيك'), style: Txt.title1),
+              SectionReveal(
+                  key: ValueKey(_signUp),
+                  child: Text(_signUp ? tr('سوّي حسابك') : tr('هلا بيك'), style: Txt.title1)),
               const SizedBox(height: 4),
               Text(
-                _signUp ? tr('سجّل وابدأ تجمع نقاط من تقييماتك.') : tr('سجّل دخول حتى تحفظ أماكنك، تحجز، وتجمع نقاط.'),
+                _signUp
+                    ? tr('سجّل وابدأ تجمع نقاط من تقييماتك.')
+                    : tr('سجّل دخول حتى تحفظ أماكنك، تحجز، وتجمع نقاط.'),
                 style: Txt.secondary,
               ),
               const SizedBox(height: 22),
@@ -122,13 +164,15 @@ class _AuthScreenState extends State<AuthScreen> {
                 FilledButton.icon(
                   onPressed: _busy ? null : _apple,
                   icon: const Icon(Icons.apple, size: 22),
-                  label: const Text(tr('المتابعة بـ Apple')),
+                  label: Text(tr('المتابعة بـ Apple')),
                 ),
                 const SizedBox(height: 18),
                 Row(
                   children: [
                     const Expanded(child: Divider()),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(tr('أو بالإيميل'), style: Txt.footnote)),
+                    Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(tr('أو بالإيميل'), style: Txt.footnote)),
                     const Expanded(child: Divider()),
                   ],
                 ),
@@ -138,30 +182,59 @@ class _AuthScreenState extends State<AuthScreen> {
                 width: double.infinity,
                 child: CupertinoSlidingSegmentedControl<bool>(
                   groupValue: _signUp,
-                  children: const {
-                    false: Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(tr('دخول'))),
-                    true: Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(tr('حساب جديد'))),
+                  children: {
+                    false: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('دخول'))),
+                    true: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('حساب جديد'))),
                   },
                   onValueChanged: (v) {
                     if (_busy || v == null) return;
-                    setState(() => _signUp = v);
+                    if (v == _signUp) return;
+                    setState(() {
+                      _signUp = v;
+                      _obscure = true;
+                      _password.clear();
+                      _confirm.clear();
+                      _pending = null;
+                    });
                   },
                 ),
               ),
               const SizedBox(height: 6),
+              if (_pending != null) ...[
+                Text(
+                    isEn
+                        ? 'Check $_pending for the confirmation link, then sign in.'
+                        : 'شيّك $_pending وأكّد الإيميل من الرابط، بعدها سجّل دخول.',
+                    style: Txt.callout),
+                TextButton(
+                    onPressed: _busy ? null : _resend,
+                    child: Text(isEn ? 'Resend confirmation' : 'إعادة إرسال رابط التأكيد')),
+              ],
               if (_signUp) ...[
                 _label(tr('اسمك')),
                 TextFormField(
+                  key: const ValueKey('signup-name'),
+                  enabled: !_busy,
                   controller: _name,
                   textInputAction: TextInputAction.next,
                   maxLength: 40,
                   autofillHints: const [AutofillHints.name],
-                  decoration: const InputDecoration(hintText: tr('مثلاً: علي'), counterText: ''),
-                  validator: (v) => (v == null || v.trim().isEmpty) ? tr('اكتب اسمك') : null,
+                  decoration: InputDecoration(hintText: tr('مثلاً: علي'), counterText: ''),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? tr('اكتب اسمك')
+                      : v.trim().runes.length > 40
+                          ? (isEn ? 'Use up to 40 characters' : 'الاسم لحد ٤٠ حرف')
+                          : null,
                 ),
               ],
               _label(tr('الإيميل')),
               TextFormField(
+                key: const ValueKey('account-email'),
+                enabled: !_busy,
+                onChanged: (_) {
+                  if (_pending != null) setState(() => _pending = null);
+                },
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 textDirection: TextDirection.ltr,
@@ -169,26 +242,47 @@ class _AuthScreenState extends State<AuthScreen> {
                 autocorrect: false,
                 autofillHints: const [AutofillHints.email],
                 decoration: const InputDecoration(hintText: 'name@example.com'),
-                validator: (v) => (v == null || !RegExp(r'^\S+@\S+\.\S+$').hasMatch(v.trim())) ? 'الإيميل مو صحيح' : null,
+                validator: (v) => (v == null || !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v.trim()))
+                    ? (isEn ? 'Enter a valid email' : 'الإيميل مو صحيح')
+                    : null,
               ),
               _label(tr('الرمز')),
               TextFormField(
+                key: ValueKey(_signUp ? 'signup-password' : 'signin-password'),
+                enabled: !_busy,
+                textInputAction: _signUp ? TextInputAction.next : TextInputAction.done,
                 controller: _password,
                 obscureText: _obscure,
                 textDirection: TextDirection.ltr,
                 autocorrect: false,
                 autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
-                onFieldSubmitted: (_) => _submit(),
+                onFieldSubmitted: _signUp ? null : (_) => _submit(),
                 decoration: InputDecoration(
                   hintText: _signUp ? tr('6 أحرف على الأقل') : null,
                   suffixIcon: IconButton(
                     tooltip: _obscure ? tr('اظهر الرمز') : tr('اخفي الرمز'),
-                    icon: Icon(_obscure ? AppIcons.eye : AppIcons.eye_slash, size: 20, color: AppColors.secondary),
+                    icon: Icon(_obscure ? AppIcons.eye : AppIcons.eye_slash,
+                        size: 20, color: AppColors.secondary),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),
                 validator: (v) => (v == null || v.length < 6) ? tr('6 أحرف على الأقل') : null,
               ),
+              if (_signUp) ...[
+                _label(isEn ? 'Confirm password' : 'تأكيد الرمز'),
+                TextFormField(
+                  key: const ValueKey('confirm-password'),
+                  controller: _confirm,
+                  obscureText: _obscure,
+                  autocorrect: false,
+                  enabled: !_busy,
+                  textDirection: TextDirection.ltr,
+                  autofillHints: const [AutofillHints.newPassword],
+                  onFieldSubmitted: (_) => _submit(),
+                  validator: (v) =>
+                      v == _password.text ? null : (isEn ? 'Passwords do not match' : 'الرمزين مو نفس الشي'),
+                ),
+              ],
               const SizedBox(height: 26),
               FilledButton(
                 onPressed: _busy ? null : _submit,

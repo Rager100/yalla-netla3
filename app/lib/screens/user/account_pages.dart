@@ -1,5 +1,7 @@
+import 'package:yalla_netla3/widgets/member_card.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:yalla_netla3/widgets/outly.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -17,7 +19,7 @@ import 'package:yalla_netla3/l10n/tr.dart';
 // The pages behind حسابي. Each one is pushed inside the account tab:
 // the tab bar stays, the back button reads «حسابي», swipe from the edge goes back.
 
-const _back = tr('حسابي');
+String get _back => tr('حسابي');
 
 /// A personal page opened by a guest (or right after signing out on it).
 class _NeedsAccount extends StatelessWidget {
@@ -25,15 +27,14 @@ class _NeedsAccount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const SignInPrompt(title: tr('سجّل دخول'), message: tr('هالصفحة إلك إنت، فتحتاج حساب حتى تشوفها.'));
+      SignInPrompt(title: tr('سجّل دخول'), message: tr('هالصفحة إلك إنت، فتحتاج حساب حتى تشوفها.'));
 }
 
 class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) =>
-      const Padding(padding: EdgeInsets.all(32), child: CupertinoActivityIndicator());
+  Widget build(BuildContext context) => const Padding(padding: EdgeInsets.all(32), child: CupertinoActivityIndicator());
 }
 
 /// A list row whose text may wrap (CupertinoListTile keeps titles to one line).
@@ -130,7 +131,8 @@ class ProfileScreen extends StatelessWidget {
     final p = app.profile;
     final code = p?.friendCode;
     return InlinePage(
-      title: tr('الملف الشخصي'),
+      background: AppColors.bg,
+      title: isEn ? 'Edit profile' : 'تعديل الملف الشخصي',
       previousTitle: _back,
       onRefresh: app.signedIn ? app.refreshProfile : null,
       children: [
@@ -139,44 +141,34 @@ class ProfileScreen extends StatelessWidget {
         else if (p == null)
           const _Loading()
         else ...[
-          const SizedBox(height: 8),
-          Center(child: Avatar(name: p.displayName, size: 88)),
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.pad),
-            child: Text(p.displayName, style: Txt.title2, textAlign: TextAlign.center),
-          ),
-          const SizedBox(height: 6),
-          Center(child: _Pill(levelFor(p.points).title)),
-          const SizedBox(height: 8),
-          _section(
-            footer: const Text(tr('اسمك يبين ويا تقييماتك وبترتيب الربع.')),
-            children: [
-              CupertinoListTile(
-                title: const Text(tr('الاسم')),
-                additionalInfo: Text(p.displayName),
-                trailing: const CupertinoListTileChevron(),
-                onTap: () => _editName(context, p.displayName),
-              ),
-              if (code != null)
-                CupertinoListTile(
-                  title: const Text(tr('كود الصداقة')),
-                  additionalInfo: Text(code, textDirection: TextDirection.ltr),
-                  trailing: Icon(AppIcons.doc_on_doc, size: 18, color: AppColors.secondary),
-                  onTap: () => _copyCode(context, code),
-                ),
-              CupertinoListTile(
-                title: const Text(tr('المستوى')),
-                additionalInfo: Text(levelFor(p.points).title),
-                trailing: const CupertinoListTileChevron(),
-                onTap: () => context.push('/account/levels'),
-              ),
-              CupertinoListTile(
-                title: const Text(tr('عضو من')),
-                additionalInfo: Text(formatMonthYear(p.createdAt)),
-              ),
-            ],
-          ),
+          Material(
+              color: AppColors.bg,
+              child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    MemberIdentity(p, onEdit: () => _editName(context, p.displayName)),
+                    Text(
+                        isEn ? 'Your name appears on reviews and friend rankings.' : 'اسمك يبين ويا تقييماتك وبترتيب الربع.',
+                        style: Txt.footnote),
+                    const SizedBox(height: 18),
+                    if (code != null) ...[
+                      Container(
+                          decoration: panel(),
+                          child: Material(
+                              type: MaterialType.transparency,
+                              child: ListTile(
+                                  leading: Icon(Icons.people_outline, color: AppColors.accentInk),
+                                  title: Text(isEn ? 'Friend code' : 'كود الصداقة'),
+                                  subtitle: Text(code, textDirection: TextDirection.ltr, style: Txt.headline),
+                                  trailing: const Icon(Icons.copy_outlined, size: 20),
+                                  onTap: () => _copyCode(context, code)))),
+                      const SizedBox(height: 16)
+                    ],
+                    MemberCard(p.points),
+                    TextButton(
+                        onPressed: () => context.push('/account/levels'),
+                        child: Text(isEn ? 'Levels & benefits' : 'المستويات والمزايا'))
+                  ]))),
         ],
       ],
     );
@@ -190,9 +182,9 @@ class ProfileScreen extends StatelessWidget {
       builder: (ctx) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(controller: ctrl, maxLength: 40, autofocus: true, decoration: const InputDecoration(hintText: tr('اسمك'))),
+          TextField(controller: ctrl, maxLength: 40, autofocus: true, decoration: InputDecoration(hintText: tr('اسمك'))),
           const SizedBox(height: 8),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text(tr('احفظ'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: Text(tr('احفظ'))),
         ],
       ),
     );
@@ -232,15 +224,15 @@ class WalletScreen extends StatefulWidget {
 
 class _WalletScreenState extends State<WalletScreen> {
   Future<List<PointsEntry>>? _history;
-  bool? _wasSignedIn;
+  String? _viewer;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _history = signedIn ? repoOf(context).pointsHistory() : null;
+    final viewer = context.watch<AppState>().viewerId;
+    if (_viewer != viewer) {
+      _viewer = viewer;
+      _history = viewer != null ? repoOf(context).pointsHistory() : null;
     }
   }
 
@@ -248,7 +240,6 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final points = app.profile?.points ?? 0;
-    final next = nextLevel(points);
     final now = DateTime.now();
     return InlinePage(
       title: tr('محفظة النقاط'),
@@ -264,54 +255,106 @@ class _WalletScreenState extends State<WalletScreen> {
         if (!app.signedIn)
           const _NeedsAccount()
         else ...[
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(tr('رصيدك'), style: Txt.footnote),
-                Text(
-                  trf('{0} نقطة', [(formatCount(points))]),
-                  style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: AppColors.accentInk),
-                ),
-                if (next != null) ...[
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: (points / next.min).clamp(0.0, 1.0),
-                      minHeight: 8,
-                      backgroundColor: AppColors.surface,
-                      color: AppColors.accentInk,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(trf('باقيلك {0} نقطة حتى توصل لمستوى «{1}».', [(formatCount(next.min - points)), (next.title)]), style: Txt.secondary),
-                ],
-              ],
-            ),
-          ),
-          _section(
-            header: const Text(tr('شلون تجمع نقاط')),
-            children: [
-              for (final (what, n) in [
-                (tr('تقييم مكان'), Points.review),
-                (tr('صورة ويا التقييم'), Points.photo),
-                (tr('فيديو ويا التقييم'), Points.video),
-                (tr('زيارة بكود عرض'), Points.visit),
-              ])
-                CupertinoListTile(
-                  title: Text(what),
-                  trailing: Text(
-                    plusPoints(n),
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.accentInk),
-                  ),
-                ),
-            ],
-          ),
+          Material(
+              color: AppColors.bg,
+              child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const OutlyHeader(),
+                    OutlyTitle(isEn ? 'Rewards & Membership' : 'المكافآت والعضوية',
+                        isEn ? 'Earn points and unlock benefits with Outly.' : 'اجمع نقاط وافتح مزايا جديدة ويا Outly.'),
+                    MemberCard(points, wallet: true),
+                    const SizedBox(height: 18),
+                    Text(isEn ? 'How to Earn Points' : tr('شلون تجمع نقاط'), style: Txt.title3),
+                    SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [
+                          for (final (what, n, icon) in [
+                            (tr('تقييم مكان'), Points.review, Icons.star_outline),
+                            (tr('صورة ويا التقييم'), Points.photo, Icons.photo_outlined),
+                            (tr('فيديو ويا التقييم'), Points.video, Icons.videocam_outlined),
+                            (tr('زيارة بكود عرض'), Points.visit, Icons.qr_code)
+                          ])
+                            Container(
+                                width: 92,
+                                margin: const EdgeInsetsDirectional.fromSTEB(0, 8, 6, 12),
+                                padding: const EdgeInsets.all(8),
+                                decoration: panel(),
+                                child: Column(children: [
+                                  Icon(icon),
+                                  Text(what,
+                                      style: Txt.caption,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis),
+                                  Container(
+                                      decoration: BoxDecoration(
+                                          color: AppColors.accentTint, borderRadius: BorderRadius.circular(15)),
+                                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                                      child: Text(plusPoints(n), style: Txt.caption.copyWith(color: AppColors.label)))
+                                ]))
+                        ])),
+                    if (app.offers.isNotEmpty) ...[
+                      Text(isEn ? 'Member Offers' : 'عروض الأعضاء', style: Txt.title3),
+                      SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(children: [
+                            for (final o in app.offers)
+                              if (app.placeById(o.placeId) case final p?)
+                                InkWell(
+                                    onTap: () => context.push('/place/${o.placeId}'),
+                                    child: Container(
+                                        width: 130,
+                                        height: 140,
+                                        margin: const EdgeInsetsDirectional.fromSTEB(0, 8, 8, 12),
+                                        clipBehavior: Clip.antiAlias,
+                                        decoration: panel(),
+                                        child: Stack(fit: StackFit.expand, children: [
+                                          PlaceImage(url: p.photos.firstOrNull, fallback: p.color),
+                                          Container(
+                                              padding: const EdgeInsets.all(9),
+                                              decoration: const BoxDecoration(
+                                                  gradient: LinearGradient(
+                                                      begin: Alignment.topCenter,
+                                                      end: Alignment.bottomCenter,
+                                                      colors: [Colors.transparent, Colors.black87])),
+                                              child: Column(
+                                                  mainAxisAlignment: MainAxisAlignment.end,
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(o.title,
+                                                        style: Txt.headline.copyWith(color: Colors.white),
+                                                        maxLines: 3,
+                                                        overflow: TextOverflow.ellipsis),
+                                                    Text('${o.minPoints} ${isEn ? "pts" : "نقطة"}',
+                                                        style: Txt.caption.copyWith(color: Colors.white))
+                                                  ]))
+                                        ])))
+                          ]))
+                    ],
+                    Text(isEn ? 'Membership Tiers' : 'مستويات العضوية', style: Txt.title3),
+                    SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [
+                          for (final l in levels)
+                            InkWell(
+                                onTap: () => context.push('/account/levels'),
+                                child: Container(
+                                    width: 114,
+                                    margin: const EdgeInsetsDirectional.fromSTEB(0, 8, 8, 14),
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: panel().copyWith(
+                                        border:
+                                            Border.all(color: l.min == levelFor(points).min ? lime : AppColors.separator)),
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Icon(l.min == levelFor(points).min ? Icons.workspace_premium : Icons.star_outline),
+                                      Text(l.title, style: Txt.headline),
+                                      Text(l.perk, style: Txt.caption)
+                                    ])))
+                        ]))
+                  ]))),
           FutureBuilder<List<PointsEntry>>(
+            key: ValueKey(_viewer),
             future: _history,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const _Loading();
@@ -323,10 +366,10 @@ class _WalletScreenState extends State<WalletScreen> {
               }
               final list = snap.data ?? const <PointsEntry>[];
               return _section(
-                header: const Text(tr('آخر الحركات')),
+                header: Text(tr('آخر الحركات')),
                 children: [
                   if (list.isEmpty)
-                    const EmptyNote(tr('ماكو حركات بعد. اكتب أول تقييم وخذ 20 نقطة!'), icon: AppIcons.star)
+                    EmptyNote(tr('ماكو حركات بعد. اكتب أول تقييم وخذ 20 نقطة!'), icon: AppIcons.star)
                   else
                     for (final e in list)
                       CupertinoListTile(
@@ -362,7 +405,8 @@ class LevelsScreen extends StatelessWidget {
     } else if (next == null) {
       note = tr('وصلت لأعلى مستوى. شكراً إلك!');
     } else {
-      note = trf('عندك {0} نقطة. باقيلك {1} لمستوى «{2}».', [(formatCount(points)), (formatCount(next.min - points)), (next.title)]);
+      note = trf('عندك {0} نقطة. باقيلك {1} لمستوى «{2}».',
+          [(formatCount(points)), (formatCount(next.min - points)), (next.title)]);
     }
     return InlinePage(
       title: tr('المستويات والمزايا'),
@@ -383,7 +427,7 @@ class LevelsScreen extends StatelessWidget {
                     Flexible(child: Text(l.title, style: const TextStyle(fontWeight: FontWeight.w600))),
                     if (app.signedIn && l == current) ...[
                       const SizedBox(width: 8),
-                      const _Pill(tr('مستواك')),
+                      _Pill(tr('مستواك')),
                     ],
                   ],
                 ),
@@ -408,22 +452,23 @@ class BookingsScreen extends StatefulWidget {
 
 class _BookingsScreenState extends State<BookingsScreen> {
   Future<List<Booking>>? _future;
-  bool? _wasSignedIn;
+  String? _viewer;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _future = signedIn ? repoOf(context).myBookings() : null;
+    final viewer = context.watch<AppState>().viewerId;
+    if (_viewer != viewer) {
+      _viewer = viewer;
+      _future = viewer != null ? repoOf(context).myBookings() : null;
     }
   }
 
   void _reload() => setState(() => _future = repoOf(context).myBookings());
 
   Future<void> _cancel(Booking b) async {
-    if (!await confirmDestructive(context, title: trf('تلغي حجزك بـ{0}؟', [(b.placeName ?? tr('المكان'))]), action: tr('إلغاء الحجز'))) return;
+    if (!await confirmDestructive(context,
+        title: trf('تلغي حجزك بـ{0}؟', [(b.placeName ?? tr('المكان'))]), action: tr('إلغاء الحجز'))) return;
     if (!mounted) return;
     try {
       await repoOf(context).setBookingStatus(b.id, BookingStatus.cancelled);
@@ -453,6 +498,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
           const _NeedsAccount()
         else
           FutureBuilder<List<Booking>>(
+            key: ValueKey(_viewer),
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const _Loading();
@@ -460,9 +506,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
               final list = snap.data ?? const <Booking>[];
               if (list.isEmpty) {
                 return _section(children: [
-                  const EmptyNote(tr('ماكو حجوزات بعد. احجز طاولة من صفحة أي مكان، ببلاش.'), icon: AppIcons.ticket),
+                  EmptyNote(tr('ماكو حجوزات بعد. احجز طاولة من صفحة أي مكان، ببلاش.'), icon: AppIcons.ticket),
                   _Row(
-                    title: Text(tr('دوّر على مكان'), style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
+                    title:
+                        Text(tr('دوّر على مكان'), style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
                     onTap: () => context.go('/'),
                   ),
                 ]);
@@ -481,12 +528,12 @@ class _BookingsScreenState extends State<BookingsScreen> {
                 children: [
                   if (upcoming.isNotEmpty)
                     _section(
-                      header: const Text(tr('الجاية')),
+                      header: Text(tr('الجاية')),
                       children: [for (final b in upcoming) _bookingRow(b, cancellable: true)],
                     ),
                   if (past.isNotEmpty)
                     _section(
-                      header: const Text(tr('السابقة والملغية')),
+                      header: Text(tr('السابقة والملغية')),
                       children: [for (final b in past) _bookingRow(b)],
                     ),
                 ],
@@ -524,15 +571,15 @@ class MyReviewsScreen extends StatefulWidget {
 
 class _MyReviewsScreenState extends State<MyReviewsScreen> {
   Future<List<Review>>? _future;
-  bool? _wasSignedIn;
+  String? _viewer;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _future = signedIn ? repoOf(context).myReviews() : null;
+    final viewer = context.watch<AppState>().viewerId;
+    if (_viewer != viewer) {
+      _viewer = viewer;
+      _future = viewer != null ? repoOf(context).myReviews() : null;
     }
   }
 
@@ -555,6 +602,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
           const _NeedsAccount()
         else
           FutureBuilder<List<Review>>(
+            key: ValueKey(_viewer),
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const _Loading();
@@ -567,9 +615,10 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
               final list = snap.data ?? const <Review>[];
               if (list.isEmpty) {
                 return _section(children: [
-                  const EmptyNote(trf('بعدك ما قيّمت أي مكان. كل تقييم ينطيك {0} نقطة.', [(Points.review)]), icon: AppIcons.star),
+                  EmptyNote(trf('بعدك ما قيّمت أي مكان. كل تقييم ينطيك {0} نقطة.', [(Points.review)]), icon: AppIcons.star),
                   _Row(
-                    title: Text(tr('اكتب أول تقييم'), style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
+                    title: Text(tr('اكتب أول تقييم'),
+                        style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
                     onTap: () => context.go('/review'),
                   ),
                 ]);
@@ -608,9 +657,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                             Text(relativeDay(r.createdAt, now)),
                           ],
                         ),
-                        trailing: place == null
-                            ? null
-                            : Icon(AppIcons.chevron_forward, size: 17, color: AppColors.chevron),
+                        trailing: place == null ? null : Icon(AppIcons.chevron_forward, size: 17, color: AppColors.chevron),
                       );
                     }),
                 ],
@@ -633,15 +680,15 @@ class FriendsScreen extends StatefulWidget {
 
 class _FriendsScreenState extends State<FriendsScreen> {
   Future<List<Friend>>? _future;
-  bool? _wasSignedIn;
+  String? _viewer;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final signedIn = context.watch<AppState>().signedIn;
-    if (_wasSignedIn != signedIn) {
-      _wasSignedIn = signedIn;
-      _future = signedIn ? repoOf(context).following() : null;
+    final viewer = context.watch<AppState>().viewerId;
+    if (_viewer != viewer) {
+      _viewer = viewer;
+      _future = viewer != null ? repoOf(context).following() : null;
     }
   }
 
@@ -693,8 +740,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
         else ...[
           if (code != null)
             _section(
-              header: const Text(tr('كود صداقتك')),
-              footer: const Text(tr('دزّه لربعك حتى يضيفوك ويشوفون تقييماتك.')),
+              header: Text(tr('كود صداقتك')),
+              footer: Text(tr('دزّه لربعك حتى يضيفوك ويشوفون تقييماتك.')),
               children: [
                 _Row(
                   label: trf('انسخ كودك {0}', [code]),
@@ -707,7 +754,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(tr('انسخ'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk)),
+                      Text(tr('انسخ'),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk)),
                       const SizedBox(width: 6),
                       Icon(AppIcons.doc_on_doc, size: 18, color: AppColors.accentInk),
                     ],
@@ -716,6 +764,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               ],
             ),
           FutureBuilder<List<Friend>>(
+            key: ValueKey(_viewer),
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const _Loading();
@@ -724,7 +773,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               return _section(
                 header: Text(list.isEmpty ? tr('تتابعهم') : trf('تتابعهم ({0})', [(formatCount(list.length))])),
                 children: [
-                  if (list.isEmpty) const EmptyNote(tr('ما تتابع أحد بعد.'), icon: AppIcons.person_2),
+                  if (list.isEmpty) EmptyNote(tr('ما تتابع أحد بعد.'), icon: AppIcons.person_2),
                   for (final f in list)
                     _Row(
                       leading: Avatar(name: f.name, size: 40),
@@ -734,7 +783,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
                     ),
                   _Row(
                     leading: Icon(AppIcons.person_add, size: 22, color: AppColors.accentInk),
-                    title: Text(tr('ضيف صديق بكوده'), style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
+                    title: Text(tr('ضيف صديق بكوده'),
+                        style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
                     onTap: _add,
                   ),
                 ],
@@ -757,9 +807,13 @@ class SettingsScreen extends StatelessWidget {
     if (!context.mounted) return;
     final repo = repoOf(context);
     final router = GoRouter.of(context);
-    await repo.signOut();
-    router.go('/account');
-    if (context.mounted) toast(context, tr('طلعت من حسابك'));
+    try {
+      await repo.signOut();
+      router.go('/account');
+      if (context.mounted) toast(context, tr('طلعت من حسابك'));
+    } catch (e) {
+      if (context.mounted) toastError(context, e);
+    }
   }
 
   Future<void> _delete(BuildContext context) async {
@@ -791,12 +845,12 @@ class SettingsScreen extends StatelessWidget {
       children: [
         if (app.signedIn)
           _section(
-            header: const Text(tr('التنبيهات')),
-            footer: const Text(tr('تأكيد الحجوزات، وتذكير قبل الطلعة وبعدها.')),
+            header: Text(tr('التنبيهات')),
+            footer: Text(tr('تأكيد الحجوزات، وتذكير قبل الطلعة وبعدها.')),
             children: [
               CupertinoListTile(
                 leading: const TileIcon(AppIcons.bell_fill, Color(0xFFFF3B30)),
-                title: const Text(tr('الإشعارات')),
+                title: Text(tr('الإشعارات')),
                 trailing: AppSwitch(
                   value: profile?.notifications ?? false,
                   label: tr('الإشعارات'),
@@ -815,8 +869,8 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         _section(
-          header: const Text(tr('المظهر')),
-          footer: const Text(tr('«تلقائي» يمشي ويا وضع تلفونك.')),
+          header: Text(tr('المظهر')),
+          footer: Text(tr('«تلقائي» يمشي ويا وضع تلفونك.')),
           children: [
             Padding(
               padding: const EdgeInsets.all(12),
@@ -840,8 +894,8 @@ class SettingsScreen extends StatelessWidget {
         ),
         if (app.signedIn)
           _section(
-            header: const Text(tr('الحساب')),
-            footer: const Text(tr('حذف الحساب يمسح كل بياناتك نهائياً.')),
+            header: Text(tr('الحساب')),
+            footer: Text(tr('حذف الحساب يمسح كل بياناتك نهائياً.')),
             children: [
               CupertinoListTile(
                 title: Text(tr('تسجيل خروج'), style: TextStyle(color: AppColors.danger)),

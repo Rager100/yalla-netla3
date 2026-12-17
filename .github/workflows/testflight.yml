@@ -13,7 +13,7 @@ on:
 
 jobs:
   testflight:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     defaults:
       run:
@@ -51,7 +51,18 @@ jobs:
           KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$KEY" > "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
+          # Normalize however the key was pasted: CRLF, literal \n, one line, or missing headers.
+          python3 - "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" <<'PY'
+          import os, re, sys, textwrap
+          k = os.environ["KEY"].replace("\\n", "\n").replace("\r", "")
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", k)
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          if len(body) < 100:
+              sys.exit("::error::APP_STORE_CONNECT_KEY does not look like a .p8 private key")
+          pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n"
+          open(sys.argv[1], "w").write(pem)
+          print(f"key body length: {len(body)}")
+          PY
           echo "KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" >> "$GITHUB_ENV"
 
       - name: Generate iOS project

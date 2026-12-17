@@ -41,18 +41,24 @@ const _soften = <double>[
   0, 0, 0, 1, 0, //
 ];
 
-// Dark mode: a softened grey inversion, so streets and labels read on black.
+// Dark mode: a blue-grey inversion, so streets and labels read on black.
 const _night = <double>[
-  -0.18, -0.6, -0.06, 0, 228, //
-  -0.18, -0.6, -0.06, 0, 228, //
-  -0.18, -0.6, -0.06, 0, 232, //
+  -0.16, -0.56, -0.06, 0, 244, //
+  -0.15, -0.54, -0.06, 0, 244, //
+  -0.13, -0.50, -0.06, 0, 249, //
   0, 0, 0, 1, 0, //
 ];
 
 /// OpenStreetMap tiles. Before a large public launch, move to a commercial
 /// tile provider (MapTiler, Stadia, …): OSM's own servers are for light use.
-TileLayer baseTiles() {
-  final matrix = AppColors.isDark ? _night : _soften;
+TileLayer baseTiles({bool warm=false}) {
+  const paper = <double>[
+    .82,.09,.03,0,18,
+    .04,.84,.04,0,13,
+    .04,.08,.79,0,8,
+    0,0,0,1,0,
+  ];
+  final matrix = AppColors.isDark ? _night : warm ? paper : _soften;
   return TileLayer(
     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     userAgentPackageName: 'app.yallanetla3.ios',
@@ -96,7 +102,7 @@ class PlacePin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (_, ink) = categoryColors(place.category);
+    final ink = AppColors.accentInk;
     final size = selected ? 46.0 : 38.0;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
@@ -104,12 +110,12 @@ class PlacePin extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: selected ? AppColors.label : AppColors.surface,
+        color: selected ? AppColors.accent : AppColors.surface,
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.surface, width: 2.5),
-        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 3))],
+        border: Border.all(color: selected ? const Color(0xffe7fa65) : AppColors.surface, width: 2.5),
+        boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 3))],
       ),
-      child: Icon(place.category.icon, size: selected ? 22 : 18, color: selected ? AppColors.onLabel : ink),
+      child: Icon(place.category.icon, size: selected ? 22 : 18, color: selected ? Colors.white : ink),
     );
   }
 }

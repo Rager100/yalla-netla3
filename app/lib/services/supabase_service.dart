@@ -22,17 +22,21 @@ class Repository {
 
   // ---------------------------------------------------------------- auth
   Future<void> signIn(String email, String password) =>
-      _db.auth.signInWithPassword(email: email.trim(), password: password);
+      _db.auth.signInWithPassword(email: email.trim().toLowerCase(), password: password);
 
   /// Returns true when the account is active immediately, false when the user
   /// still has to confirm their e-mail.
   Future<bool> signUp(String email, String password, String name) async {
     final res = await _db.auth.signUp(
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       password: password,
       data: {'display_name': name.trim()},
     );
     return res.session != null;
+  }
+
+  Future<void> resendConfirmation(String email) async {
+    await _db.auth.resend(email: email.trim().toLowerCase(), type: OtpType.signup);
   }
 
   Future<void> signOut() => _db.auth.signOut();
@@ -53,12 +57,12 @@ class Repository {
       nonce: hashed,
     );
     final idToken = credential.identityToken;
-    if (idToken == null) throw const AuthException(tr('Apple لم يرجّع رمز الدخول'));
+    if (idToken == null) throw AuthException(tr('Apple لم يرجّع رمز الدخول'));
     await _db.auth.signInWithIdToken(provider: OAuthProvider.apple, idToken: idToken, nonce: rawNonce);
     // Apple shares the name only the first time; keep it.
     final name = [credential.givenName, credential.familyName].whereType<String>().join(' ').trim();
     if (name.isNotEmpty) {
-      await _db.from('profiles').update({'display_name': name}).eq('id', currentUser!.id);
+      await updateProfile(displayName: String.fromCharCodes(name.runes.take(40)));
     }
   }
 
@@ -86,7 +90,7 @@ class Repository {
     await _db.from('profiles').update({
       if (displayName != null) 'display_name': displayName.trim(),
       if (notifications != null) 'notifications': notifications,
-    }).eq('id', uid);
+    }).eq('id', uid).select('id').single();
   }
 
   Future<List<PointsEntry>> pointsHistory() async {
@@ -249,14 +253,13 @@ class Repository {
         .from('bookings')
         .select('*, places(name)')
         .eq('place_id', placeId)
-        .gte('booking_date', isoDate(DateTime.now()))
+        .gte('booking_date', isoDate(DateTime.now().toUtc().add(const Duration(hours: 3))))
         .order('booking_date')
         .order('booking_time');
     final bookings = rows.map(Booking.fromJson).toList();
-    final ids = bookings.map((b) => b.userId).toSet().toList();
     final names = <String, String>{};
-    if (ids.isNotEmpty) {
-      final profiles = await _db.from('profiles').select('id, display_name').inFilter('id', ids);
+    if (bookings.isNotEmpty) {
+      final profiles = await _db.rpc('booking_guest_names', params: {'p_place': placeId}) as List;
       for (final p in profiles) {
         names[p['id'] as String] = p['display_name'] as String;
       }
@@ -266,21 +269,46 @@ class Repository {
 
   Future<void> updateVenue(
     String placeId, {
+    List<VenuePhoto>? photos,
     String? phone,
     String? whatsapp,
     Map<int, (String, String)>? hours,
     Set<Amenity>? amenities,
     int? wifiMbps,
     int? pricePerPerson,
-  }) =>
-      _db.from('places').update({
+  }) async {
+    final uploaded = <String>[];
+    final urls = <String>[];
+    try {
+      for (final photo in photos ?? const <VenuePhoto>[]) {
+        if (photo.url != null) {
+          urls.add(photo.url!);
+        } else {
+          final path = await _upload(MediaUpload(bytes: photo.bytes!,
+              fileName: 'venue_${urls.length}.png', contentType: 'image/png'));
+          uploaded.add(path);
+          urls.add(mediaUrl(path));
+        }
+      }
+      await _db.from('places').update({
+        if (photos != null) ...{
+          'cover_url': urls.firstOrNull, 'gallery': urls, 'photo_count': urls.length,
+        },
         if (phone != null) 'phone': phone.trim(),
         if (whatsapp != null) 'whatsapp': whatsapp.trim(),
         if (hours != null) 'hours': {for (final e in hours.entries) '${e.key}': [e.value.$1, e.value.$2]},
         if (amenities != null) 'amenities': [for (final a in amenities) a.name],
         if (wifiMbps != null) 'wifi_mbps': wifiMbps <= 0 ? null : wifiMbps,
         if (pricePerPerson != null) 'price_per_person': pricePerPerson <= 0 ? null : pricePerPerson,
-      }).eq('id', placeId);
+      }).eq('id', placeId).select('id').single();
+    } catch (e) {
+      // A lost response may hide a successful write. Only roll back definite failures.
+      if (uploaded.isNotEmpty && (e is StorageException || e is PostgrestException)) {
+        try { await _db.storage.from(AppConfig.mediaBucket).remove(uploaded); } catch (_) {}
+      }
+      rethrow;
+    }
+  }
 
   // ---------------------------------------------------------------- menus
   Future<List<MenuItem>> menu(String placeId) async {
@@ -383,18 +411,14 @@ class Repository {
   }
 
   Future<List<Friend>> following() async {
-    final uid = currentUser?.id;
-    if (uid == null) return [];
-    final rows = await _db.from('follows').select('followee_id').eq('follower_id', uid);
-    final ids = rows.map((r) => r['followee_id'] as String).toList();
-    if (ids.isEmpty) return [];
-    final people = await _db.from('profiles').select('id, display_name, points').inFilter('id', ids).order('points', ascending: false);
-    return people.map(Friend.fromJson).toList();
+    if (currentUser == null) return [];
+    final people = await _db.rpc('followed_profiles', params: const {}) as List;
+    return people.map((p) => Friend.fromJson(Map<String, dynamic>.from(p as Map))).toList();
   }
 
   Future<Friend?> findByFriendCode(String code) async {
-    final row = await _db.from('profiles').select('id, display_name, points').eq('friend_code', code.trim().toUpperCase()).maybeSingle();
-    return row == null ? null : Friend.fromJson(row);
+    final rows = await _db.rpc('friend_by_code', params: {'p_code': code.trim().toUpperCase()}) as List;
+    return rows.isEmpty ? null : Friend.fromJson(Map<String, dynamic>.from(rows.first as Map));
   }
 
   Future<void> follow(String userId) => _db.from('follows').insert({'followee_id': userId});
@@ -427,6 +451,13 @@ class Repository {
   }
 }
 
+class VenuePhoto {
+  const VenuePhoto.existing(String value) : url = value, bytes = null;
+  const VenuePhoto.added(Uint8List data) : bytes = data, url = null;
+  final String? url;
+  final Uint8List? bytes;
+}
+
 class MediaUpload {
   const MediaUpload({required this.bytes, required this.fileName, required this.contentType});
   final Uint8List bytes;
@@ -448,7 +479,7 @@ String friendlyError(Object e) {
       return tr('الدخول بهالطريقة مو مفعّل بعد، استخدم الإيميل');
     }
     if (m.contains('password')) return tr('الرمز لازم يكون 6 أحرف على الأقل');
-    return e.message;
+    return isEn ? 'Could not complete sign-in. Try again.' : 'ما گدرنا نكمّل تسجيل الدخول. جرّب مرة ثانية.';
   }
   if (e is PostgrestException) {
     if (e.code == '23505') return tr('سويتها من قبل');

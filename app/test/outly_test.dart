@@ -1,0 +1,419 @@
+import 'package:yalla_netla3/widgets/app_motion.dart';
+import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
+import 'package:yalla_netla3/screens/owner/venue_photos.dart';
+import 'dart:convert';
+import 'package:yalla_netla3/screens/owner/owner_screen.dart';
+import 'package:go_router/go_router.dart';
+import 'package:yalla_netla3/main.dart' show NavShell;
+import 'package:yalla_netla3/screens/user/account_screen.dart';
+import 'package:yalla_netla3/screens/user/explore_screen.dart';
+import 'package:yalla_netla3/widgets/member_card.dart';
+import 'package:yalla_netla3/widgets/yalla_sheets.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:yalla_netla3/l10n/tr.dart';
+import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/screens/user/account_pages.dart';
+import 'package:yalla_netla3/screens/user/ask_screen.dart';
+import 'package:yalla_netla3/screens/user/map_screen.dart';
+import 'package:yalla_netla3/screens/user/place_screen.dart';
+import 'package:yalla_netla3/screens/user/search_screen.dart';
+import 'package:yalla_netla3/services/supabase_service.dart';
+import 'package:yalla_netla3/state/app_state.dart';
+import 'package:yalla_netla3/theme/yalla_theme.dart';
+
+class _Repo extends Fake implements Repository {
+  @override
+  Future<PlaceStats> placeStats(String placeId) async => PlaceStats.fromJson({
+        'views': 240,
+        'bookings': 13,
+        'redemptions': 4,
+        'by_weekday': {'1': 4}
+      });
+  @override
+  Future<List<(Booking, String)>> venueBookings(String placeId) async => [];
+  @override
+  Future<List<Trip>> trips() async => [];
+  @override
+  Future<List<Review>> myReviews() async => [];
+  @override
+  Future<List<Booking>> myBookings() async => [];
+  @override
+  Future<List<Friend>> following() async => [];
+  @override
+  void logEvent(String placeId, String kind) {}
+  @override
+  Future<List<Review>> reviewsFor(String placeId, {int limit = 20}) async => [];
+  @override
+  Future<List<MenuItem>> menu(String placeId) async => [];
+  @override
+  Future<List<PointsEntry>> pointsHistory() async => [];
+}
+
+class _State extends ChangeNotifier implements AppState {
+  @override
+  void recordVisit(String id) {}
+  @override
+  final recentChanges = ChangeNotifier();
+  @override
+  List<Place> get recentPlaces => places;
+  @override
+  Future<void> loadPlaces() async {}
+  @override
+  String? get placesError => null;
+  @override
+  List<Membership> get memberships => const [Membership(placeId: '1', placeName: 'The Grill', role: 'owner')];
+  @override
+  List<CityEvent> get events => [
+        CityEvent(
+            id: 'e',
+            placeId: '1',
+            kind: EventKind.music,
+            title: 'ليلة عود',
+            startsAt: DateTime(2027, 1, 18, 20))
+      ];
+  @override
+  bool get signedIn => true;
+  @override
+  String get viewerId => '1';
+  @override
+  String? get profileError => null;
+  @override
+  bool get placesLoading => false;
+  @override
+  Profile get profile =>
+      Profile(id: '1', displayName: 'Dana', points: 350, notifications: true, createdAt: DateTime(2025));
+  @override
+  Set<String> get favorites => {};
+  @override
+  List<Place> get places => [
+        const Place(
+            id: '1',
+            name: 'The Grill',
+            lat: 33.31,
+            lng: 44.36,
+            area: 'Baghdad',
+            category: PlaceCategory.restaurant,
+            typeLabel: 'Steakhouse',
+            priceLevel: 2,
+            rating: 4.9,
+            reviewCount: 320,
+            color: Colors.orange,
+            hours: {1: ('11:00', '23:00')})
+      ];
+  @override
+  Place placeById(String id) => places.first;
+  @override
+  List<Offer> get offers => const [Offer(id: 'id', placeId: '1', title: 'Coffee & cake')];
+  @override
+  List<Offer> offersFor(String placeId) => [];
+  @override
+  List<CityEvent> eventsFor(String placeId) => [];
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Codes extends _Repo {
+  int confirmed = 0;
+  @override
+  Future<Map<String, dynamic>> peekCode(String code) async =>
+      {'place_id': '1', 'customer': 'Guest', 'offer': 'Coffee', 'expired': code == 'EXPIRE'};
+  @override
+  Future<Map<String, dynamic>> redeemCode(String code) {
+    confirmed++;
+    return peekCode(code);
+  }
+}
+
+void main() {
+  testWidgets('Only an unexpired code for the selected venue can confirm a visit', (tester) async {
+    final repo = _Codes();
+    final app = _State();
+    language.value = AppLanguage.en;
+    addTearDown(() => language.value = AppLanguage.ar);
+    Future<void> scan(String code, String venue) async {
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          Provider<Repository>.value(value: repo),
+          ChangeNotifierProvider<AppState>.value(value: app),
+        ],
+        child: MaterialApp(
+            theme: buildTheme(),
+            home: RedeemScreen(key: ValueKey('$code-$venue'), code: code, placeId: venue)),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    final button = find.text('Confirm visit and redeem');
+    await scan('ABC123', '2');
+    expect(button, findsNothing);
+    expect(find.text('Guest'), findsNothing);
+    await scan('EXPIRE', '1');
+    expect(button, findsNothing);
+    await scan('ABC123', '1');
+    expect(find.text('Guest'), findsOneWidget);
+    expect(repo.confirmed, 0);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(repo.confirmed, 1);
+    expect(find.text('Visit confirmed'), findsOneWidget);
+    expect(button, findsNothing);
+  });
+
+  testWidgets('A venue can change its cover and remove photos before saving', (tester) async {
+    language.value = AppLanguage.en;
+    addTearDown(() => language.value = AppLanguage.ar);
+    var photos = [
+      VenuePhoto.added(base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')),
+      VenuePhoto.added(base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='))
+    ];
+    final second = photos.last;
+    await tester.pumpWidget(MaterialApp(
+        theme: buildTheme(),
+        home: Scaffold(
+            body: StatefulBuilder(
+                builder: (_, update) => VenuePhotos(
+                    photos: photos, busy: false, onChanged: (items) => update(() => photos = items))))));
+    await tester.tap(find.text('Set as cover'));
+    await tester.pump();
+    expect(photos.first, same(second));
+    await tester.tap(find.byTooltip('Remove photo').first);
+    await tester.pump();
+    expect(photos.length, 1);
+    expect(photos.first, isNot(same(second)));
+    await tester.tap(find.byTooltip('Remove photo'));
+    await tester.pump();
+    expect(photos, isEmpty);
+  });
+
+  testWidgets('Compact phone with floating tabs, map and menu', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.padding = FakeViewPadding(top: 24, bottom: 10);
+    addTearDown(tester.view.reset);
+    final app = _State();
+    final router = GoRouter(routes: [
+      StatefulShellRoute(
+          navigatorContainerBuilder: AppTabs.buildContainer,
+          builder: (context, state, shell) => NavShell(shell: shell),
+          branches: [
+            for (final (path, page) in <(String, Widget)>[
+              ('/', const ExploreScreen()),
+              ('/map', const MapScreen()),
+              ('/trips', const SizedBox()),
+              ('/review', const SizedBox()),
+              ('/account', const AccountScreen())
+            ])
+              StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, __) => page)])
+          ])
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MultiProvider(
+        providers: [
+          Provider<Repository>.value(value: _Repo()),
+          ChangeNotifierProvider<AppState>.value(value: app)
+        ],
+        child: MaterialApp.router(
+            theme: buildTheme(),
+            routerConfig: router,
+            builder: (_, child) => Directionality(textDirection: TextDirection.rtl, child: child!))));
+    await tester.pumpAndSettle();
+    expect(find.text('وين نطلع الليلة؟'), findsOneWidget);
+    await tester.tap(find.text('الخريطة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(tester.getSize(find.byType(FlutterMap)).height, greaterThan(180));
+    final handle = find.byKey(const ValueKey('venueHandle'));
+    final initial = tester.getCenter(handle);
+    final drag = await tester.startGesture(initial);
+    await drag.moveBy(const Offset(0, 24));
+    await drag.moveBy(const Offset(0, 62));
+    await tester.pump();
+    expect(tester.getCenter(handle).dy, greaterThan(initial.dy + 30));
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(find.text('ابحث بهالمنطقة'), findsOneWidget);
+    expect(find.text('اكتشف').hitTestable(), findsOneWidget);
+    await tester.drag(handle, const Offset(0, -116));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(handle).dy, closeTo(initial.dy, 1));
+    await tester.tap(find.text('حسابي'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MemberCard), findsOneWidget);
+    final ctx = tester.element(find.byType(MemberCard));
+    showMenuSheet(ctx, app.places.first, const [
+      MenuItem(
+          id: '1', placeId: '1', section: 'أطباق رئيسية', name: 'مشويات مشكلة', price: 35000, popular: true)
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('مشويات مشكلة'), findsOneWidget);
+    expect(find.text('الأكثر طلباً'), findsOneWidget);
+  });
+
+  testWidgets('Owner controls and dashboard sections on a small phone', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MultiProvider(
+        providers: [
+          Provider<Repository>.value(value: _Repo()),
+          ChangeNotifierProvider<AppState>.value(value: _State())
+        ],
+        child: MaterialApp(
+            theme: buildTheme(),
+            home: const Directionality(textDirection: TextDirection.rtl, child: OwnerScreen()))));
+    await tester.pumpAndSettle();
+    expect(find.text('لوحة مالك المكان'), findsOneWidget);
+    expect(find.text('17'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -260));
+    await tester.pumpAndSettle();
+    expect(find.text('240'), findsOneWidget);
+    await tester.tap(find.text('الحجوزات').last);
+    await tester.pumpAndSettle();
+    expect(find.text('ماكو حجوزات جاية.'), findsOneWidget);
+    await tester.tap(find.text('العروض').first);
+    await tester.pumpAndSettle();
+    expect(find.text('فعالية جديدة'), findsOneWidget);
+    await tester.tap(find.text('المنيو').first);
+    await tester.pumpAndSettle();
+    expect(find.text('أكلة جديدة'), findsOneWidget);
+  });
+
+  for (final lang in AppLanguage.values) {
+    testWidgets('Outly screens at phone width in $lang', (tester) async {
+      language.value = lang;
+      addTearDown(() => language.value = AppLanguage.ar);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      final app = _State();
+      Future<void> show(Widget page) async {
+        await tester.pumpWidget(MultiProvider(
+            providers: [
+              Provider<Repository>.value(value: _Repo()),
+              ChangeNotifierProvider<AppState>.value(value: app)
+            ],
+            child: MaterialApp(
+                theme: buildTheme(),
+                home: Directionality(
+                    textDirection: isEn ? TextDirection.ltr : TextDirection.rtl, child: page))));
+        await tester.pump();
+        if (page is! ExploreScreen &&
+            page is! ProfileScreen &&
+            page is! SearchScreen &&
+            page is! PlaceScreen &&
+            page is! MapScreen) expect(find.text('Outly'), findsOneWidget);
+      }
+
+      await show(const MapScreen());
+      expect(find.text('The Grill'), findsWidgets);
+      final original = tester.getSize(find.byType(FlutterMap)).height;
+      final handle = find.byKey(const ValueKey('venueHandle'));
+      final pin = find.byKey(const ValueKey('pin-1'));
+      final close = find.byTooltip(isEn ? 'Close preview' : 'غلق البطاقة');
+      final restaurants = find.text(isEn ? 'Restaurants' : 'مطاعم');
+      final open = find.text(isEn ? 'Open now' : 'مفتوح الآن');
+      final discover = find.text(isEn ? 'Discover' : 'اكتشف');
+      await tester.pumpAndSettle();
+      expect(close, findsNothing);
+      expect(discover, findsOneWidget);
+      final mid = tester.getCenter(handle).dy;
+      await tester.tap(pin);
+      await tester.pumpAndSettle();
+      expect(close, findsOneWidget);
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(discover, findsOneWidget);
+      expect(tester.getCenter(handle).dy, closeTo(mid, 1));
+      await Scrollable.of(tester.element(restaurants))
+          .position
+          .ensureVisible(tester.renderObject(restaurants));
+      await tester.pumpAndSettle();
+      await tester.tap(restaurants);
+      await tester.pumpAndSettle();
+      expect(open, findsOneWidget);
+      expect(find.text(isEn ? 'Cuisines' : 'نوع المطبخ'), findsOneWidget);
+      await tester.tap(pin);
+      await tester.pumpAndSettle();
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(open, findsOneWidget);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      await tester.tap(handle);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(handle).dy, lessThan(60));
+      expect(tester.getSize(find.byType(FlutterMap)).height, equals(original));
+      await tester.tap(handle);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(handle).dy, greaterThan(mid + 120));
+      await Scrollable.of(tester.element(restaurants))
+          .position
+          .ensureVisible(tester.renderObject(restaurants));
+      await tester.pumpAndSettle();
+      await tester.tap(restaurants);
+      await tester.pumpAndSettle();
+      expect(discover, findsOneWidget);
+      await tester.tap(find.byTooltip(isEn ? 'Search map' : 'بحث بالخريطة'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'xyz');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(find.text('The Grill'), findsNothing);
+      expect(find.text(isEn ? 'No matching places' : 'ماكو أماكن مطابقة'), findsOneWidget);
+      await show(const ExploreScreen());
+      expect(find.text(isEn ? 'Where to tonight?' : 'وين نطلع الليلة؟'), findsOneWidget);
+      final search = find.text(isEn ? 'Find a place or event' : 'دوّر على مكان أو فعالية');
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -400));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(search.hitTestable(), findsOneWidget);
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -1600));
+      await tester.pumpAndSettle();
+      expect(find.text(isEn ? 'Back to top' : 'ارجع لفوك'), findsOneWidget);
+      await tester.tap(find.text(isEn ? 'Back to top' : 'ارجع لفوك'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(isEn ? 'View plan →' : 'شوف الخطة  ←'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      Navigator.pop(tester.element(find.byType(BottomSheet)));
+      await tester.pumpAndSettle();
+      await show(const SearchScreen(initialQuery: 'ليلة عود'));
+      expect(find.text('ليلة عود'), findsWidgets);
+      expect(find.byType(EventCard), findsOneWidget);
+      await show(const AccountScreen());
+      expect(find.byType(MemberCard), findsOneWidget);
+      expect(find.text('Dana'), findsOneWidget);
+      await show(const ProfileScreen());
+      expect(find.byType(MemberCard), findsOneWidget);
+      await show(const AskScreen());
+      await show(const WalletScreen());
+      expect(find.byType(MemberCard), findsOneWidget);
+      expect(tester.getTopLeft(find.text('350')).dy,
+          lessThan(tester.getTopLeft(find.textContaining(isEn ? 'Level ·' : 'المستوى ·')).dy));
+      showMenuSheet(tester.element(find.byType(MemberCard)), app.places.first, const [
+        MenuItem(id: 'm1', placeId: '1', name: 'Espresso', section: 'Drinks', price: 3000),
+        MenuItem(id: 'm2', placeId: '1', name: 'Brownie', section: 'Desserts', popular: true, price: 4500)
+      ]);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'brown');
+      await tester.pump();
+      expect(find.text('Espresso'), findsNothing);
+      expect(find.text('Brownie'), findsOneWidget);
+      await tester.tap(find.text('Drinks').first);
+      await tester.pump();
+      expect(find.text('Brownie'), findsNothing);
+      Navigator.pop(tester.element(find.byType(TextField)));
+      await tester.pumpAndSettle();
+      await show(const PlaceScreen(placeId: '1'));
+      await tester.tap(find.text(isEn ? 'Reviews' : 'التقييمات').first);
+      await tester.pump();
+      expect(find.text(isEn ? 'Reviews & Ratings' : 'التقييمات والآراء'), findsOneWidget);
+    });
+  }
+}

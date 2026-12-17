@@ -130,7 +130,7 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     if (app.profile?.isAdmin != true) {
-      return const InlinePage(
+      return InlinePage(
         title: tr('إدارة التطبيق'),
         previousTitle: tr('حسابي'),
         children: [EmptyNote(tr('هالصفحة للمدير بس.'), icon: AppIcons.lock_fill)],
@@ -148,8 +148,8 @@ class _AdminScreenState extends State<AdminScreen> {
       onRefresh: _reload,
       children: [
         _section(
-          header: const Text(tr('خلّي حساب صاحب مكان')),
-          footer: const Text(tr('صاحب المكان يسوّي حساب بالتطبيق أول، وبعدين تدوّر عليه بإيميله هنا.')),
+          header: Text(tr('خلّي حساب صاحب مكان')),
+          footer: Text(tr('صاحب المكان يسوّي حساب بالتطبيق أول، وبعدين تدوّر عليه بإيميله هنا.')),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -174,7 +174,7 @@ class _AdminScreenState extends State<AdminScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     minimumSize: const Size(44, 44),
                     onPressed: _searching ? null : _find,
-                    child: _searching ? const CupertinoActivityIndicator(color: Colors.white) : const Text(tr('دوّر')),
+                    child: _searching ? const CupertinoActivityIndicator(color: Colors.white) : Text(tr('دوّر')),
                   ),
                 ],
               ),
@@ -195,7 +195,7 @@ class _AdminScreenState extends State<AdminScreen> {
         ),
         if (account != null) ...[
           _section(
-            header: const Text(tr('المكان')),
+            header: Text(tr('المكان')),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -219,13 +219,13 @@ class _AdminScreenState extends State<AdminScreen> {
             ],
           ),
           _section(
-            header: const Text(tr('الصلاحية')),
-            footer: const Text(tr('صاحب المكان يعدّل كلشي. الموظف يأكد الحجوزات ويمسح أكواد العروض.')),
+            header: Text(tr('الصلاحية')),
+            footer: Text(tr('صاحب المكان يعدّل كلشي. الموظف يأكد الحجوزات ويمسح أكواد العروض.')),
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: AppSegmented(
-                  labels: const [tr('صاحب المكان'), tr('موظف')],
+                  labels: [tr('صاحب المكان'), tr('موظف')],
                   index: _role,
                   label: tr('الصلاحية'),
                   onChanged: (i) => setState(() => _role = i),
@@ -256,7 +256,7 @@ class _AdminScreenState extends State<AdminScreen> {
               header: Text(trf('أصحاب الأماكن والموظفين ({0})', [(formatCount(list.length))])),
               children: [
                 if (list.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(16),
                     child: Text(tr('بعد ماكو أحد مربوط بمكان.')),
                   ),

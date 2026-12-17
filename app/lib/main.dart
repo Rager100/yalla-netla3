@@ -1,5 +1,6 @@
+import 'widgets/app_motion.dart';
+import 'widgets/glass_surface.dart';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -27,9 +28,9 @@ import 'package:yalla_netla3/screens/user/search_screen.dart';
 import 'package:yalla_netla3/screens/user/trips_screen.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
-import 'package:yalla_netla3/theme/app_icons.dart';
+
 import 'package:yalla_netla3/theme/yalla_theme.dart';
-import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+
 import 'package:yalla_netla3/l10n/tr.dart';
 
 Future<void> main() async {
@@ -50,23 +51,43 @@ Future<void> main() async {
 
 /// An iOS push (swipe from the edge to go back) for a page that lives inside a tab.
 GoRoute _tabPage(String path, Widget child) =>
-    GoRoute(path: path, pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: child));
+    GoRoute(path: path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: child));
 
 final _router = GoRouter(
   // Keeps the native Liquid Glass views (tab bar, glass buttons) under sheets and pages.
   observers: [CNTabBarRouteObserver()],
   routes: [
-    StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => NavShell(shell: shell),
+    StatefulShellRoute(
+      navigatorContainerBuilder: AppTabs.buildContainer,
+      pageBuilder: (context, state, shell) => AppPage(key: state.pageKey, child: NavShell(shell: shell)),
       branches: [
-        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/', builder: (_, __) => const ExploreScreen())]),
-        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/map', builder: (_, __) => const MapScreen())]),
-        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/trips', builder: (_, __) => const TripsScreen())]),
-        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [GoRoute(path: '/review', builder: (_, __) => const ReviewScreen())]),
-        StatefulShellBranch(observers: [CNTabBarRouteObserver()], routes: [
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
+          GoRoute(path: '/', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ExploreScreen()))
+        ]),
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
+          GoRoute(path: '/map', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const MapScreen()))
+        ]),
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
+          GoRoute(path: '/trips', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const TripsScreen()))
+        ]),
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
+          GoRoute(
+              path: '/review', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ReviewScreen()))
+        ]),
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
           GoRoute(
             path: '/account',
-            builder: (_, __) => const AccountScreen(),
+            pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const AccountScreen()),
             // Pages of the account tab: pushed inside it, so the tab bar stays.
             routes: [
               _tabPage('profile', const ProfileScreen()),
@@ -84,14 +105,14 @@ final _router = GoRouter(
     ),
     GoRoute(
       path: '/place/:id',
-      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: PlaceScreen(placeId: s.pathParameters['id']!)),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, child: PlaceScreen(placeId: s.pathParameters['id']!)),
     ),
     GoRoute(
       path: '/search',
       pageBuilder: (_, s) {
         final q = s.uri.queryParameters;
         final cat = q['cat'];
-        return CupertinoPage(
+        return AppPage(
           key: s.pageKey,
           child: SearchScreen(
             initialQuery: q['q'] ?? '',
@@ -105,29 +126,29 @@ final _router = GoRouter(
     ),
     GoRoute(
       path: '/auth',
-      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const AuthScreen()),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const AuthScreen()),
     ),
-    GoRoute(path: '/owner', pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, child: const OwnerScreen())),
+    GoRoute(path: '/owner', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const OwnerScreen())),
     GoRoute(
       path: '/ask',
-      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const AskScreen()),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const AskScreen()),
     ),
     GoRoute(
       path: '/videos',
-      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const VideosScreen()),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const VideosScreen()),
     ),
     // The cashier's in-app scanner for guests' offer codes.
     GoRoute(
       path: '/scan',
-      pageBuilder: (_, s) => CupertinoPage(key: s.pageKey, fullscreenDialog: true, child: const ScanCodeScreen()),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const ScanCodeScreen()),
     ),
     // A guest's offer code, opened by scanning their QR (yallanetla3://app/redeem/CODE).
     GoRoute(
       path: '/redeem/:code',
-      pageBuilder: (_, s) => CupertinoPage(
+      pageBuilder: (_, s) => AppPage(
         key: s.pageKey,
         fullscreenDialog: true,
-        child: RedeemScreen(code: s.pathParameters['code']!),
+        child: RedeemScreen(code: s.pathParameters['code']!, placeId: s.extra as String?),
       ),
     ),
   ],
@@ -201,7 +222,7 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: tr('وين نطلع'),
+      title: 'اوتلي | outly',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       // Light/dark switches in one frame: our own colours change at once too.
@@ -234,83 +255,115 @@ class _IosScrollBehavior extends MaterialScrollBehavior {
       const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 }
 
-/// The iPhone tab bar itself (UIKit's): Liquid Glass on iOS 26 and later,
-/// SF Symbols, right-to-left with the app. Pages scroll under it.
 class NavShell extends StatelessWidget {
   const NavShell({super.key, required this.shell});
-
   final StatefulNavigationShell shell;
-
-  /// Room the floating bar takes above the home indicator.
-  static const barHeight = 62.0;
-
-  // (SF Symbol, selected SF Symbol, Cupertino icon, selected Cupertino icon, label)
-  static const _items = [
-    ('house', 'house.fill', AppIcons.house, AppIcons.house_fill, tr('الرئيسية')),
-    ('map', 'map.fill', AppIcons.map, AppIcons.map_fill, tr('الخريطة')),
-    ('heart', 'heart.fill', AppIcons.heart, AppIcons.heart_fill, tr('طلعاتي')),
-    ('star.bubble', 'star.bubble.fill', AppIcons.square_pencil, AppIcons.square_pencil_fill, tr('قيّم')),
-    ('person.crop.circle', 'person.crop.circle.fill', AppIcons.person_crop_circle,
-        AppIcons.person_crop_circle_fill, tr('حسابي')),
-  ];
-
-  void _go(int i) {
-    HapticFeedback.selectionClick();
-    shell.goBranch(i, initialLocation: i == shell.currentIndex);
-  }
 
   @override
   Widget build(BuildContext context) {
-    // The web build (previews, CI screenshots) and Android: Flutter's Cupertino bar.
-    if (!onIOSApp) {
-      return Scaffold(
-        extendBody: true,
-        body: shell,
-        bottomNavigationBar: CupertinoTabBar(
-          currentIndex: shell.currentIndex,
-          activeColor: AppColors.accentInk,
-          inactiveColor: AppColors.secondary,
-          iconSize: 26,
-          backgroundColor: AppColors.barBg,
-          border: Border(top: BorderSide(color: AppColors.barLine, width: 0.0)),
-          onTap: _go,
-          items: [
-            for (final (_, _, icon, active, label) in _items)
-              BottomNavigationBarItem(icon: Icon(icon), activeIcon: Icon(active), label: label),
-          ],
-        ),
-      );
-    }
+    final items = [
+      (0, Icons.home_outlined, isEn ? 'Home' : 'الرئيسية'),
+      (1, Icons.map_outlined, isEn ? 'Map' : 'الخريطة'),
+      (-1, Icons.auto_awesome, isEn ? 'Ask Outly' : 'اسأل Outly'),
+      (2, Icons.favorite_border, isEn ? 'Saved' : 'المفضلة'),
+      (4, Icons.person_outline_rounded, isEn ? 'Account' : 'حسابي'),
+    ];
     final mq = MediaQuery.of(context);
+    final keyboard = mq.viewInsets.bottom > 0;
+    final inset = mq.padding.bottom + 6;
+    final bottom = inset + 68;
+    final active = items.indexWhere((item) => item.$1 == shell.currentIndex);
     return Scaffold(
-      body: Stack(
-        children: [
+        resizeToAvoidBottomInset: false,
+        body: Stack(children: [
           MediaQuery(
-            data: mq.copyWith(
-              padding: mq.padding.copyWith(bottom: mq.padding.bottom + barHeight),
-              viewPadding: mq.viewPadding.copyWith(bottom: mq.viewPadding.bottom + barHeight),
-            ),
-            child: shell,
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: SafeArea(
-              top: false,
-              child: CNTabBar(
-                items: [
-                  for (final (icon, active, _, _, label) in _items)
-                    CNTabBarItem(label: label, icon: CNSymbol(icon), activeIcon: CNSymbol(active)),
-                ],
-                currentIndex: shell.currentIndex,
-                tint: AppColors.accentInk,
-                onTap: _go,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+              data: mq.copyWith(
+                  padding: mq.padding.copyWith(bottom: keyboard ? 0 : bottom),
+                  viewPadding: mq.viewPadding.copyWith(bottom: bottom)),
+              child: shell),
+          if (!keyboard)
+            Positioned(
+                left: 16,
+                right: 16,
+                bottom: inset,
+                child: Center(
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 530),
+                        child: GlassSurface(
+                            radius: 36,
+                            child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Stack(children: [
+                                  if (active >= 0)
+                                    Positioned.fill(
+                                        child: AnimatedAlign(
+                                            alignment: AlignmentDirectional(active * .5 - 1, 0),
+                                            duration: mq.disableAnimations
+                                                ? Duration.zero
+                                                : const Duration(milliseconds: 290),
+                                            curve: Curves.easeOutCubic,
+                                            child: FractionallySizedBox(
+                                                widthFactor: .2,
+                                                heightFactor: 1,
+                                                child: DecoratedBox(
+                                                    decoration: BoxDecoration(
+                                                        borderRadius: BorderRadius.circular(32),
+                                                        gradient: LinearGradient(
+                                                            begin: Alignment.topCenter,
+                                                            end: Alignment.bottomCenter,
+                                                            colors: AppColors.isDark
+                                                                ? const [Color(0x42ffffff), Color(0x26ffffff)]
+                                                                : const [
+                                                                    Color(0xbaffffff),
+                                                                    Color(0x68ffffff)
+                                                                  ]),
+                                                        border: Border.all(
+                                                            color: Colors.white.withValues(alpha: .18)),
+                                                        boxShadow: const [
+                                                      BoxShadow(color: Color(0x10000000), blurRadius: 8)
+                                                    ]))))),
+                                  Row(children: [
+                                    for (final (index, icon, label) in items)
+                                      _tab(context, index, icon, label)
+                                  ])
+                                ]))))))
+        ]));
+  }
+
+  Widget _tab(BuildContext context, int index, IconData icon, String label) {
+    final selected = shell.currentIndex == index;
+    final ink = AppColors.isDark ? Colors.white : (selected ? AppColors.accentInk : const Color(0xff10182a));
+    return Expanded(
+        child: Semantics(
+            selected: selected,
+            button: true,
+            child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  if (index < 0) {
+                    context.push('/ask');
+                    return;
+                  }
+                  shell.goBranch(index, initialLocation: selected);
+                },
+                child: SizedBox(
+                    height: 53,
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      AnimatedScale(
+                          scale: selected ? 1.09 : 1,
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 170),
+                          child: Icon(icon, size: 23, color: ink)),
+                      const SizedBox(height: 3),
+                      FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(label,
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                  color: ink)))
+                    ])))));
   }
 }

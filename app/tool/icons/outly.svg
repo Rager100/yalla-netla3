@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Outly</title>
+  <defs>
+    <linearGradient id="blue" x1=".15" x2=".76" y1="0" y2="1">
+      <stop stop-color="#164dff"/>
+      <stop offset="1" stop-color="#001f99"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#blue)" d="M0 0H1024V1024H0Z"/>
+  <g id="mark">
+    <path fill="#fff" fill-rule="evenodd" d="M410 836C265 836 181 741 181 594C181 385 319 216 523 216C668 216 752 312 752 459C752 665 612 836 410 836ZM414 783C525 783 602 569 602 407C602 314 573 269 518 269C407 269 331 483 331 645C331 738 359 783 414 783Z"/>
+    <path fill="#E5FF56" stroke="#123ee0" stroke-width="13" stroke-linejoin="round" d="M783 89Q801 219 933 237Q801 255 783 385Q765 255 633 237Q765 219 783 89Z"/>
+  </g>
+</svg>
