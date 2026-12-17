@@ -12,7 +12,25 @@ import 'package:yalla_netla3/l10n/tr.dart';
 
 /// Every Supabase call the app makes lives here, so screens never touch
 /// table names or query syntax directly.
+String? recoveryHash(String input){
+ final link=Uri.tryParse(input);
+ final origin=Uri.parse(AppConfig.supabaseUrl);
+ if(link==null||link.scheme!='https'||link.host!=origin.host||link.port!=origin.port||link.userInfo.isNotEmpty||link.path!='/auth/v1/verify'||link.queryParameters['type']!='recovery')return null;
+ final hash=link.queryParameters['token'];
+ return hash!=null&&hash.isNotEmpty?hash:null;
+}
 class Repository {
+ Future<void> requestRecovery(String email)=>_db.auth.resetPasswordForEmail(email,redirectTo:'yallanetla3://app/reset-password');
+ Future<void> verifyRecovery(String email,String input)async{
+ final hash=recoveryHash(input);
+ if(hash!=null){
+ await _db.auth.verifyOTP(type:OtpType.recovery,tokenHash:hash);
+ }else if(RegExp(r'^[0-9]{6,10}$').hasMatch(input)){
+ await _db.auth.verifyOTP(type:OtpType.recovery,email:email,token:input);
+ }else{throw const FormatException();}
+ }
+ Future<void> changePassword(String password)async{await _db.auth.updateUser(UserAttributes(password:password));}
+
   Repository([SupabaseClient? client]) : _db = client ?? Supabase.instance.client;
 
   final SupabaseClient _db;
@@ -43,6 +61,17 @@ class Repository {
 
   /// Deletes the account and everything it owns, then signs out locally.
   Future<void> deleteAccount() async {
+    final uid=currentUser!.id;
+    final bucket=_db.storage.from(AppConfig.mediaBucket);
+    String? previous;
+    while(true){
+      final files=await bucket.list(path:uid);
+      if(files.isEmpty)break;
+      if(previous==files.first.name||currentUser?.id!=uid)throw StateError('Could not clear uploads');
+      previous=files.first.name;
+      await bucket.remove([for(final f in files)'$uid/${f.name}']);
+    }
+    if(currentUser?.id!=uid)throw StateError('Session changed');
     await _db.rpc('delete_my_account');
     await _db.auth.signOut(scope: SignOutScope.local);
   }
@@ -176,8 +205,10 @@ class Repository {
     List<String> liked = const [],
     List<String> disliked = const [],
   }) async {
-    final photoPath = photo == null ? null : await _upload(photo);
-    final videoPath = video == null ? null : await _upload(video);
+    String? photoPath,videoPath;
+    try{
+    photoPath = photo == null ? null : await _upload(photo);
+    videoPath = video == null ? null : await _upload(video);
     await _db.from('reviews').insert({
       'place_id': placeId,
       'rating': rating,
@@ -188,6 +219,13 @@ class Repository {
       'liked': liked,
       'disliked': disliked,
     });
+    }on PostgrestException {
+      final paths=[if(photoPath!=null)photoPath,if(videoPath!=null)videoPath];
+      if(paths.isNotEmpty){
+        try{await _db.storage.from(AppConfig.mediaBucket).remove(paths);}catch(_){}
+      }
+      rethrow;
+    }
     return Points.forReview(photo: photoPath != null, video: videoPath != null);
   }
 
@@ -237,6 +275,7 @@ class Repository {
 
   // ---------------------------------------------------------------- venue owners
   // ---------------------------------------------------------------- admin
+  Future<Map<String,dynamic>> managementSummary() async=> Map<String,dynamic>.from(await _db.rpc('management_summary'));
   Future<FoundAccount?> adminFindAccount(String email) async {
     final rows = await _db.rpc('admin_find_user', params: {'p_email': email}) as List<dynamic>;
     return rows.isEmpty ? null : FoundAccount.fromJson(rows.first as Map<String, dynamic>);

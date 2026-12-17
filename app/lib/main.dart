@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:yalla_netla3/config.dart';
 import 'package:yalla_netla3/models/models.dart';
+import 'screens/auth/recovery.dart';
 import 'package:yalla_netla3/screens/auth/auth_screen.dart';
 import 'package:yalla_netla3/screens/admin/admin_screen.dart';
 import 'package:yalla_netla3/screens/owner/owner_screen.dart';
@@ -36,6 +37,7 @@ import 'package:yalla_netla3/l10n/tr.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseKey);
+  repoRecoveryListener();
   await loadAppearance();
   final repo = Repository();
   runApp(
@@ -53,6 +55,16 @@ Future<void> main() async {
 GoRoute _tabPage(String path, Widget child) =>
     GoRoute(path: path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: child));
 
+String? _recoveryUser;
+void repoRecoveryListener(){
+ Supabase.instance.client.auth.onAuthStateChange.listen((event){
+ if(event.event==AuthChangeEvent.passwordRecovery && event.session!=null){
+ _recoveryUser=event.session!.user.id;
+ WidgetsBinding.instance.addPostFrameCallback((_){_router.go('/reset-password?verified=1');});
+ WidgetsBinding.instance.scheduleFrame();
+ }else if(event.event==AuthChangeEvent.signedOut||event.event==AuthChangeEvent.userUpdated){_recoveryUser=null;}
+ },onError:(Object error){});
+}
 final _router = GoRouter(
   // Keeps the native Liquid Glass views (tab bar, glass buttons) under sheets and pages.
   observers: [CNTabBarRouteObserver()],
@@ -128,6 +140,11 @@ final _router = GoRouter(
       path: '/auth',
       pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const AuthScreen()),
     ),
+    GoRoute(path:'/forgot',builder:(_,s)=>RecoveryPage(email:s.extra is String?s.extra as String:'')),
+    GoRoute(path:'/reset-password',builder:(context,s){
+      final verified=_recoveryUser!=null&&context.watch<AppState>().repo.currentUser?.id==_recoveryUser;
+      return RecoveryPage(key:ValueKey(verified),verified:verified);
+    }),
     GoRoute(path: '/owner', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const OwnerScreen())),
     GoRoute(
       path: '/ask',

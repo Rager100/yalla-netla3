@@ -268,6 +268,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 validator: (v) => (v == null || v.length < 6) ? tr('6 أحرف على الأقل') : null,
               ),
+              if(!_signUp)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:_busy?null:()=>context.push('/forgot',extra:_email.text.trim()),child:Text(isEn?'Forgot password?':'نسيت كلمة المرور؟'))),
               if (_signUp) ...[
                 _label(isEn ? 'Confirm password' : 'تأكيد الرمز'),
                 TextFormField(

@@ -1,3 +1,4 @@
+import 'management.dart';
 import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'venue_photos.dart';
@@ -30,6 +31,12 @@ class OwnerScreen extends StatefulWidget {
 class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScreen> {
  @override void reloadReviews(){_load();}
   String? _placeId;
+  Future<Map<String,dynamic>>? _summary;
+  List<Membership> managed(AppState app)=> app.profile?.isAdmin==true ?
+  [for(final p in app.places) Membership(placeId:p.id,placeName:p.name,role:'owner')] : app.memberships;
+  void refreshSummary(){
+    if(mounted && context.read<AppState>().profile?.isAdmin==true)setState(()=>_summary=repoOf(context).managementSummary());
+  }
   int _tab = 0;
   Future<PlaceStats>? _stats;
   Future<List<Review>>? _reviews;
@@ -51,7 +58,9 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final memberships = context.watch<AppState>().memberships;
+    final app=context.watch<AppState>();
+    if(app.profile?.isAdmin==true){_summary??=repoOf(context).managementSummary();}else{_summary=null;}
+    final memberships=managed(app);
     if (memberships.isEmpty) {
       _placeId = null;
     } else if (!memberships.any((m) => m.placeId == _placeId)) {
@@ -65,7 +74,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
   Future<void> _setStatus(Booking b, BookingStatus s) async {
     try {
       await repoOf(context).setBookingStatus(b.id, s);
-      HapticFeedback.mediumImpact();
+      HapticFeedback.mediumImpact();refreshSummary();
       if (mounted) _load();
     } catch (e) {
       if (mounted) toastError(context, e);
@@ -75,7 +84,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final memberships = app.memberships;
+    final memberships = managed(app);
     final id = _placeId;
     final place = id == null ? null : app.placeById(id);
 
@@ -86,7 +95,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
             child: RefreshIndicator.adaptive(
                 onRefresh: () async {
                   _load();
-                  await app.refreshPlaces();
+                  refreshSummary();await app.refreshPlaces();
                 },
                 child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
                   SliverToBoxAdapter(
@@ -106,7 +115,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                         padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
                         child: Row(children: [
                           Expanded(
-                              child: Text(isEn ? 'Venue dashboard' : 'لوحة مالك المكان',
+                              child: Text(_summary!=null?(isEn?'Management dashboard':'لوحة الإدارة'):isEn ? 'Venue dashboard' : 'لوحة مالك المكان',
                                   style: Txt.title2.copyWith(fontSize: 25, fontWeight: FontWeight.w900))),
                           if (place != null)
                             IconButton(
@@ -114,10 +123,11 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                                 icon: Icon(Icons.visibility_outlined, color: AppColors.accentInk),
                                 onPressed: () => context.push('/place/${place.id}'))
                         ])),
-                    if (memberships.isEmpty)
+                    if(_summary!=null)ManagementPanel(data:_summary!,retry:refreshSummary,venues:memberships,selected:id,select:(v){_placeId=v;_tab=0;_load();}),
+                    if (memberships.isEmpty && _summary==null)
                       EmptyNote(tr('حسابك مو مربوط بأي مكان.'), icon: AppIcons.building_2_fill)
                     else ...[
-                      if (memberships.length > 1)
+                      if (_summary==null&&memberships.length > 1)
                         Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: ChipsRow(children: [

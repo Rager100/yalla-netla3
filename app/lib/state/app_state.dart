@@ -35,7 +35,7 @@ class AppState extends ChangeNotifier {
           data.event == AuthChangeEvent.initialSession) {
         _loadUserData();
       }
-    });
+    },onError:(Object error){if(!_disposed){profileError=friendlyError(error);notifyListeners();}});
     loadPlaces();
   }
 

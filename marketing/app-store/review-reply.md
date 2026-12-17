@@ -41,9 +41,9 @@ a 6-character code; as the venue owner, tap "Scan code" on the dashboard and sca
 
 **4. External services used**
 - Supabase (hosted database, authentication, file storage) for accounts, places, reviews, bookings and uploaded photos/videos.
-- Sign in with Apple for authentication (alongside email and password).
+- Email/password authentication and recovery via Supabase Auth.
 - Anthropic (Claude API), through our Supabase server function, only to answer questions typed into the in-app assistant
-  ("Ask"). Only signed-in users can use it; the text of the question is sent, together with our own list of venues.
+  ("Ask"). Signed-in users can consent per request or search on device. If they consent, the text of the question is sent, together with our own list of venues.
 - OpenStreetMap map tiles for the map.
 - Device features: location (only when the user taps "My location"), camera and photo library (review media, QR scanning for venue staff).
 No payment processors, no advertising or tracking SDKs.

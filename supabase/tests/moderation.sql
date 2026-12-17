@@ -24,6 +24,8 @@ begin
  insert into public.content_reports(review_id,reason) values(rid,'spam');
  begin insert into public.content_reports(review_id,reason) values(rid,'spam');assert false;
  exception when unique_violation then null;end;
+ begin perform public.management_summary();assert false;exception when insufficient_privilege then null;end;
+ assert not private.is_place_member('unknown');
  begin perform public.admin_reports();assert false;exception when insufficient_privilege then null;end;
  begin perform public.admin_handle_report(gen_random_uuid(),'remove');assert false;exception when insufficient_privilege then null;end;
  begin insert into public.user_blocks(blocked_id) values(auth.uid());assert false;exception when check_violation then null;end;
@@ -42,6 +44,8 @@ select set_config('request.jwt.claim.sub',current_setting('test.other'),true);
 do $$ begin
  assert not exists(select from public.content_reports);
  assert exists(select from public.reviews where id=current_setting('test.review')::uuid);
+ assert private.is_place_member('grill-karrada');
+ assert (public.management_summary()->>'reports')::int=1;
  perform public.admin_handle_report((select id from public.admin_reports()),'suspend');
  assert not exists(select from public.reviews where id=current_setting('test.review')::uuid);
 end $$;

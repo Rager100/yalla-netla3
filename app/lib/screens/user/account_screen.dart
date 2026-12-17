@@ -129,12 +129,9 @@ class _AccountScreenState extends State<AccountScreen> {
               child: Material(
                   type: MaterialType.transparency,
                   child: Column(children: [
-                    if (profile?.isAdmin == true)
-                      _row(Icons.admin_panel_settings_outlined, isEn ? 'Admin' : 'إدارة التطبيق',
-                          () => context.push('/account/admin')),
-                    if (app.memberships.isNotEmpty)
-                      _row(Icons.storefront, isEn ? 'Venue dashboard' : 'لوحة مالك المكان', () => context.push('/owner'),
-                          subtitle: app.memberships.map((m) => m.placeName).join('، ')),
+                    if (profile?.isAdmin == true || app.memberships.isNotEmpty)
+                      _row(Icons.storefront, profile?.isAdmin==true ? (isEn?'Management dashboard':'لوحة الإدارة') : (isEn ? 'Venue dashboard' : 'لوحة مالك المكان'), () => context.push('/owner'),
+                          subtitle: profile?.isAdmin==true ? (isEn?'Outly and venues':'اوتلي والأماكن') : app.memberships.map((m) => m.placeName).join('، ')),
                     _row(Icons.bookmark_border, isEn ? 'Saved places & trips' : 'المحفوظات والطلعات',
                         () => context.go('/trips')),
                     _row(Icons.rate_review_outlined, isEn ? 'Review a place' : 'قيّم مكان', () => context.go('/review')),
@@ -144,6 +141,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         () => _open('/account/levels', personal: false)),
                     _row(Icons.settings_outlined, isEn ? 'Settings' : 'الإعدادات',
                         () => _open('/account/settings', personal: false)),
+                    _row(Icons.privacy_tip_outlined,isEn?'Privacy policy':'سياسة الخصوصية',()=>launchUrl(Uri.parse('https://outly-support-iraq.gabledblossom33.chatgpt.site/privacy/'))),
                     _row(Icons.help_outline, isEn ? 'Help & support' : 'المساعدة والدعم',
                         () => launchUrl(Uri.parse('mailto:${AppConfig.supportEmail}?subject=Outly'))),
                   ]))),

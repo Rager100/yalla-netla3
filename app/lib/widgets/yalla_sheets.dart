@@ -425,7 +425,7 @@ class _ReviewFormState extends State<_ReviewForm> {
           child: _busyOr(_busy, trf('انشر التقييم · {0} نقطة', [(plusPoints(preview))])),
         ),
         const SizedBox(height: 10),
-        Text(tr('تقييمك ينشر باسمك ويشوفه صاحب المكان.'), style: Txt.footnote, textAlign: TextAlign.center),
+        Text(isEn?'Your name, review and media will be public. Only share content you have the right to post. Abuse and spam may result in removal and posting restrictions.':'اسمك وتقييمك والصور والفيديو راح تظهر للكل. انشر بس محتوى عندك حق تنشره. الإساءة والإزعاج ممكن يسببون حذف المحتوى ومنع النشر.', style: Txt.footnote, textAlign: TextAlign.center),
       ],
     );
   }

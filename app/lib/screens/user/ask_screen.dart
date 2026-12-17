@@ -106,7 +106,13 @@ class _AskScreenState extends State<AskScreen> {
     _Msg answer;
 
     final wantsEvents = normalizeArabic(q).contains(RegExp('مباراه|ماتش|الكلاسيكو|حفله|فعاليه|فعاليات|طرب'));
-    final ai = await repo.askAssistant(q, [for (final p in app.places) _brief(p, now)]);
+    final viewer=app.viewerId;
+    final allow=app.signedIn && await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      title:Text(isEn?'Use Claude for this question?':'تريد تستخدم Claude لهذا السؤال؟'),
+      content:Text(isEn?'Outly will send your question and venue information via Supabase to Anthropic to suggest places. Avoid personal details. You can search on your device instead.':'راح نرسل سؤالك ومعلومات الأماكن عبر Supabase إلى Anthropic حتى يقترحلك أماكن. تجنّب كتابة معلومات شخصية. تگدر تختار البحث على جهازك.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(isEn?'Search on device':'بحث على الجهاز')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(isEn?'Allow once':'سماح مرة واحدة'))]))==true;
+    if(!mounted)return;
+    final ai = allow&&app.signedIn&&viewer==app.viewerId ? await repo.askAssistant(q, [for (final p in app.places) _brief(p, now)]) : null;
     if (ai != null) {
       final byId = {for (final p in app.places) p.id: p};
       answer = _Msg.bot(ai.reply, places: ai.placeIds.map((id) => byId[id]).whereType<Place>().take(4).toList());
