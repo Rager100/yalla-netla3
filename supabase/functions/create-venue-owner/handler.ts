@@ -60,7 +60,8 @@ export function handler(
         body: JSON.stringify({
           email,
           email_confirm: false,
-          password: crypto.randomUUID() + "!Aa9" + crypto.randomUUID(),
+          // Supabase Auth rejects passwords over 72 characters: keep this one at 40.
+          password: crypto.randomUUID() + "!Aa9",
           user_metadata: { display_name: name },
         }),
       });
