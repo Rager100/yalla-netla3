@@ -372,6 +372,15 @@ class Repository {
     Set<Amenity>? amenities,
     int? wifiMbps,
     int? pricePerPerson,
+    String? name,
+    String? area,
+    PlaceCategory? category,
+    String? typeLabel,
+    int? priceLevel,
+    List<String>? tags,
+    List<Mood>? moods,
+    double? lat,
+    double? lng,
   }) async {
     final uploaded = <String>[];
     final urls = <String>[];
@@ -396,6 +405,15 @@ class Repository {
         if (amenities != null) 'amenities': [for (final a in amenities) a.name],
         if (wifiMbps != null) 'wifi_mbps': wifiMbps <= 0 ? null : wifiMbps,
         if (pricePerPerson != null) 'price_per_person': pricePerPerson <= 0 ? null : pricePerPerson,
+        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        if (area != null && area.trim().isNotEmpty) 'area': area.trim(),
+        if (category != null) 'category': category.name,
+        if (typeLabel != null && typeLabel.trim().isNotEmpty) 'type_label': typeLabel.trim(),
+        if (priceLevel != null) 'price_level': priceLevel.clamp(1, 3),
+        if (tags != null) 'tags': [for (final t in tags) if (t.trim().isNotEmpty) t.trim()],
+        if (moods != null) 'moods': [for (final m in moods) m.name],
+        if (lat != null) 'lat': lat,
+        if (lng != null) 'lng': lng,
       }).eq('id', placeId).select('id').single();
     } catch (e) {
       // A lost response may hide a successful write. Only roll back definite failures.
@@ -405,6 +423,10 @@ class Repository {
       rethrow;
     }
   }
+
+  /// Admin only: feature a venue on the home page, or hide/show it in the app.
+  Future<void> adminSetPlaceFlags(String placeId, {bool? featured, bool? active}) =>
+      _db.rpc('admin_set_place_flags', params: {'p_place': placeId, 'p_featured': featured, 'p_active': active});
 
   // ---------------------------------------------------------------- menus
   Future<List<MenuItem>> menu(String placeId) async {
