@@ -1,3 +1,4 @@
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -10,8 +11,16 @@ import 'package:yalla_netla3/l10n/tr.dart';
 
 class Demo extends Fake implements Repository {
   String? email;
+  bool limited = false;
+  @override
+  Future<void> verifyRecovery(String email, String input) async {
+    if (input.startsWith('http://localhost')) throw const FormatException();
+    throw const AuthException('Expired', code: 'otp_expired', statusCode: '403');
+  }
+
   @override
   Future<void> requestRecovery(String address) async {
+    if (limited) throw const AuthException('Slow down', statusCode: '429');
     email = address;
   }
 }
@@ -27,7 +36,8 @@ void main() {
   testWidgets('Reset request normalizes address and does not reveal account existence', (t) async {
     language.value = AppLanguage.en;
     final repo = Demo();
-    await t.pumpWidget(Provider<Repository>.value(value: repo, child: const MaterialApp(home: RecoveryPage())));
+    await t
+        .pumpWidget(Provider<Repository>.value(value: repo, child: const MaterialApp(home: RecoveryPage())));
     await t.tap(find.text('Send reset link'));
     await t.pumpAndSettle();
     expect(repo.email, isNull);
@@ -36,6 +46,27 @@ void main() {
     await t.pumpAndSettle();
     expect(repo.email, 'user@example.org');
     expect(find.textContaining('If your account exists'), findsOneWidget);
+    expect(find.text('Verify'), findsNothing);
+    expect(t.widget<TextButton>(find.byType(TextButton)).onPressed, isNull);
+    await t.tap(find.text('Enter a code or unused link'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'http://localhost:3000');
+    await t.tap(find.text('Verify'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('browser address'), findsOneWidget);
+    await t.enterText(find.byType(TextField), '123456');
+    await t.tap(find.text('Verify'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('already used'), findsOneWidget);
+    await t.pump(const Duration(seconds: 61));
+    await t.tap(find.text('Request another link'));
+    await t.pumpAndSettle();
+    repo.limited = true;
+    await t.tap(find.text('Send reset link'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Too many requests'), findsOneWidget);
+    expect(t.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    await t.pumpWidget(const SizedBox());
   });
   for (final lang in AppLanguage.values) {
     testWidgets('Management metrics and venue search $lang', (t) async {
