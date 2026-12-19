@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل استخدام Outly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#141414; --muted:#5f5a53; --navy:#0F2E8F; --lime:#D7F05A; --limeTint:#EEF8C4; --cream:#F7F2EA; --card:#FFFDF9; --line:#E7DFD2; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--cream); color:var(--ink); font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; font-size:16.5px; line-height:1.75; }
+  header { background:var(--navy); color:#fff; padding:34px 20px 26px; }
+  header .wrap, main, nav .wrap { max-width:760px; margin:0 auto; }
+  h1 { font-family:'El Messiri', serif; font-size:clamp(28px,6vw,38px); margin:0 0 4px; }
+  header p { margin:0; opacity:.85; }
+  nav { position:sticky; top:0; background:var(--cream); border-bottom:1px solid var(--line); z-index:2; }
+  nav .wrap { display:flex; gap:6px; padding:10px 16px; overflow-x:auto; }
+  nav button { font:inherit; font-weight:600; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:8px 14px; border-radius:20px; cursor:pointer; white-space:nowrap; }
+  nav button[aria-selected=true] { background:var(--navy); color:#fff; border-color:var(--navy); }
+  main { padding:18px 16px 60px; }
+  section[hidden] { display:none; }
+  .intro { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin-bottom:16px; }
+  .intro b { color:var(--navy); }
+  h2 { font-family:'El Messiri', serif; color:var(--navy); font-size:24px; margin:26px 0 10px; }
+  ol.steps { list-style:none; counter-reset:s; padding:0; margin:0; }
+  ol.steps > li { counter-increment:s; position:relative; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 16px 12px 16px; padding-inline-start:58px; margin-bottom:10px; }
+  ol.steps > li::before { content:counter(s); position:absolute; inset-inline-start:14px; top:12px; width:32px; height:32px; border-radius:50%; background:var(--navy); color:#fff; display:grid; place-items:center; font-weight:700; }
+  ol.steps > li b.t { display:block; font-size:17px; }
+  .path { display:inline-block; background:var(--limeTint); border-radius:8px; padding:0 8px; font-weight:600; }
+  ul.sub { margin:6px 0 0; padding-inline-start:20px; }
+  .note { border-inline-start:4px solid var(--lime); background:var(--card); padding:10px 14px; border-radius:10px; margin:12px 0; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:14px; overflow:hidden; border:1px solid var(--line); font-size:15px; }
+  th, td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:right; }
+  th { background:#EFE8DC; }
+  td:not(:first-child), th:not(:first-child) { text-align:center; }
+  .yes { color:#3f9a1f; font-weight:700; } .no { color:#b8ae9f; }
+  footer { color:var(--muted); font-size:13px; text-align:center; margin-top:30px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>دليل استخدام Outly</h1>
+  <p>خطوات واضحة لكل واحد: الزبون، صاحب المكان، ومالك التطبيق.</p>
+</div></header>
+<nav><div class="wrap" role="tablist">
+  <button role="tab" aria-selected="true" data-t="customer">الزبون</button>
+  <button role="tab" aria-selected="false" data-t="owner">صاحب المكان</button>
+  <button role="tab" aria-selected="false" data-t="admin">مالك التطبيق</button>
+  <button role="tab" aria-selected="false" data-t="who">منو يسوي شنو</button>
+</div></nav>
+<main>
+
+<section id="customer">
+  <div class="intro"><b>الزبون</b> هو أي واحد ينزّل التطبيق حتى يلگى وين يطلع. يگدر يتصفح بدون حساب، والحساب يحتاجه حتى يقيّم ويحجز ويجمع نقاط.</div>
+  <h2>البداية</h2>
+  <ol class="steps">
+    <li><b class="t">نزّل التطبيق وافتحه</b>تطلع الصفحة الرئيسية: أماكن مفتوحة هسة، عروض اليوم، وأقسام (مطاعم، كافيهات، ترفيه).</li>
+    <li><b class="t">سوّي حساب</b>من <span class="path">حسابي ← تسجيل الدخول</span>: بالإيميل، أو بحساب Apple. يوصلك إيميل تأكيد إذا سجلت بالإيميل.</li>
+    <li><b class="t">اختار اللغة</b>من <span class="path">حسابي ← الإعدادات</span> تختار عربي أو إنگليزي.</li>
+  </ol>
+  <h2>تلگى مكان</h2>
+  <ol class="steps">
+    <li><b class="t">دوّر</b>اكتب بالبحث اسم المكان أو نوع الأكل أو المنطقة، أو استخدم الفلاتر (مفتوح هسة، واي فاي، مولدة، باركينگ…).</li>
+    <li><b class="t">أو اسأل المساعد</b>دوس <span class="path">اسأل Outly</span> واكتب بالعراقي، مثلاً «كافيه هادي بالكرادة بيه واي فاي».</li>
+    <li><b class="t">أو شوف الخريطة</b>من تبويب <span class="path">الخريطة</span> تشوف الأماكن القريبة منك.</li>
+    <li><b class="t">افتح صفحة المكان</b>تشوف الصور، الأوقات، المنيو بالأسعار، الخدمات، التقييمات، وأزرار الاتصال والواتساب والاتجاهات.</li>
+  </ol>
+  <h2>تطلع وتستفاد</h2>
+  <ol class="steps">
+    <li><b class="t">احفظ المكان</b>دوس القلب، ويطلع عندك بـ<span class="path">حسابي ← المحفوظات والطلعات</span>.</li>
+    <li><b class="t">خذ عرض</b>من صفحة المكان أو الرئيسية دوس <span class="path">خذ الكود</span>، وورّي الكود للكاشير. يمسحه وتاخذ العرض و20 نقطة.</li>
+    <li><b class="t">احجز طاولة</b>زر <span class="path">احجز طاولة</span> يطلع بالأماكن اللي صاحبها منضم للتطبيق، ويحتاج 250 نقطة (مستوى «مستكشف»). المكان يأكد الحجز ويوصلك إشعار. إذا الحجز مو متاح، يطلع زر «اتصل بالمكان».</li>
+    <li><b class="t">قيّم بعد الزيارة</b>من تبويب <span class="path">قيّم</span>: نجوم، كلمتين عن تجربتك، وصورة أو فيديو. كل تقييم 20 نقطة، والصورة +10، والفيديو +30.</li>
+  </ol>
+  <h2>حماية وخصوصية</h2>
+  <ol class="steps">
+    <li><b class="t">بلّغ أو احظر</b>على أي تقييم مزعج دوس <span class="path">…</span> ← إبلاغ أو حظر. المحظور تختفي تقييماته عندك.</li>
+    <li><b class="t">احذف حسابك</b>متى ما تريد: <span class="path">حسابي ← الإعدادات ← حذف الحساب</span>. ينمسح كلشي.</li>
+  </ol>
+</section>
+
+<section id="owner" hidden>
+  <div class="intro"><b>صاحب المكان</b> (التاجر) هو اللي يدير صفحة مكانه: المعلومات، المنيو، العروض، الحجوزات، والرد على التقييمات. حسابه يسويه مالك التطبيق ويربطه بمكانه.</div>
+  <h2>البداية</h2>
+  <ol class="steps">
+    <li><b class="t">مالك التطبيق يسويلك الحساب</b>يرسلك إيميل بيه رابط. افتحه من تلفونك واختار كلمة مرور. (إذا عندك حساب أصلاً، يربطه بمكانك بإيميلك.)</li>
+    <li><b class="t">سجّل دخول</b>من <span class="path">حسابي ← تسجيل الدخول</span> بنفس الإيميل والرمز.</li>
+    <li><b class="t">افتح لوحتك</b><span class="path">حسابي ← إدارة مشروعي</span>. تشوف أرقام آخر 30 يوم: شگد واحد شاف مكانك، اتصل، راسلك، حجز، واستخدم عرضك.</li>
+  </ol>
+  <h2>كمّل صفحة مكانك (أول يوم)</h2>
+  <ol class="steps">
+    <li><b class="t">المعلومات</b>دوس <span class="path">تعديل</span>. تگدر تغيّر كلشي:
+      <ul class="sub"><li>الصور، الاسم، المنطقة، القسم، نوع المكان، ومستوى الأسعار.</li>
+      <li>أوقات الدوام لكل يوم، والأيام اللي تسد بيها.</li>
+      <li>الهاتف، الواتساب، والموقع على الخريطة.</li>
+      <li>الخدمات (واي فاي، مولدة، باركينگ…)، والأجواء، والكلمات اللي تميّز مكانك.</li></ul></li>
+    <li><b class="t">المنيو</b>تبويب <span class="path">المنيو ← أكلة جديدة</span>: الاسم، السعر بالدينار، والقسم. الزبون يحب يعرف شگد راح يدفع.</li>
+    <li><b class="t">أول عرض</b>تبويب <span class="path">العروض ← عرض جديد</span>، مثلاً «حلو ببلاش ويا الطلب». العرض يجيب زباين ويثبت إنهم جايين من Outly.</li>
+  </ol>
+  <h2>كل يوم</h2>
+  <ol class="steps">
+    <li><b class="t">أكد الحجوزات</b>تبويب <span class="path">الحجوزات</span>: دوس «أكّد» أو «اعتذر». الزبون يوصله إشعار.</li>
+    <li><b class="t">امسح أكواد العروض</b>لما يجيك زبون بكود، دوس <span class="path">امسح الكود</span> ووجّه الكاميرا على الكود، أو اكتبه بيدك.</li>
+    <li><b class="t">رد على التقييمات</b>قسم <span class="path">تقييمات تستنى ردك</span>: ردك يشوفه الكل، والرد الحلو يكسب زباين.</li>
+    <li><b class="t">ضيف فعالية</b>مباراة، موسيقى، افتتاح: من <span class="path">العروض ← فعالية جديدة</span>، وتطلع بالصفحة الرئيسية.</li>
+  </ol>
+  <div class="note">عندك موظفين؟ اطلب من مالك التطبيق يربطهم بمكانك كـ«موظف». الموظف يأكد الحجوزات ويمسح الأكواد بس، وما يغيّر المعلومات أو يشوف الأرقام.</div>
+</section>
+
+<section id="admin" hidden>
+  <div class="intro"><b>مالك التطبيق</b> هو إنت. تضيف الأماكن، تسوي حسابات أصحاب الأماكن وتربطهم، تتابع الأرقام، وتعالج البلاغات.</div>
+  <h2>افتح الإدارة</h2>
+  <ol class="steps">
+    <li><b class="t">سجّل دخول بحسابك</b>وروح <span class="path">حسابي ← إدارة تطبيق أوتلي</span>. هالزر يطلع لحسابك بس.</li>
+    <li><b class="t">النظرة العامة</b>تشوف: المستخدمين، الجدد هالأسبوع، الأماكن النشطة، الأماكن بدون مالك، حجوزات اليوم، البانتظار، والبلاغات المفتوحة.</li>
+  </ol>
+  <h2>ضيف مكان جديد</h2>
+  <ol class="steps">
+    <li><b class="t">إضافة مكان</b>من الإدارة دوس <span class="path">إضافة مكان</span>: الاسم، المنطقة، التصنيف، مستوى الأسعار، الهاتف، وحدد موقعه على الخريطة.</li>
+    <li><b class="t">كمّل معلوماته</b>افتح المكان ودوس <span class="path">تعديل المعلومات</span>: الصور، الأوقات، الخدمات، وكلشي ثاني. وتگدر تخليه «مميز بالصفحة الرئيسية».</li>
+  </ol>
+  <h2>اربط صاحب المكان</h2>
+  <ol class="steps">
+    <li><b class="t">إذا ما عنده حساب</b>دوس <span class="path">إنشاء حساب صاحب مشروع</span>: اسمه، إيميله، والمكان، بعدين «إنشاء وإرسال». يوصله إيميل يختار بيه كلمة مرور.</li>
+    <li><b class="t">إذا عنده حساب</b>دوس <span class="path">ربط حساب موجود</span>، دوّر بإيميله، اختار المكان والصلاحية (صاحب المكان أو موظف)، وثبّت.</li>
+    <li><b class="t">تأكد</b>بقائمة <span class="path">المالكين والموظفين</span> يطلع اسمه ويا مكانه. من هنا تگدر تشيله إذا احتجت.</li>
+    <li><b class="t">الحجز يشتغل لحاله</b>أول ما يأكد صاحب المكان إيميله، يطلع زر «احجز طاولة» بصفحة مكانه.</li>
+  </ol>
+  <h2>البلاغات (خلال 24 ساعة)</h2>
+  <ol class="steps">
+    <li><b class="t">شوف البلاغات</b>من الإدارة، قسم البلاغات: التقييم، منو بلّغ، والسبب.</li>
+    <li><b class="t">قرر</b>«احذف» التقييم، أو «أوقف» صاحبه عن النشر، أو «ارفض» البلاغ إذا ما بيه شي.</li>
+  </ol>
+  <div class="note">Apple تطلب معالجة البلاغات خلال 24 ساعة. شيّك عليها كل يوم.</div>
+</section>
+
+<section id="who" hidden>
+  <h2>منو يگدر يسوي شنو</h2>
+  <table>
+    <thead><tr><th>الشغلة</th><th>الزبون</th><th>الموظف</th><th>صاحب المكان</th><th>مالك التطبيق</th></tr></thead>
+    <tbody>
+      <tr><td>يتصفح ويقيّم ويحجز</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+      <tr><td>يأكد الحجوزات ويمسح الأكواد</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td></tr>
+      <tr><td>يعدّل معلومات المكان كلها</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+      <tr><td>المنيو والعروض والفعاليات والرد على التقييمات</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td><td class="no">—</td></tr>
+      <tr><td>يشوف أرقام المكان</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td><td class="no">—</td></tr>
+      <tr><td>يضيف أماكن ويربط أصحابها</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+      <tr><td>يخلي مكان مميز بالرئيسية</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+      <tr><td>يعالج البلاغات ويشوف أرقام التطبيق</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+    </tbody>
+  </table>
+  <div class="note">مالك التطبيق ما يشوف بيانات زباين أي مكان، إلا إذا ربط نفسه بالمكان.</div>
+</section>
+
+<footer>Outly · دليل الاستخدام</footer>
+</main>
+<script>
+  const tabs = document.querySelectorAll('nav button');
+  function show(id) {
+    tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.t === id));
+    document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== id);
+    window.scrollTo({ top: 0 });
+  }
+  tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.t)));
+</script>
+</body>
+</html>
