@@ -329,37 +329,37 @@ bool _hasAny(String text, List<String> words) => words.any((w) => text.contains(
 
 /// Understands requests like "اريد كافيه هادي بالمنصور بيه واي فاي ومفتوح هسة".
 AskQuery parseAsk(String text, Iterable<String> areas) {
-  final t = normalizeArabic(text);
+  final t = normalizeArabic(text.toLowerCase());
   final q = AskQuery();
-  if (_hasAny(t, ['كافيه', 'كوفي', 'قهوه', 'قهوة', 'كافي'])) {
+  if (_hasAny(t, ['كافيه', 'كوفي', 'قهوه', 'قهوة', 'كافي', 'cafe', 'café', 'coffee'])) {
     q.category = PlaceCategory.cafe;
-  } else if (_hasAny(t, ['مطعم', 'اكل', 'عشا', 'غدا', 'فطور', 'مشويات', 'شاورما', 'جوعان'])) {
+  } else if (_hasAny(t, ['مطعم', 'اكل', 'عشا', 'غدا', 'فطور', 'مشويات', 'شاورما', 'جوعان', 'مندي', 'كباب', 'برگر', 'برجر', 'بيتزا', 'سمك', 'مسگوف', 'restaurant', 'food', 'dinner', 'lunch', 'breakfast', 'eat', 'hungry', 'burger', 'pizza', 'grill'])) {
     q.category = PlaceCategory.restaurant;
-  } else if (_hasAny(t, ['العاب', 'لعب', 'ترفيه', 'بلايستيشن', 'بليارد'])) {
+  } else if (_hasAny(t, ['العاب', 'لعب', 'ترفيه', 'بلايستيشن', 'بليارد', 'سينما', 'مول', 'game', 'games', 'fun', 'cinema', 'mall', 'billiard', 'bowling'])) {
     q.category = PlaceCategory.entertainment;
   }
   const amenityWords = {
-    Amenity.wifi: ['واي فاي', 'وايفاي', 'انترنت', 'نت'],
-    Amenity.generator: ['مولده', 'كهرباء'],
-    Amenity.parking: ['باركينگ', 'باركنك', 'موقف', 'وقوف السياره'],
-    Amenity.family: ['عوائل', 'عائله', 'عائلي', 'اهلي', 'العائله'],
-    Amenity.outdoor: ['برا', 'خارجي', 'خارجيه', 'سطح', 'هوا'],
-    Amenity.shisha: ['اركيله', 'ارگيله', 'نركيله', 'شيشه'],
-    Amenity.outlets: ['شاحن', 'شحن', 'شواحن'],
-    Amenity.screen: ['مباراه', 'ماتش', 'كوره', 'الكلاسيكو', 'شاشه'],
-    Amenity.kids: ['اطفال', 'جهال', 'ولد', 'صغار'],
-    Amenity.prayer: ['صلاه', 'مصلى'],
+    Amenity.wifi: ['واي فاي', 'وايفاي', 'انترنت', 'wifi', 'wi-fi', 'internet'],
+    Amenity.generator: ['مولده', 'كهرباء', 'generator', 'power'],
+    Amenity.parking: ['باركينگ', 'باركنك', 'موقف', 'وقوف السياره', 'parking'],
+    Amenity.family: ['عوائل', 'عائله', 'عائلي', 'اهلي', 'العائله', 'family', 'families'],
+    Amenity.outdoor: ['برا', 'خارجي', 'خارجيه', 'سطح', 'outdoor', 'terrace', 'rooftop', 'garden'],
+    Amenity.shisha: ['اركيله', 'ارگيله', 'نركيله', 'شيشه', 'shisha', 'hookah', 'argileh'],
+    Amenity.outlets: ['شاحن', 'شحن', 'شواحن', 'charger', 'charging', 'outlet'],
+    Amenity.screen: ['مباراه', 'ماتش', 'كوره', 'الكلاسيكو', 'شاشه', 'match', 'football', 'screen'],
+    Amenity.kids: ['اطفال', 'جهال', 'صغار', 'kids', 'children'],
+    Amenity.prayer: ['صلاه', 'مصلى', 'prayer'],
   };
   amenityWords.forEach((a, words) {
     if (_hasAny(t, words)) q.amenities.add(a);
   });
-  if (_hasAny(t, ['هادي', 'هادئ', 'ادرس', 'دراسه', 'شغل', 'اشتغل'])) {
+  if (_hasAny(t, ['هادي', 'هادئ', 'ادرس', 'دراسه', 'شغل', 'اشتغل', 'quiet', 'study', 'work', 'laptop'])) {
     q.mood = Mood.work;
-  } else if (_hasAny(t, ['رومانسي', 'خطيبتي', 'زوجتي', 'مرتي', 'حبيبتي'])) {
+  } else if (_hasAny(t, ['رومانسي', 'خطيبتي', 'زوجتي', 'مرتي', 'حبيبتي', 'romantic', 'date', 'wife', 'girlfriend'])) {
     q.mood = Mood.romantic;
-  } else if (_hasAny(t, ['سهره', 'نسهر'])) {
+  } else if (_hasAny(t, ['سهره', 'نسهر', 'night out', 'late night'])) {
     q.mood = Mood.night;
-  } else if (_hasAny(t, ['ربع', 'شباب', 'اصدقائي', 'اصدقاء'])) {
+  } else if (_hasAny(t, ['ربع', 'شباب', 'اصدقائي', 'اصدقاء', 'friends', 'group'])) {
     q.mood = Mood.youth;
   } else if (q.amenities.contains(Amenity.family)) {
     q.mood = Mood.family;
@@ -373,8 +373,8 @@ AskQuery parseAsk(String text, Iterable<String> areas) {
       break;
     }
   }
-  q.openNow = _hasAny(t, ['مفتوح', 'هسه', 'الحين', 'الليله', 'لحد']);
-  q.cheap = _hasAny(t, ['رخيص', 'ميزانيه', 'مو غالي', 'اقتصادي', 'على قد']);
+  q.openNow = _hasAny(t, ['مفتوح', 'هسه', 'الحين', 'الليله', 'لحد', 'open now', 'open', 'tonight', 'right now']);
+  q.cheap = _hasAny(t, ['رخيص', 'ميزانيه', 'مو غالي', 'اقتصادي', 'على قد', 'cheap', 'budget', 'affordable']);
   return q;
 }
 
@@ -416,4 +416,44 @@ String? parseRedeemCode(String? raw) {
   final t = raw.trim();
   final m = RegExp(r'/redeem/([A-Za-z0-9]{4,10})/?$').firstMatch(t) ?? RegExp(r'^([A-Za-z0-9]{4,10})$').firstMatch(t);
   return m?.group(1)?.toUpperCase();
+}
+
+
+/// Words that carry no meaning for a place search.
+const _askStopWords = {
+  'اريد', 'ابي', 'ابغي', 'اكو', 'وين', 'شنو', 'بيه', 'بيها', 'مكان', 'اماكن', 'احسن', 'اطيب', 'يمكن', 'لو', 'من', 'على',
+  'الى', 'هذا', 'هاي', 'كلش', 'زين', 'حلو', 'want', 'where', 'what', 'place', 'places', 'best', 'good', 'with', 'the',
+  'and', 'for', 'near', 'some', 'any', 'baghdad', 'بغداد',
+};
+
+/// Places whose name, type, highlights, area or services contain the words of
+/// [text] (Arabic or English), most matching words first, then by rating.
+List<Place> textMatches(List<Place> all, String text) {
+  final words = normalizeArabic(text.toLowerCase())
+      .split(RegExp(r'[\s،,.?!؟]+'))
+      .map((w) => w.startsWith('بال') && w.length > 5 ? w.substring(3) : w)
+      .map((w) => w.startsWith('ال') && w.length > 4 ? w.substring(2) : w)
+      .where((w) => w.length >= 3 && !_askStopWords.contains(w))
+      .toSet();
+  if (words.isEmpty) return [];
+  final scored = <(Place, int)>[];
+  for (final p in all) {
+    final hay = normalizeArabic([
+      p.name, p.typeLabel, p.area, ...p.tags, p.category.label, p.category.singular, p.category.name,
+      for (final a in p.amenities) ...[a.label, a.name],
+      for (final m in p.moods) ...[m.label, m.name],
+    ].join(' ').toLowerCase());
+    final n = words.where(hay.contains).length;
+    if (n > 0) scored.add((p, n));
+  }
+  scored.sort((a, b) => a.$2 != b.$2 ? b.$2.compareTo(a.$2) : b.$1.rating.compareTo(a.$1.rating));
+  return [for (final s in scored) s.$1];
+}
+
+/// A sensible suggestion when a question names nothing we understand:
+/// the best-rated places that are open right now (or the best overall).
+List<Place> topPicks(List<Place> all, DateTime now, {int count = 3}) {
+  final byRating = [...all]..sort((a, b) => b.rating.compareTo(a.rating));
+  final open = byRating.where((p) => openStatus(p.hours, now).isOpen).toList();
+  return (open.isNotEmpty ? open : byRating).take(count).toList();
 }

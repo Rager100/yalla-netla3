@@ -362,4 +362,28 @@ void main() {
       expect(parseRedeemCode(null), isNull);
     });
   });
+
+  group('assistant without Claude', () {
+    test('understands English requests', () {
+      final q = parseAsk('quiet cafe with wifi open now', const []);
+      expect(q.category, PlaceCategory.cafe);
+      expect(q.amenities, contains(Amenity.wifi));
+      expect(q.mood, Mood.work);
+      expect(q.openNow, isTrue);
+    });
+    test('finds places by name, dish and highlights', () {
+      final places = [
+        _place('a', name: 'نارة', tags: const ['مشويات']),
+        _place('b', name: 'مندي حضرموت', cat: PlaceCategory.restaurant, tags: const ['مندي']),
+        _place('c', name: 'كافيه هادي'),
+      ];
+      expect(textMatches(places, 'وين أكل مندي؟').first.id, 'b');
+      expect(textMatches(places, 'اريد نارة').first.id, 'a');
+      expect(textMatches(places, 'اريد مكان حلو'), isEmpty);
+    });
+    test('always suggests something', () {
+      final places = [_place('a'), _place('b')];
+      expect(topPicks(places, DateTime(2026, 12, 11, 20)), isNotEmpty);
+    });
+  });
 }

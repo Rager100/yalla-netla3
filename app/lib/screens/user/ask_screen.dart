@@ -143,9 +143,18 @@ class _AskScreenState extends State<AskScreen> {
           : _Msg.bot(tr('هذني الجاي:'), events: e);
     } else {
       final parsed = parseAsk(q, app.places.map((p) => p.area).toSet());
+      final hits = textMatches(app.places, q);
       if (parsed.isEmpty) {
-        answer = _Msg.bot(
-            tr('ما فهمت عليك زين. جرّب تكتب نوع المكان والمنطقة، مثلاً: «مطعم عائلي بالمنصور بيه باركينگ».'));
+        // Nothing we parse (a name, a dish, a general "suggest something"): search the text, else suggest.
+        answer = hits.isNotEmpty
+            ? _Msg.bot(tr('هذني أقرب أماكن لسؤالك:'), places: hits.take(4).toList())
+            : _Msg.bot(tr('ما لگيت شي يطابق سؤالك بالضبط، بس هذني من أحسن الأماكن المفتوحة هسة:'),
+                places: topPicks(app.places, now));
+      } else if (hits.isNotEmpty && parsed.category == null && parsed.area == null) {
+        // "وين أكل مندي بيه باركينگ": the dish names the place better than the filters alone.
+        final filtered = answerAsk(hits, parsed, now);
+        answer = _Msg.bot(tr('هذني أقرب أماكن لسؤالك:'),
+            places: (filtered.places.isNotEmpty ? filtered.places : hits.take(4)).toList());
       } else {
         final found = answerAsk(app.places, parsed, now);
         final wanted = [

@@ -1,5 +1,7 @@
 /// English for every Arabic line in the app, keyed by the Arabic.
 const en = <String, String>{
+  'هذني أقرب أماكن لسؤالك:': "These are the closest matches:",
+  'ما لگيت شي يطابق سؤالك بالضبط، بس هذني من أحسن الأماكن المفتوحة هسة:': "Nothing matched exactly, but these are some of the best places open now:",
   'معلومات المكان': 'Venue details',
   'انحفظت المعلومات': 'Details saved',
   'اكتب اسم المكان والمنطقة': 'Enter the venue name and area',
