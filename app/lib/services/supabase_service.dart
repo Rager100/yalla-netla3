@@ -276,6 +276,33 @@ class Repository {
   // ---------------------------------------------------------------- venue owners
   // ---------------------------------------------------------------- admin
   Future<Map<String,dynamic>> managementSummary() async=> Map<String,dynamic>.from(await _db.rpc('management_summary'));
+  Future<String> adminAddPlace({
+    required String name, required String area, required PlaceCategory category,
+    required double lat, required double lng, required int price, required String phone,
+  }) async {
+    try {
+      return await _db.rpc('admin_add_place', params: {
+        'p_name': name, 'p_area': area, 'p_category': category.name,
+        'p_lat': lat, 'p_lng': lng, 'p_price': price, 'p_phone': phone,
+      }) as String;
+    } on PostgrestException catch (e) {
+      if (e.code == '23505') throw StateError('duplicate venue');
+      rethrow;
+    }
+  }
+
+  Future<String> adminCreateOwner({required String name, required String email, required String placeId}) async {
+    try {
+      final result = await _db.functions.invoke('create-venue-owner',
+          body: {'email': email, 'name': name, 'place_id': placeId});
+      return result.data['code'] as String;
+    } on FunctionException catch (e) {
+      final data = e.details;
+      if (data is Map && data['code'] is String) return data['code'] as String;
+      rethrow;
+    }
+  }
+
   Future<FoundAccount?> adminFindAccount(String email) async {
     final rows = await _db.rpc('admin_find_user', params: {'p_email': email}) as List<dynamic>;
     return rows.isEmpty ? null : FoundAccount.fromJson(rows.first as Map<String, dynamic>);

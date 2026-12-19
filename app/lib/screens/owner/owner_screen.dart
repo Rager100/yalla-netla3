@@ -1,3 +1,4 @@
+import 'provision.dart';
 import 'management.dart';
 import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
@@ -123,6 +124,13 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                                 icon: Icon(Icons.visibility_outlined, color: AppColors.accentInk),
                                 onPressed: () => context.push('/place/${place.id}'))
                         ])),
+                    if (app.profile?.isAdmin == true)
+                      DirectoryActions(selected: id, onAdded: (next) {
+                        _placeId = next;
+                        _tab = 0;
+                        refreshSummary();
+                        _load();
+                      }),
                     if(_summary!=null)ManagementPanel(data:_summary!,retry:refreshSummary,venues:memberships,selected:id,select:(v){_placeId=v;_tab=0;_load();}),
                     if (memberships.isEmpty && _summary==null)
                       EmptyNote(tr('حسابك مو مربوط بأي مكان.'), icon: AppIcons.building_2_fill)

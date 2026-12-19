@@ -54,6 +54,7 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Future<void> _find() async {
+    if (_searching || _saving) return;
     final email = _email.text.trim();
     if (email.isEmpty) return;
     FocusScope.of(context).unfocus();
@@ -64,10 +65,10 @@ class _AdminScreenState extends State<AdminScreen> {
     });
     try {
       final found = await repoOf(context).adminFindAccount(email);
-      if (!mounted) return;
+      if (!mounted || email != _email.text.trim()) return;
       setState(() {
         _account = found;
-        _accountNote = found == null ? tr('ماكو حساب بهذا الإيميل. خلّي صاحب المكان يسوّي حساب بالتطبيق أول.') : null;
+        _accountNote = found == null ? (isEn ? 'No account. Use Create owner account in the dashboard.' : 'ماكو حساب. اختار «إنشاء حساب صاحب مشروع» من لوحة الإدارة.') : null;
       });
     } catch (e) {
       if (mounted) toastError(context, e);
@@ -150,7 +151,7 @@ class _AdminScreenState extends State<AdminScreen> {
       children: [const SafetyListButton(admin:true),
         _section(
           header: Text(tr('خلّي حساب صاحب مكان')),
-          footer: Text(tr('صاحب المكان يسوّي حساب بالتطبيق أول، وبعدين تدوّر عليه بإيميله هنا.')),
+          footer: Text(isEn ? 'Search by email to link an existing account.' : 'دوّر بالإيميل حتى تربط حساب موجود.'),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -159,6 +160,12 @@ class _AdminScreenState extends State<AdminScreen> {
                   Expanded(
                     child: CupertinoTextField(
                       controller: _email,
+                      enabled: !_saving,
+                      onChanged: (_) => setState(() {
+                        _account = null;
+                        _place = null;
+                        _accountNote = null;
+                      }),
                       placeholder: tr('إيميل الحساب'),
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
