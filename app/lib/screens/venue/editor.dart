@@ -238,18 +238,6 @@ class _VenueFormState extends State<_VenueForm> {
             value: _featured,
             onChanged: _busy ? null : (v) => _setFlag(featured: v),
           ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(tr('إخفاء المكان من التطبيق'), style: TextStyle(color: AppColors.danger)),
-            subtitle: Text(tr('يختفي عن الزباين. ترجعه من لوحة الإدارة.')),
-            onTap: _busy
-                ? null
-                : () async {
-                    final ok = await confirmDestructive(context,
-                        title: trf('تخفي «{0}»؟', [p.name]), action: tr('أخفيه'));
-                    if (ok) await _setFlag(active: false);
-                  },
-          ),
         ],
 
         const SizedBox(height: 24),
