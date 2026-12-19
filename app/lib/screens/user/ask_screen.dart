@@ -345,7 +345,7 @@ class _Bubble extends StatelessWidget {
               child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 340), child: EventCard(event: e)),
             ),
-          if (first != null)
+          if (first != null && first.acceptsBookings)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: OutlinedButton(

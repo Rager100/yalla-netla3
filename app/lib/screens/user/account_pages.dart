@@ -454,12 +454,15 @@ class BookingsScreen extends StatefulWidget {
 class _BookingsScreenState extends State<BookingsScreen> {
   Future<List<Booking>>? _future;
   String? _viewer;
+  int? _bookingRevision;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final viewer = context.watch<AppState>().viewerId;
-    if (_viewer != viewer) {
+    final app = context.watch<AppState>();
+    final viewer = app.viewerId;
+    if (_viewer != viewer || _bookingRevision != app.bookingRevision) {
+      _bookingRevision = app.bookingRevision;
       _viewer = viewer;
       _future = viewer != null ? repoOf(context).myBookings() : null;
     }
@@ -472,10 +475,11 @@ class _BookingsScreenState extends State<BookingsScreen> {
         title: trf('تلغي حجزك بـ{0}؟', [(b.placeName ?? tr('المكان'))]), action: tr('إلغاء الحجز'))) return;
     if (!mounted) return;
     try {
+      final app = context.read<AppState>();
       await repoOf(context).setBookingStatus(b.id, BookingStatus.cancelled);
+      app.bookingsChanged();
       if (!mounted) return;
       toast(context, tr('انلغى الحجز'));
-      _reload();
     } catch (e) {
       if (mounted) toastError(context, e);
     }
@@ -507,7 +511,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
               final list = snap.data ?? const <Booking>[];
               if (list.isEmpty) {
                 return _section(children: [
-                  EmptyNote(tr('ماكو حجوزات بعد. احجز طاولة من صفحة أي مكان، ببلاش.'), icon: AppIcons.ticket),
+                  EmptyNote(isEn ? 'Book a table at participating venues.' : 'ماكو حجوزات بعد. تگدر تحجز من صفحة الأماكن المشتركة بالحجز.', icon: AppIcons.ticket),
                   _Row(
                     title:
                         Text(tr('دوّر على مكان'), style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
@@ -515,7 +519,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                   ),
                 ]);
               }
-              final today = dateOnly(DateTime.now());
+              final today = dateOnly(baghdadNow());
               bool active(Booking b) => b.status != BookingStatus.cancelled && !b.date.isBefore(today);
               int byTime(Booking a, Booking b) {
                 final d = a.date.compareTo(b.date);
@@ -547,7 +551,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
 
   Widget _bookingRow(Booking b, {bool cancellable = false}) => _Row(
         label: b.placeName,
-        onTap: () => context.push('/place/${b.placeId}'),
+        onTap: context.read<AppState>().placeById(b.placeId) == null ? null : () => context.push('/place/${b.placeId}'),
         title: Text(b.placeName ?? tr('مكان'), style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -33,11 +33,12 @@ class _Counts {
 class _AccountScreenState extends State<AccountScreen> {
   Future<_Counts>? _counts;
   String? _viewer;
+  int? _bookingRevision;
 
   Future<_Counts> _loadCounts() async {
     final repo = repoOf(context);
     final r = await Future.wait([repo.myReviews(), repo.following(), repo.myBookings()]);
-    final today = dateOnly(DateTime.now());
+    final today = dateOnly(baghdadNow());
     final upcoming =
         (r[2] as List<Booking>).where((b) => b.status != BookingStatus.cancelled && !b.date.isBefore(today)).length;
     return _Counts(reviews: r[0].length, friends: r[1].length, upcoming: upcoming);
@@ -46,8 +47,10 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final viewer = context.watch<AppState>().viewerId;
-    if (_viewer != viewer) {
+    final app = context.watch<AppState>();
+    final viewer = app.viewerId;
+    if (_viewer != viewer || _bookingRevision != app.bookingRevision) {
+      _bookingRevision = app.bookingRevision;
       _viewer = viewer;
       _counts = viewer != null ? _loadCounts() : null;
     }
@@ -129,9 +132,15 @@ class _AccountScreenState extends State<AccountScreen> {
               child: Material(
                   type: MaterialType.transparency,
                   child: Column(children: [
-                    if (profile?.isAdmin == true || app.memberships.isNotEmpty)
-                      _row(Icons.storefront, profile?.isAdmin==true ? (isEn?'Management dashboard':'لوحة الإدارة') : (isEn ? 'Venue dashboard' : 'لوحة مالك المكان'), () => context.push('/owner'),
-                          subtitle: profile?.isAdmin==true ? (isEn?'Outly and venues':'اوتلي والأماكن') : app.memberships.map((m) => m.placeName).join('، ')),
+                    if (profile?.isAdmin == true)
+                      _row(Icons.admin_panel_settings_outlined, isEn?'Outly administration':'إدارة تطبيق أوتلي',
+                          () => _open('/account/management'),
+                          subtitle:isEn?'Directory, access and reports':'الأماكن والحسابات والبلاغات'),
+                    if (app.memberships.isNotEmpty)
+                      _row(Icons.storefront, app.memberships.any((m)=>m.role=='owner')
+                          ? (isEn?'My business':'إدارة مشروعي') : (isEn?'Staff desk':'لوحة الموظف'),
+                          () => _open('/owner'),
+                          subtitle:app.memberships.map((m) => m.placeName).join('، ')),
                     _row(Icons.bookmark_border, isEn ? 'Saved places & trips' : 'المحفوظات والطلعات',
                         () => context.go('/trips')),
                     _row(Icons.rate_review_outlined, isEn ? 'Review a place' : 'قيّم مكان', () => context.go('/review')),
@@ -154,7 +163,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     onRefresh: () async {
                       final c = _loadCounts();
                       setState(() => _counts = c);
-                      await Future.wait([app.refreshProfile(), c]);
+                      await Future.wait([app.refreshProfile(), app.refreshMemberships(), c]);
                     },
                     child: content)));
   }

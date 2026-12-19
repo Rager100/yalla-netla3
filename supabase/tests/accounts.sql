@@ -25,8 +25,9 @@ end;
 $$;
 update public.profiles set points=250 where id=current_setting('test.guest')::uuid;
 select set_config('test.friend_code',friend_code,true) from public.profiles where id=current_setting('test.member')::uuid;
-insert into public.place_members(place_id,user_id,role) values('grill-karrada',current_setting('test.member')::uuid,'staff');
-insert into public.offers(id,place_id,title) values(current_setting('test.offer')::uuid,'grill-karrada','Visit');
+update auth.users set email_confirmed_at=now() where id=current_setting('test.member')::uuid;
+insert into public.place_members(place_id,user_id,role) values('nara-zayouna',current_setting('test.member')::uuid,'owner');
+insert into public.offers(id,place_id,title) values(current_setting('test.offer')::uuid,'nara-zayouna','Visit');
 set local role authenticated;
 select set_config('request.jwt.claim.sub',current_setting('test.guest'),true);
 do $$
@@ -49,16 +50,16 @@ begin
   assert not exists(select from public.followed_profiles()), 'initial contacts';
   insert into public.follows(followee_id) values(current_setting('test.member')::uuid);
   assert (select count(*)=1 and bool_and(id=current_setting('test.member')::uuid) from public.followed_profiles()), 'followed contact';
-  insert into public.favorites(place_id) values('grill-karrada');
+  insert into public.favorites(place_id) values('nara-zayouna');
   insert into public.saved_lists(name) values('weekend');
-  perform public.create_trip('route',current_date+1,array['tigris-cafe','grill-karrada']);
+  perform public.create_trip('route',current_date+1,array['mandi-hadramout-zayouna','nara-zayouna']);
   assert (select count(*)=2 from public.trip_stops), 'trip stops';
   assert public.ask_quota()=1, 'initial quota';
   assert public.ask_quota()=2, 'quota increments';
-  insert into public.bookings(place_id,booking_date,booking_time,people) values('grill-karrada',current_date+1,'20:00',2);
-  assert (select status='pending' from public.bookings where place_id='grill-karrada'), 'booking at threshold';
-  assert not exists(select from public.booking_guest_names('grill-karrada')), 'nonstaff guest privacy';
-  insert into public.reviews(place_id,rating,body) values('grill-karrada',5,'Excellent visit');
+  insert into public.bookings(place_id,booking_date,booking_time,people) values('nara-zayouna',current_date+1,'20:00',2);
+  assert (select status='pending' from public.bookings where place_id='nara-zayouna'), 'booking at threshold';
+  assert not exists(select from public.booking_guest_names('nara-zayouna')), 'nonstaff guest privacy';
+  insert into public.reviews(place_id,rating,body) values('nara-zayouna',5,'Excellent visit');
   assert (select points=270 from public.profiles), 'review credit';
   assert (select author_name='Dana A' from public.reviews where user_id=auth.uid()), 'public review name';
   perform set_config('test.code',(public.claim_offer(current_setting('test.offer')::uuid)).code,true);
@@ -76,7 +77,7 @@ begin
   assert not exists(select from public.followed_profiles()), 'unrelated contacts';
   begin
     insert into public.bookings(user_id,place_id,booking_date,booking_time,people)
-      values(current_setting('test.guest')::uuid,'grill-karrada',current_date+1,'20:00',2);
+      values(current_setting('test.guest')::uuid,'nara-zayouna',current_date+1,'20:00',2);
     assert false, 'eligibility must follow actual guest';
   exception when raise_exception then
     assert sqlerrm like '%250%', 'wrong booking error';
@@ -86,12 +87,12 @@ $$;
 select set_config('request.jwt.claim.sub',current_setting('test.member'),true);
 do $$
 begin
-  insert into public.menu_items(place_id,name,price) values ('grill-karrada','Lunch',15000);
-  assert exists(select from public.menu_items where place_id='grill-karrada' and name='Lunch'), 'venue menu';
-  insert into public.events(place_id,title,starts_at) values('grill-karrada','Music night',now()+interval '1 day');
-  assert exists(select from public.events where title='Music night' and place_id='grill-karrada'), 'venue events';
-  assert (select display_name='Dana A' from public.booking_guest_names('grill-karrada') where id=current_setting('test.guest')::uuid), 'staff name';
-  assert not exists(select from public.booking_guest_names('tigris-cafe')), 'other venue';
+  insert into public.menu_items(place_id,name,price) values ('nara-zayouna','Lunch',15000);
+  assert exists(select from public.menu_items where place_id='nara-zayouna' and name='Lunch'), 'venue menu';
+  insert into public.events(place_id,title,starts_at) values('nara-zayouna','Music night',now()+interval '1 day');
+  assert exists(select from public.events where title='Music night' and place_id='nara-zayouna'), 'venue events';
+  assert (select display_name='Dana A' from public.booking_guest_names('nara-zayouna') where id=current_setting('test.guest')::uuid), 'staff name';
+  assert not exists(select from public.booking_guest_names('mandi-hadramout-zayouna')), 'other venue';
   update public.bookings set status='confirmed' where user_id=current_setting('test.guest')::uuid;
   assert found, 'staff confirmation';
   assert public.peek_code(current_setting('test.code'))->>'customer'='Dana A', 'preview code';
@@ -127,10 +128,10 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub',current_setting('test.other'),true);
 do $$
 begin
-  perform public.admin_set_member(current_setting('test.member')::uuid,'tigris-cafe','owner');
-  assert exists(select from public.admin_members() where user_id=current_setting('test.member')::uuid and place_id='tigris-cafe' and role='owner'), 'admin appoint';
-  perform public.admin_remove_member(current_setting('test.member')::uuid,'tigris-cafe');
-  assert not exists(select from public.admin_members() where user_id=current_setting('test.member')::uuid and place_id='tigris-cafe'), 'admin remove';
+  perform public.admin_set_member(current_setting('test.member')::uuid,'mandi-hadramout-zayouna','owner');
+  assert exists(select from public.admin_members() where user_id=current_setting('test.member')::uuid and place_id='mandi-hadramout-zayouna' and role='owner'), 'admin appoint';
+  perform public.admin_remove_member(current_setting('test.member')::uuid,'mandi-hadramout-zayouna');
+  assert not exists(select from public.admin_members() where user_id=current_setting('test.member')::uuid and place_id='mandi-hadramout-zayouna'), 'admin remove';
 end;
 $$;
 rollback;

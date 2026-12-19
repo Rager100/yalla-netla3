@@ -96,13 +96,26 @@ class Repository {
   }
 
   // ---------------------------------------------------------------- places
+  // During a rolling deployment, keep discovery working on the previous
+  // schema. Missing booking eligibility must never enable a booking.
+  Future<T> _readVenue<T>(Future<T> Function(String) read) async {
+    try {
+      return await read('*,accepts_bookings');
+    } on PostgrestException catch (e) {
+      if (!e.message.contains('accepts_bookings') ||
+          !const {'42703', 'PGRST204'}.contains(e.code)) rethrow;
+      return read('*');
+    }
+  }
+
   Future<List<Place>> places() async {
-    final rows = await _db.from('places').select().eq('is_active', true).order('featured', ascending: false).order('rating', ascending: false);
+    final rows = await _readVenue((columns) => _db.from('places').select(columns)
+        .eq('is_active', true).order('featured', ascending: false).order('rating', ascending: false));
     return rows.map(Place.fromJson).toList();
   }
 
   Future<Place> place(String id) async {
-    final row = await _db.from('places').select().eq('id', id).single();
+    final row = await _readVenue((columns) => _db.from('places').select(columns).eq('id', id).single());
     return Place.fromJson(row);
   }
 
@@ -270,8 +283,11 @@ class Repository {
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       });
 
-  Future<void> setBookingStatus(String id, BookingStatus status) =>
-      _db.from('bookings').update({'status': status.name}).eq('id', id);
+  Future<void> setBookingStatus(String id, BookingStatus status) async {
+    var write = _db.from('bookings').update({'status': status.name}).eq('id', id);
+    if (status == BookingStatus.confirmed) write = write.eq('status','pending');
+    await write.select('id').single();
+  }
 
   // ---------------------------------------------------------------- venue owners
   // ---------------------------------------------------------------- admin
@@ -322,7 +338,8 @@ class Repository {
   Future<List<Membership>> myMemberships() async {
     final uid = currentUser?.id;
     if (uid == null) return [];
-    final rows = await _db.from('place_members').select('place_id, role, places(name)').eq('user_id', uid);
+    final rows = await _db.from('place_members').select('place_id, role, places!inner(name)')
+        .eq('user_id', uid).eq('places.is_active', true);
     return rows.map(Membership.fromJson).toList();
   }
 
@@ -332,7 +349,7 @@ class Repository {
         .from('bookings')
         .select('*, places(name)')
         .eq('place_id', placeId)
-        .gte('booking_date', isoDate(DateTime.now().toUtc().add(const Duration(hours: 3))))
+        .gte('booking_date', isoDate(baghdadNow()))
         .order('booking_date')
         .order('booking_time');
     final bookings = rows.map(Booking.fromJson).toList();
@@ -406,7 +423,9 @@ class Repository {
         'position': DateTime.now().millisecondsSinceEpoch ~/ 1000 % 30000,
       });
 
-  Future<void> deleteMenuItem(String id) => _db.from('menu_items').delete().eq('id', id);
+  Future<void> deleteMenuItem(String id) async {
+    await _db.from('menu_items').delete().eq('id', id).select('id').single();
+  }
 
   // ---------------------------------------------------------------- offers & codes
   Future<List<Offer>> offers({String? placeId}) async {
@@ -426,7 +445,9 @@ class Repository {
         'ends_at': DateTime.now().add(Duration(days: days)).toUtc().toIso8601String(),
       });
 
-  Future<void> endOffer(String id) => _db.from('offers').update({'active': false}).eq('id', id);
+  Future<void> endOffer(String id) async {
+    await _db.from('offers').update({'active': false}).eq('id', id).select('id').single();
+  }
 
   /// A code for the cashier (reuses one that is still valid).
   Future<Redemption> claimOffer(String offerId) async {
@@ -466,7 +487,9 @@ class Repository {
         'starts_at': startsAt.toUtc().toIso8601String(),
       });
 
-  Future<void> deleteEvent(String id) => _db.from('events').delete().eq('id', id);
+  Future<void> deleteEvent(String id) async {
+    await _db.from('events').delete().eq('id', id).select('id').single();
+  }
 
   // ---------------------------------------------------------------- analytics & owner tools
   /// Fire-and-forget: a tap the venue sees in its monthly numbers.

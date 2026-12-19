@@ -37,7 +37,9 @@ class FieldLabel extends StatelessWidget {
 
 /// Horizontal strip of the next [days] days: "اليوم", "باچر", then weekday names.
 class DayStrip extends StatelessWidget {
-  const DayStrip({super.key, required this.selected, required this.onChanged, this.days = 14});
+  const DayStrip({super.key, required this.selected, required this.onChanged, this.days = 14, this.start});
+
+  final DateTime? start;
 
   final DateTime selected;
   final ValueChanged<DateTime> onChanged;
@@ -45,7 +47,7 @@ class DayStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = dateOnly(DateTime.now());
+    final today = dateOnly(start ?? DateTime.now());
     final sel = dateOnly(selected);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -548,6 +550,7 @@ class _MediaTile extends StatelessWidget {
 
 /// Table booking form. Returns true when a booking was created.
 Future<bool?> showBookingSheet(BuildContext context, Place place, {DateTime? day, String? note}) async {
+  if (!place.acceptsBookings) return null;
   if (!await requireSignIn(context) || !context.mounted) return null;
   final points = context.read<AppState>().profile?.points ?? 0;
   if (points < Points.bookingMin) {
@@ -625,12 +628,18 @@ class _BookingFormState extends State<_BookingForm> {
   @override
   void initState() {
     super.initState();
-    final today = dateOnly(DateTime.now());
+    final today = dateOnly(baghdadNow());
     final asked = widget.day == null ? null : dateOnly(widget.day!);
-    // Too late for today? Start from tomorrow.
-    _date = asked != null && !asked.isBefore(today)
-        ? asked
-        : (_slots.any((s) => !_isPast(today, s)) ? today : today.add(const Duration(days: 1)));
+    _date = asked != null && !asked.isBefore(today) ? asked : today;
+    if (asked == null) {
+      for (var i = 0; i < 14; i++) {
+        final candidate = DateTime(today.year, today.month, today.day + i);
+        if (_defaultSlot(candidate) != null) {
+          _date = candidate;
+          break;
+        }
+      }
+    }
     _time = _defaultSlot(_date);
     final n = widget.note;
     if (n != null) _note.text = n;
@@ -642,26 +651,26 @@ class _BookingFormState extends State<_BookingForm> {
     super.dispose();
   }
 
-  /// Slots less than 30 minutes away can't be booked.
-  bool _isPast(DateTime day, String slot) {
-    final now = DateTime.now();
-    if (dateOnly(day) != dateOnly(now)) return false;
-    final parts = slot.split(':');
-    final at = DateTime(day.year, day.month, day.day, int.parse(parts[0]), int.parse(parts[1]));
-    return at.isBefore(now.add(const Duration(minutes: 30)));
-  }
+  bool _unavailable(DateTime day, String slot) =>
+      !canRequestSlot(widget.place.hours, day, slot, baghdadNow());
 
   String? _defaultSlot(DateTime day) {
-    final open = _slots.where((s) => !_isPast(day, s)).toList();
+    final open = _slots.where((s) => !_unavailable(day, s)).toList();
     if (open.isEmpty) return null;
     return open.contains('20:00') ? '20:00' : open.first;
   }
 
   Future<void> _submit() async {
     final time = _time;
-    if (time == null) return;
+    if (time == null || _busy) return;
+    if (_unavailable(_date, time)) {
+      setState(() => _time = _defaultSlot(_date));
+      toast(context, isEn ? 'Please choose a new time.' : 'اختار موعد جديد.');
+      return;
+    }
     setState(() => _busy = true);
     try {
+      final app = context.read<AppState>();
       await repoOf(context).createBooking(
             placeId: widget.place.id,
             date: _date,
@@ -669,6 +678,7 @@ class _BookingFormState extends State<_BookingForm> {
             people: _people,
             note: _note.text,
           );
+      app.bookingsChanged();
       HapticFeedback.mediumImpact();
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
@@ -703,21 +713,24 @@ class _BookingFormState extends State<_BookingForm> {
         ),
         FieldLabel(tr('اليوم')),
         DayStrip(
+          start: baghdadNow(),
           selected: _date,
           onChanged: (d) => setState(() {
             _date = d;
             final t = _time;
-            if (t == null || _isPast(d, t)) _time = _defaultSlot(d);
+            if (t == null || _unavailable(d, t)) _time = _defaultSlot(d);
           }),
         ),
-        FieldLabel(tr('الساعة')),
+        FieldLabel(isEn ? 'Time in Baghdad' : 'الساعة بتوقيت بغداد'),
+        if (_time == null)
+          Text(isEn ? 'No available times. Choose another day.' : 'ماكو مواعيد متاحة. اختار يوم ثاني.', style: Txt.secondary),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             for (final s in _slots)
               Builder(builder: (context) {
-                final past = _isPast(_date, s);
+                final past = _unavailable(_date, s);
                 final active = s == _time;
                 return Opacity(
                   opacity: past ? 0.35 : 1,
@@ -773,11 +786,11 @@ class _BookingFormState extends State<_BookingForm> {
           onPressed: _busy || _time == null ? null : _submit,
           child: _busyOr(
             _busy,
-            _time == null ? tr('اختار ساعة') : trf('أكّد الحجز · {0}', [(formatTime12(_time!))]),
+            _time == null ? tr('اختار ساعة') : (isEn ? 'Request booking · ${formatTime12(_time!)}' : 'أرسل طلب الحجز · ${formatTime12(_time!)}'),
           ),
         ),
         const SizedBox(height: 10),
-        Text(tr('الحجز ببلاش. المكان يأكده ويوصلك إشعار.'), style: Txt.footnote, textAlign: TextAlign.center),
+        Text(isEn ? 'This is a request. Check My bookings for confirmation.' : 'هذا طلب حجز. تابع التأكيد من حسابي ← حجوزاتي.', style: Txt.footnote, textAlign: TextAlign.center),
       ],
     );
   }
@@ -1361,11 +1374,11 @@ class EventCard extends StatelessWidget {
                     Text(event.title, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
                     Text(place?.name ?? '', style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 6),
-                    if (place != null)
+                    if (place != null && place.acceptsBookings)
                       Tappable(
                         label: trf('احجز مكان لـ{0}', [(event.title)]),
                         onTap: () async {
-                          final ok = await showBookingSheet(context, place, day: event.startsAt, note: trf('للـ{0}: {1}', [(event.kind.label), (event.title)]));
+                          final ok = await showBookingSheet(context, place, day: baghdadTime(event.startsAt), note: trf('للـ{0}: {1}', [(event.kind.label), (event.title)]));
                           if (ok == true && context.mounted) toast(context, tr('انرسل طلب الحجز'));
                         },
                         child: Container(

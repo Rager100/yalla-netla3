@@ -4,7 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:provider/provider.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/state/app_state.dart';
-import 'package:yalla_netla3/screens/owner/provision.dart';
+import 'package:yalla_netla3/screens/admin/provision.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/l10n/tr.dart';

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:yalla_netla3/screens/auth/recovery.dart';
-import 'package:yalla_netla3/screens/owner/management.dart';
+import 'package:yalla_netla3/screens/admin/management.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/config.dart';
@@ -87,9 +87,9 @@ void main() {
                             'users': 75
                           }),
                           retry: () {},
-                          venues: const [
-                            Membership(placeId: '1', placeName: 'River', role: 'owner'),
-                            Membership(placeId: '2', placeName: 'Garden', role: 'owner')
+                          venues: [
+                            Place.fromJson({'id':'1','name':'River','area':'A','category':'cafe','type_label':'Cafe'}),
+                            Place.fromJson({'id':'2','name':'Garden','area':'B','category':'cafe','type_label':'Cafe'})
                           ],
                           selected: '1',
                           select: (id) => selected = id))))));

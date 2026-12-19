@@ -44,7 +44,7 @@ select set_config('request.jwt.claim.sub',current_setting('test.other'),true);
 do $$ begin
  assert not exists(select from public.content_reports);
  assert exists(select from public.reviews where id=current_setting('test.review')::uuid);
- assert private.is_place_member('grill-karrada');
+ assert not private.is_place_member('nara-zayouna'), 'administrator has no implicit membership';
  assert (public.management_summary()->>'reports')::int=1;
  perform public.admin_handle_report((select id from public.admin_reports()),'suspend');
  assert not exists(select from public.reviews where id=current_setting('test.review')::uuid);

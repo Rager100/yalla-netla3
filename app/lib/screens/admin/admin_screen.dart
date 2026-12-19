@@ -1,4 +1,3 @@
-import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -12,11 +11,10 @@ import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
 
-/// حسابي ← إدارة التطبيق: the admin makes an account the owner (or staff) of a
-/// place, or takes it back. An owner then sees «لوحة المطعم» in their own حسابي;
-/// customers and owners use the same app, only this link differs.
+/// An administrator assigns or removes a venue role without changing the account type.
 class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key});
+  const AdminScreen({super.key, this.initialVenue});
+  final String? initialVenue;
 
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -36,6 +34,8 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   void initState() {
     super.initState();
+    final id = widget.initialVenue;
+    if (id != null) _place = context.read<AppState>().placeById(id);
     _members = repoOf(context).adminMembers();
     _query.addListener(() => setState(() {}));
   }
@@ -68,7 +68,11 @@ class _AdminScreenState extends State<AdminScreen> {
       if (!mounted || email != _email.text.trim()) return;
       setState(() {
         _account = found;
-        _accountNote = found == null ? (isEn ? 'No account. Use Create owner account in the dashboard.' : 'ماكو حساب. اختار «إنشاء حساب صاحب مشروع» من لوحة الإدارة.') : null;
+        _accountNote = found == null
+            ? (isEn
+                ? 'No account. Use Create owner account in the dashboard.'
+                : 'ماكو حساب. اختار «إنشاء حساب صاحب مشروع» من لوحة الإدارة.')
+            : null;
       });
     } catch (e) {
       if (mounted) toastError(context, e);
@@ -80,21 +84,25 @@ class _AdminScreenState extends State<AdminScreen> {
   Future<void> _save() async {
     final account = _account;
     final place = _place;
-    if (account == null || place == null) return;
+    if (account == null || place == null || _saving) return;
+    final owner = _role == 0;
     setState(() => _saving = true);
     final app = context.read<AppState>();
     try {
-      await repoOf(context).adminSetMember(userId: account.id, placeId: place.id, role: _role == 0 ? 'owner' : 'staff');
+      await repoOf(context)
+          .adminSetMember(userId: account.id, placeId: place.id, role: owner ? 'owner' : 'staff');
       if (account.id == app.profile?.id) await app.refreshMemberships();
       if (!mounted) return;
-      toast(context, trf('{0} صار {1} {2}', [(account.name), (_role == 0 ? tr('صاحب') : tr('موظف بـ')), (place.name)]));
+      toast(context,
+          trf('{0} صار {1} {2}', [(account.name), (owner ? tr('صاحب') : tr('موظف بـ')), (place.name)]));
       setState(() {
         _account = null;
         _place = null;
         _email.clear();
         _query.clear();
       });
-      await _reload();
+      await app.refreshPlaces();
+      if (mounted) await _reload();
     } catch (e) {
       if (mounted) toastError(context, e);
     } finally {
@@ -106,7 +114,9 @@ class _AdminScreenState extends State<AdminScreen> {
     final ok = await confirmDestructive(
       context,
       title: trf('تشيل {0} من {1}؟', [(m.name), (m.placeName)]),
-      message: tr('راح تختفي «لوحة المطعم» من حسابه، وصفحة المكان تبقى.'),
+      message: isEn
+          ? 'Access to this venue will be removed. If no active team remains, online bookings will stop.'
+          : 'راح تنشال صلاحية هذا المكان من حسابه. إذا ما بقى أحد يستلم الطلبات يتوقّف الحجز عبر التطبيق.',
       action: tr('شيله'),
     );
     if (!ok || !mounted) return;
@@ -115,13 +125,15 @@ class _AdminScreenState extends State<AdminScreen> {
       await repoOf(context).adminRemoveMember(userId: m.userId, placeId: m.placeId);
       if (m.userId == app.profile?.id) await app.refreshMemberships();
       if (mounted) toast(context, trf('انشال {0} من {1}', [(m.name), (m.placeName)]));
-      await _reload();
+      await app.refreshPlaces();
+      if (mounted) await _reload();
     } catch (e) {
       if (mounted) toastError(context, e);
     }
   }
 
-  Widget _section({Widget? header, Widget? footer, required List<Widget> children}) => CupertinoListSection.insetGrouped(
+  Widget _section({Widget? header, Widget? footer, required List<Widget> children}) =>
+      CupertinoListSection.insetGrouped(
         backgroundColor: AppColors.grouped,
         header: header,
         footer: footer,
@@ -145,13 +157,14 @@ class _AdminScreenState extends State<AdminScreen> {
         : app.places.where((p) => normalizeArabic('${p.name} ${p.area}').contains(q)).take(8).toList();
 
     return InlinePage(
-      title: tr('إدارة التطبيق'),
-      previousTitle: tr('حسابي'),
+      title: isEn ? 'Owners and staff' : 'المالكين والموظفين',
+      previousTitle: isEn ? 'Administration' : 'إدارة التطبيق',
       onRefresh: _reload,
-      children: [const SafetyListButton(admin:true),
+      children: [
         _section(
-          header: Text(tr('خلّي حساب صاحب مكان')),
-          footer: Text(isEn ? 'Search by email to link an existing account.' : 'دوّر بالإيميل حتى تربط حساب موجود.'),
+          header: Text(isEn ? 'Link an existing account' : 'ربط حساب موجود'),
+          footer: Text(
+              isEn ? 'Search by email to link an existing account.' : 'دوّر بالإيميل حتى تربط حساب موجود.'),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -163,7 +176,6 @@ class _AdminScreenState extends State<AdminScreen> {
                       enabled: !_saving,
                       onChanged: (_) => setState(() {
                         _account = null;
-                        _place = null;
                         _accountNote = null;
                       }),
                       placeholder: tr('إيميل الحساب'),
@@ -173,7 +185,8 @@ class _AdminScreenState extends State<AdminScreen> {
                       textInputAction: TextInputAction.search,
                       onSubmitted: (_) => _find(),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                      decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
+                      decoration:
+                          BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -182,7 +195,8 @@ class _AdminScreenState extends State<AdminScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     minimumSize: const Size(44, 44),
                     onPressed: _searching ? null : _find,
-                    child: _searching ? const CupertinoActivityIndicator(color: Colors.white) : Text(tr('دوّر')),
+                    child:
+                        _searching ? const CupertinoActivityIndicator(color: Colors.white) : Text(tr('دوّر')),
                   ),
                 ],
               ),
@@ -207,15 +221,15 @@ class _AdminScreenState extends State<AdminScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: CupertinoSearchTextField(controller: _query, placeholder: tr('دوّر على المكان بالاسم أو المنطقة')),
+                child: CupertinoSearchTextField(
+                    controller: _query, placeholder: tr('دوّر على المكان بالاسم أو المنطقة')),
               ),
               for (final p in matches)
                 CupertinoListTile(
                   title: Text(p.name),
                   subtitle: Text(p.area),
-                  trailing: _place?.id == p.id
-                      ? Icon(AppIcons.checkmark_alt, color: AppColors.accentInk)
-                      : null,
+                  trailing:
+                      _place?.id == p.id ? Icon(AppIcons.checkmark_alt, color: AppColors.accentInk) : null,
                   onTap: () => setState(() => _place = p),
                 ),
               if (_place != null && matches.every((p) => p.id != _place!.id))
@@ -236,7 +250,9 @@ class _AdminScreenState extends State<AdminScreen> {
                   labels: [tr('صاحب المكان'), tr('موظف')],
                   index: _role,
                   label: tr('الصلاحية'),
-                  onChanged: (i) => setState(() => _role = i),
+                  onChanged: (i) {
+                    if (!_saving) setState(() => _role = i);
+                  },
                 ),
               ),
             ],
@@ -248,7 +264,9 @@ class _AdminScreenState extends State<AdminScreen> {
               onPressed: _place == null || _saving ? null : _save,
               child: _saving
                   ? const CupertinoActivityIndicator(color: Colors.white)
-                  : Text(_place == null ? tr('اختار المكان') : trf('ثبّت {0} على {1}', [(account.name), (_place!.name)])),
+                  : Text(_place == null
+                      ? tr('اختار المكان')
+                      : trf('ثبّت {0} على {1}', [(account.name), (_place!.name)])),
             ),
           ),
         ],
@@ -259,7 +277,8 @@ class _AdminScreenState extends State<AdminScreen> {
               return ErrorRetry(message: friendlyError(snap.error!), onRetry: _reload);
             }
             final list = snap.data;
-            if (list == null) return const Padding(padding: EdgeInsets.all(24), child: CupertinoActivityIndicator());
+            if (list == null)
+              return const Padding(padding: EdgeInsets.all(24), child: CupertinoActivityIndicator());
             return _section(
               header: Text(trf('أصحاب الأماكن والموظفين ({0})', [(formatCount(list.length))])),
               children: [
@@ -272,12 +291,13 @@ class _AdminScreenState extends State<AdminScreen> {
                   CupertinoListTile(
                     leading: Avatar(name: m.name, size: 36),
                     title: Text('${m.name} · ${m.placeName}'),
-                    subtitle: Text('${m.isOwner ? 'صاحب المكان' : 'موظف'} · ${m.email}'),
+                    subtitle: Text('${m.isOwner ? tr('صاحب المكان') : tr('موظف')} · ${m.email}'),
                     trailing: CupertinoButton(
                       padding: EdgeInsets.zero,
                       minimumSize: const Size(44, 44),
                       onPressed: () => _remove(m),
-                      child: Icon(AppIcons.minus_circle_fill, color: AppColors.danger, semanticLabel: tr('شيله')),
+                      child: Icon(AppIcons.minus_circle_fill,
+                          color: AppColors.danger, semanticLabel: tr('شيله')),
                     ),
                   ),
               ],

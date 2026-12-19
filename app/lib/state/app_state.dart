@@ -24,6 +24,13 @@ class AppState extends ChangeNotifier {
         favorites = {};
         _favoriteWrites.clear();
         _changedDuringRead = null;
+        // A private venue and its offers must not survive a switch to another account.
+        places = [];
+        offers = [];
+        events = [];
+        placesLoading = true;
+        placesError = null;
+        unawaited(refreshPlaces());
         _recent.clear();
         _history.value++;
         notifyListeners();
@@ -68,6 +75,14 @@ class AppState extends ChangeNotifier {
   Set<String> favorites = {};
   List<Membership> memberships = [];
 
+  int _bookingRevision = 0;
+  int get bookingRevision => _bookingRevision;
+  void bookingsChanged() {
+    if (_disposed) return;
+    _bookingRevision++;
+    notifyListeners();
+  }
+
   bool get signedIn => repo.currentUser != null;
 
   Place? placeById(String id) {
@@ -83,6 +98,7 @@ class AppState extends ChangeNotifier {
   Future<void> loadPlaces() => _loading ??= _fetchPlaces().whenComplete(() => _loading = null);
 
   Future<void> _fetchPlaces() async {
+    final session = _session;
     final initial = places.isEmpty;
     if (initial) {
       placesLoading = true;
@@ -93,16 +109,22 @@ class AppState extends ChangeNotifier {
     final deals = repo.offers().catchError((Object _) => offers);
     final calendar = repo.upcomingEvents().catchError((Object _) => events);
     try {
-      places = await repo.places();
+      final next = await repo.places();
+      if (!_current(session)) return;
+      places = next;
       placesError = null;
     } catch (e) {
+      if (!_current(session)) return;
       placesError = friendlyError(e);
     }
     if (_disposed) return;
     placesLoading = false;
     if (initial) notifyListeners();
-    offers = await deals;
-    events = await calendar;
+    final nextOffers = await deals;
+    final nextEvents = await calendar;
+    if (!_current(session)) return;
+    offers = nextOffers;
+    events = nextEvents;
     if (!_disposed) notifyListeners();
   }
 

@@ -1050,7 +1050,7 @@ class _BookBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(Gap.pad, 10, Gap.pad, 10),
           child: Row(
             children: [
-              // Short label, natural width: the booking button keeps the rest of the row.
+              // Keep direct contact available when there is no booking team.
               Semantics(
                 label: tr('اطلب تكسي'),
                 excludeSemantics: true,
@@ -1062,7 +1062,21 @@ class _BookBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Expanded(
+              if (!place.acceptsBookings)
+                Expanded(child: FilledButton.icon(
+                  icon:Icon(place.phone?.trim().isNotEmpty==true ? Icons.phone_outlined : Icons.near_me_outlined),
+                  onPressed: () async {
+                    final phone=place.phone?.trim() ?? '';
+                    if(phone.isNotEmpty){
+                      final ok=await launchUrl(Uri(scheme:'tel',path:phone));
+                      if(!ok && context.mounted) toast(context,phone);
+                    }else{
+                      await openDirections(context,place);
+                    }
+                  },
+                  label:Text(place.phone?.trim().isNotEmpty==true ? (isEn?'Call venue':'اتصل بالمكان') : (isEn?'Directions':'الاتجاهات'),
+                    maxLines:1,overflow:TextOverflow.ellipsis)))
+              else Expanded(
                 child: FilledButton(
                   onPressed: () async {
                     final ok = await showBookingSheet(context, place);

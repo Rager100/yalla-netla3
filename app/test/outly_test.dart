@@ -2,9 +2,10 @@ import 'package:yalla_netla3/widgets/yalla_widgets.dart' show Tappable;
 import 'package:yalla_netla3/widgets/glass_surface.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
-import 'package:yalla_netla3/screens/owner/venue_photos.dart';
+import 'package:yalla_netla3/screens/venue/venue_photos.dart';
 import 'dart:convert';
 import 'package:yalla_netla3/screens/owner/owner_screen.dart';
+import 'package:yalla_netla3/screens/admin/dashboard.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yalla_netla3/main.dart' show NavShell;
 import 'package:yalla_netla3/screens/user/account_screen.dart';
@@ -55,6 +56,8 @@ class _Repo extends Fake implements Repository {
 }
 
 class _State extends ChangeNotifier implements AppState {
+  @override
+  int get bookingRevision => 0;
   @override
   void recordVisit(String id) {}
   @override
@@ -129,7 +132,172 @@ class _Codes extends _Repo {
   }
 }
 
+class _WorkspaceState extends _State {
+  int revision = 0;
+  @override
+  int get bookingRevision => revision;
+  @override
+  void bookingsChanged() {
+    revision++;
+    notifyListeners();
+  }
+
+  bool admin = false;
+  String? role;
+  @override
+  Profile get profile => Profile(
+      id: '1',
+      displayName: 'Dana',
+      points: 350,
+      notifications: true,
+      createdAt: DateTime(2025),
+      isAdmin: admin);
+  @override
+  List<Membership> get memberships =>
+      [if (role != null) Membership(placeId: '1', placeName: 'The Grill', role: role!)];
+  void change({bool isAdmin = false, String? venueRole}) {
+    admin = isAdmin;
+    role = venueRole;
+    notifyListeners();
+  }
+}
+
+class _WorkspaceRepo extends _Repo {
+  List<Booking> bookings = [];
+  @override
+  Future<List<Booking>> myBookings() async => bookings;
+  int summaries = 0;
+  int insights = 0;
+  @override
+  Future<Map<String, dynamic>> managementSummary() async {
+    summaries++;
+    return {'urgent': 0, 'users': 4, 'places': 1};
+  }
+
+  @override
+  Future<PlaceStats> placeStats(String placeId) {
+    insights++;
+    return super.placeStats(placeId);
+  }
+}
+
 void main() {
+  test('A listing needs explicit eligibility to accept a booking', () {
+    final row = <String, dynamic>{
+      'id': '1',
+      'name': 'The Grill',
+      'area': 'Baghdad',
+      'category': 'restaurant',
+      'type_label': 'Steakhouse'
+    };
+    expect(Place.fromJson(row).acceptsBookings, isFalse);
+    expect(Place.fromJson({...row, 'accepts_bookings': true}).acceptsBookings, isTrue);
+  });
+
+  group('Workspaces', () {
+    late _WorkspaceState app;
+    late _WorkspaceRepo repo;
+    setUp(() {
+      language.value = AppLanguage.en;
+      app = _WorkspaceState();
+      repo = _WorkspaceRepo();
+    });
+    tearDown(() => language.value = AppLanguage.ar);
+
+    Future<void> show(WidgetTester tester, Widget home) async {
+      tester.view.physicalSize = const Size(390, 1320);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MultiProvider(providers: [
+        Provider<Repository>.value(value: repo),
+        ChangeNotifierProvider<AppState>.value(value: app),
+      ], child: MaterialApp(theme: buildTheme(), home: home)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Upcoming count follows booking changes without reopening account', (tester) async {
+      await show(tester, const AccountScreen());
+      final count = find.descendant(
+          of: find.ancestor(of: find.text('Upcoming'), matching: find.byType(InkWell)).first,
+          matching: find.text('1'));
+      expect(count, findsNothing);
+      repo.bookings = [
+        Booking(
+            id: 'b',
+            placeId: '1',
+            userId: '1',
+            date: DateTime(2100),
+            time: '12:00',
+            people: 2,
+            status: BookingStatus.pending)
+      ];
+      app.bookingsChanged();
+      await tester.pumpAndSettle();
+      expect(count, findsOneWidget);
+      repo.bookings = [];
+      app.bookingsChanged();
+      await tester.pumpAndSettle();
+      expect(count, findsNothing);
+    });
+
+    testWidgets('Account separates admin, owner, dual and staff entries', (tester) async {
+      await show(tester, const AccountScreen());
+      final admin = find.text('Outly administration');
+      final owner = find.text('My business');
+      expect(admin, findsNothing);
+      expect(owner, findsNothing);
+      app.change(isAdmin: true);
+      await tester.pumpAndSettle();
+      expect(admin, findsOneWidget);
+      expect(owner, findsNothing);
+      app.change(isAdmin: true, venueRole: 'owner');
+      await tester.pumpAndSettle();
+      expect(admin, findsOneWidget);
+      expect(owner, findsOneWidget);
+      app.change(venueRole: 'staff');
+      await tester.pumpAndSettle();
+      expect(find.text('Staff desk'), findsOneWidget);
+      expect(admin, findsNothing);
+      expect(owner, findsNothing);
+    });
+
+    testWidgets('Direct admin route requests data only with admin access', (tester) async {
+      app.change(venueRole: 'owner');
+      await show(tester, const WorkspaceGate(admin: true, child: AppDashboard()));
+      expect(repo.summaries, 0);
+      app.change(isAdmin: true);
+      await tester.pumpAndSettle();
+      expect(repo.summaries, 1);
+      expect(find.text('Owners and staff'), findsOneWidget);
+      expect(find.text('Scan code'), findsNothing);
+      app.change();
+      await tester.pumpAndSettle();
+      expect(find.text('Owners and staff'), findsNothing);
+      expect(find.text('Refresh access'), findsOneWidget);
+    });
+
+    testWidgets('Venue routes require assignments and drop privileges on role change', (tester) async {
+      app.change(isAdmin: true);
+      await show(tester, const WorkspaceGate(child: OwnerScreen()));
+      expect(find.text('Scan code'), findsNothing);
+      app.change(venueRole: 'staff');
+      await tester.pumpAndSettle();
+      expect(find.text('Scan code'), findsOneWidget);
+      expect(find.text('Insights'), findsNothing);
+      expect(repo.insights, 0);
+      app.change(venueRole: 'owner');
+      await tester.pumpAndSettle();
+      expect(find.text('Insights'), findsOneWidget);
+      expect(repo.insights, 1);
+      expect(find.text('Owners and staff'), findsNothing);
+      app.change();
+      await tester.pumpAndSettle();
+      expect(find.text('Scan code'), findsNothing);
+      expect(find.text('Insights'), findsNothing);
+      expect(find.text('Refresh access'), findsOneWidget);
+    });
+  });
+
   testWidgets('Only an unexpired code for the selected venue can confirm a visit', (tester) async {
     final repo = _Codes();
     final app = _State();

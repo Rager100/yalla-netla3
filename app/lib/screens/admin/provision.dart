@@ -11,7 +11,8 @@ import '../../widgets/yalla_map.dart';
 import '../../widgets/yalla_widgets.dart';
 
 class DirectoryActions extends StatelessWidget {
-  const DirectoryActions({super.key, required this.selected, required this.onAdded});
+  const DirectoryActions({super.key, required this.selected, required this.onAdded, this.onLinked});
+  final VoidCallback? onLinked;
   final String? selected;
   final ValueChanged<String> onAdded;
 
@@ -56,6 +57,7 @@ class DirectoryActions extends StatelessWidget {
                           title: invite,
                           builder: (_) => NewOwnerForm(places: app.places, selected: selected));
                       if (context.mounted && result != null) {
+                        onLinked?.call();
                         await showDialog<void>(
                             context: context,
                             builder: (ctx) => AlertDialog(

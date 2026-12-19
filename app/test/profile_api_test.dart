@@ -21,7 +21,9 @@ void main() {
   late Repository repo;
   late List<(String, Map<String, dynamic>)> requests;
 
+  var legacy = false;
   setUp(() async {
+    legacy = false;
     requests = [];
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
@@ -30,7 +32,28 @@ void main() {
           raw.isEmpty || raw == 'null' ? <String, dynamic>{} : jsonDecode(raw) as Map<String, dynamic>;
       final path = request.uri.path;
       requests.add((path, body));
+      if (path == '/rest/v1/places' &&
+          legacy &&
+          request.uri.queryParameters['select']!.contains('accepts_bookings')) {
+        request.response.statusCode = 400;
+        request.response.headers.contentType = ContentType.json;
+        request.response
+            .write(jsonEncode({'code': '42703', 'message': 'column places.accepts_bookings does not exist'}));
+        await request.response.close();
+        return;
+      }
       final value = switch (path) {
+        '/rest/v1/places' => [
+            {
+              'id': 'cafe',
+              'area': 'Baghdad',
+              'name': 'Cafe',
+              'type_label': 'Cafe',
+              'category': 'cafe',
+              if (!legacy && request.uri.queryParameters['select']!.contains('accepts_bookings'))
+                'accepts_bookings': true
+            }
+          ],
         '/rest/v1/rpc/followed_profiles' => [
             {'id': 'contact', 'display_name': 'Ali', 'points': 42}
           ],
@@ -68,6 +91,15 @@ void main() {
     await server.close(force: true);
   });
 
+  test('New directory reads the booking flag from the server', () async {
+    expect((await repo.places()).single.acceptsBookings, isTrue);
+    expect(requests.length, 1);
+  });
+  test('Directory stays visible and unbookable during the schema rollout', () async {
+    legacy = true;
+    expect((await repo.places()).single.acceptsBookings, isFalse);
+    expect(requests.length, 2);
+  });
   test('Contact search normalizes a code and handles missing matches', () async {
     expect((await repo.findByFriendCode(' abc234 '))?.name, 'Ali');
     expect(await repo.findByFriendCode('QQQQQQ'), isNull);

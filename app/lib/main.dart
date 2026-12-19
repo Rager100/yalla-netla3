@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'widgets/app_motion.dart';
 import 'widgets/glass_surface.dart';
 import 'widgets/yalla_widgets.dart' show nativeGlass, Tappable;
@@ -14,7 +15,8 @@ import 'package:yalla_netla3/config.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'screens/auth/recovery.dart';
 import 'package:yalla_netla3/screens/auth/auth_screen.dart';
-import 'package:yalla_netla3/screens/admin/admin_screen.dart';
+import 'screens/admin/dashboard.dart';
+import 'screens/admin/admin_screen.dart';
 import 'package:yalla_netla3/screens/owner/owner_screen.dart';
 import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
 import 'package:yalla_netla3/screens/owner/scan_screen.dart';
@@ -124,7 +126,9 @@ final _router = GoRouter(
               _tabPage('reviews', const MyReviewsScreen()),
               _tabPage('friends', const FriendsScreen()),
               _tabPage('settings', const SettingsScreen()),
-              _tabPage('admin', const AdminScreen()),
+              _tabPage('management',const WorkspaceGate(admin:true,child:AppDashboard())),
+              GoRoute(path:'admin', pageBuilder:(_,s)=>AppPage(key:s.pageKey,
+                child:ReadingPane(WorkspaceGate(admin:true,child:AdminScreen(initialVenue:s.uri.queryParameters['venue']))))),
             ],
           ),
         ]),
@@ -168,7 +172,7 @@ final _router = GoRouter(
         }),
     GoRoute(
         path: '/owner',
-        pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ReadingPane(OwnerScreen(), limit: 820))),
+        pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ReadingPane(WorkspaceGate(child:OwnerScreen()), limit: 820))),
     GoRoute(
       path: '/ask',
       pageBuilder: (_, s) =>
@@ -181,7 +185,7 @@ final _router = GoRouter(
     // The cashier's in-app scanner for guests' offer codes.
     GoRoute(
       path: '/scan',
-      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const ScanCodeScreen()),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const WorkspaceGate(child:ScanCodeScreen())),
     ),
     // A guest's offer code, opened by scanning their QR (yallanetla3://app/redeem/CODE).
     GoRoute(
@@ -189,7 +193,7 @@ final _router = GoRouter(
       pageBuilder: (_, s) => AppPage(
         key: s.pageKey,
         fullscreenDialog: true,
-        child: RedeemScreen(code: s.pathParameters['code']!, placeId: s.extra as String?),
+        child: WorkspaceGate(child:RedeemScreen(code: s.pathParameters['code']!, placeId: s.extra as String?)),
       ),
     ),
   ],
@@ -235,6 +239,24 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
     appearance.removeListener(_syncBrightness);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  bool _backgrounded = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _backgrounded = true;
+    }
+    if (!_backgrounded || state != AppLifecycleState.resumed || !mounted) return;
+    _backgrounded = false;
+    final app = context.read<AppState>();
+    if (app.signedIn) {
+      unawaited(app.refreshProfile());
+      unawaited(app.refreshMemberships());
+      app.bookingsChanged();
+    }
+    unawaited(app.loadPlaces());
   }
 
   @override

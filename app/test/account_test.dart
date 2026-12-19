@@ -50,8 +50,9 @@ class _Accounts extends Fake implements Repository {
   Completer<Set<String>>? initialFavorites;
   @override
   Future<void> addFavorite(String placeId) => write.future;
+  Completer<List<Place>>? delayedPlaces;
   @override
-  Future<List<Place>> places() async => [];
+  Future<List<Place>> places() async => delayedPlaces?.future ?? [];
   @override
   Future<List<Offer>> offers({String? placeId}) async => [];
   @override
@@ -96,6 +97,27 @@ void main() {
     await repo.events.close();
   });
   Future<void> settle() => Future<void>.delayed(Duration.zero);
+  test('An old venue response cannot populate another account after sign out', () async {
+    await settle();
+    final response = repo.delayedPlaces = Completer<List<Place>>();
+    repo.change('private');
+    await settle();
+    repo.delayedPlaces = null;
+    repo.change(null);
+    response.complete([
+      Place.fromJson({
+        'id': 'private',
+        'name': 'Private venue',
+        'area': 'Baghdad',
+        'category': 'cafe',
+        'type_label': 'Cafe'
+      })
+    ]);
+    await settle();
+    expect(state.places, isEmpty);
+    expect(state.placesLoading, isFalse);
+    expect(state.memberships, isEmpty);
+  });
   test('Switching accounts clears cached data and rejects late profile results', () async {
     repo.change('old');
     await settle();

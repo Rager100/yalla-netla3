@@ -111,6 +111,21 @@ String formatDate(DateTime d, {bool withDay = true}) {
   return withDay ? '${_days[d.weekday - 1]} $base' : base;
 }
 
+/// Wall clock for venue reservations. Booking dates have no time zone.
+DateTime baghdadNow() => baghdadTime(DateTime.now());
+
+DateTime baghdadTime(DateTime instant) {
+  final t = instant.toUtc().add(const Duration(hours: 3));
+  return DateTime(t.year, t.month, t.day, t.hour, t.minute, t.second);
+}
+
+bool canRequestSlot(Map<int, (String, String)> hours, DateTime day, String slot, DateTime now) {
+  final parts = slot.split(':');
+  final at = DateTime(day.year, day.month, day.day, int.parse(parts[0]), int.parse(parts[1]));
+  return !at.isBefore(now.add(const Duration(minutes: 30))) &&
+      openStatus(hours, at).state != OpenState.closed;
+}
+
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// "كانون الأول 2026"

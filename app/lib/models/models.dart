@@ -108,6 +108,7 @@ class Place {
     this.mapX = 50,
     this.mapY = 50,
     this.featured = false,
+    this.acceptsBookings = false,
     this.hours = const {},
     this.amenities = const {},
     this.wifiMbps,
@@ -139,6 +140,7 @@ class Place {
   final double mapX;
   final double mapY;
   final bool featured;
+  final bool acceptsBookings;
 
   /// ISO weekday (1 = Monday … 7 = Sunday) → (opens, closes) as "HH:MM".
   /// A closing time at or before the opening time means after midnight.
@@ -191,6 +193,7 @@ class Place {
         mapX: (j['map_x'] as num?)?.toDouble() ?? 50,
         mapY: (j['map_y'] as num?)?.toDouble() ?? 50,
         featured: j['featured'] as bool? ?? false,
+        acceptsBookings: j['accepts_bookings'] == true,
         hours: _parseHours(j['hours']),
         amenities: ((j['amenities'] as List?) ?? const [])
             .map((a) => Amenity.tryParse(a as String))

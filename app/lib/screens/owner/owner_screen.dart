@@ -1,8 +1,6 @@
-import 'provision.dart';
-import 'management.dart';
 import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
-import 'venue_photos.dart';
+import '../venue/editor.dart';
 import 'package:flutter/cupertino.dart';
 import '../../widgets/outly.dart';
 import 'package:flutter/material.dart';
@@ -32,12 +30,9 @@ class OwnerScreen extends StatefulWidget {
 class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScreen> {
  @override void reloadReviews(){_load();}
   String? _placeId;
-  Future<Map<String,dynamic>>? _summary;
-  List<Membership> managed(AppState app)=> app.profile?.isAdmin==true ?
-  [for(final p in app.places) Membership(placeId:p.id,placeName:p.name,role:'owner')] : app.memberships;
-  void refreshSummary(){
-    if(mounted && context.read<AppState>().profile?.isAdmin==true)setState(()=>_summary=repoOf(context).managementSummary());
-  }
+  String? _viewer;
+  String? _role;
+  final _updating = <String>{};
   int _tab = 0;
   Future<PlaceStats>? _stats;
   Future<List<Review>>? _reviews;
@@ -46,13 +41,20 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
 
   void _load() {
     final id = _placeId;
-    if (id == null) return;
+    if (id == null || !mounted) return;
+    final owner = _role == 'owner';
     final repo = repoOf(context);
     setState(() {
-      _stats = repo.placeStats(id);
-      _reviews = repo.reviewsFor(id, limit: 30);
+      _stats = owner ? repo.placeStats(id) : null;
+      _reviews = owner ? repo.reviewsFor(id, limit: 30) : null;
       _bookings = repo.venueBookings(id);
-      _menu = repo.menu(id);
+      _menu = owner ? repo.menu(id) : null;
+      // Preloaded tabs may not mount before the response arrives. A later
+      // FutureBuilder still receives the original result or error.
+      _stats?.ignore();
+      _reviews?.ignore();
+      _bookings?.ignore();
+      _menu?.ignore();
     });
   }
 
@@ -60,32 +62,54 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
   void didChangeDependencies() {
     super.didChangeDependencies();
     final app=context.watch<AppState>();
-    if(app.profile?.isAdmin==true){_summary??=repoOf(context).managementSummary();}else{_summary=null;}
-    final memberships=managed(app);
-    if (memberships.isEmpty) {
-      _placeId = null;
-    } else if (!memberships.any((m) => m.placeId == _placeId)) {
-      _placeId = memberships.first.placeId;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _load();
-      });
+    final memberships = app.memberships;
+    final current = memberships.where((m) => m.placeId == _placeId).firstOrNull ?? memberships.firstOrNull;
+    if (_viewer != app.viewerId || _placeId != current?.placeId || _role != current?.role) {
+      _viewer = app.viewerId;
+      _select(current, defer:true);
     }
   }
 
-  Future<void> _setStatus(Booking b, BookingStatus s) async {
+  void _select(Membership? venue, {bool defer=false}) {
+    _placeId=venue?.placeId;
+    _role=venue?.role;
+    _tab=_role=='staff'?1:0;
+    _stats=null;
+    _bookings=null;
+    _reviews=null;
+    _menu=null;
+    if (venue==null) return;
+    if (defer) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if(mounted && _placeId==venue.placeId) _load();
+      });
+    } else {
+      _load();
+    }
+  }
+
+  Future<void> _setStatus(Booking b, BookingStatus status) async {
+    if(!_updating.add(b.id)) return;
+    final viewer = _viewer;
+    final venue = _placeId;
     try {
-      await repoOf(context).setBookingStatus(b.id, s);
-      HapticFeedback.mediumImpact();refreshSummary();
-      if (mounted) _load();
+      final app = context.read<AppState>();
+      await repoOf(context).setBookingStatus(b.id, status);
+      if (b.userId == viewer) app.bookingsChanged();
+      if(mounted && viewer==_viewer && venue==_placeId) HapticFeedback.mediumImpact();
     } catch (e) {
-      if (mounted) toastError(context, e);
+      if(mounted && viewer==_viewer && venue==_placeId) toastError(context,e);
+    } finally {
+      _updating.remove(b.id);
+      if(mounted && viewer==_viewer && venue==_placeId) _load();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final memberships = managed(app);
+    final memberships = app.memberships;
+    final staff = _role=='staff';
     final id = _placeId;
     final place = id == null ? null : app.placeById(id);
 
@@ -95,8 +119,8 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
         body: SafeArea(
             child: RefreshIndicator.adaptive(
                 onRefresh: () async {
-                  _load();
-                  refreshSummary();await app.refreshPlaces();
+                  await Future.wait([app.refreshMemberships(),app.refreshPlaces()]);
+                  if(mounted) _load();
                 },
                 child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
                   SliverToBoxAdapter(
@@ -116,7 +140,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                         padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
                         child: Row(children: [
                           Expanded(
-                              child: Text(_summary!=null?(isEn?'Management dashboard':'لوحة الإدارة'):isEn ? 'Venue dashboard' : 'لوحة مالك المكان',
+                              child: Text(staff ? (isEn?'Staff desk':'لوحة الموظف') : isEn ? 'Venue dashboard' : 'لوحة مالك المكان',
                                   style: Txt.title2.copyWith(fontSize: 25, fontWeight: FontWeight.w900))),
                           if (place != null)
                             IconButton(
@@ -124,18 +148,10 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                                 icon: Icon(Icons.visibility_outlined, color: AppColors.accentInk),
                                 onPressed: () => context.push('/place/${place.id}'))
                         ])),
-                    if (app.profile?.isAdmin == true)
-                      DirectoryActions(selected: id, onAdded: (next) {
-                        _placeId = next;
-                        _tab = 0;
-                        refreshSummary();
-                        _load();
-                      }),
-                    if(_summary!=null)ManagementPanel(data:_summary!,retry:refreshSummary,venues:memberships,selected:id,select:(v){_placeId=v;_tab=0;_load();}),
-                    if (memberships.isEmpty && _summary==null)
+                    if (memberships.isEmpty)
                       EmptyNote(tr('حسابك مو مربوط بأي مكان.'), icon: AppIcons.building_2_fill)
                     else ...[
-                      if (_summary==null&&memberships.length > 1)
+                      if (memberships.length > 1)
                         Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: ChipsRow(children: [
@@ -144,13 +160,13 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                                     label: m.placeName,
                                     active: m.placeId == id,
                                     onTap: () {
-                                      _placeId = m.placeId;
-                                      _load();
+                                      _select(m);
                                     })
                             ])),
                       if (place != null)
                         _OwnerHero(
-                            key: ValueKey(place.id),
+                            key: ValueKey((_viewer,place.id,_role)),
+                            staff: staff,
                             place: place,
                             stats: _stats,
                             bookings: _bookings,
@@ -161,8 +177,8 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                               if (mounted) _load();
                             },
                             onOffer: () => _newOffer(place),
-                            onBookings: () => setState(() => _tab = 1),
-                            onEdit: () => _editVenue(place))
+                            onBookings: staff ? _load : () => setState(() => _tab = 1),
+                            onEdit: () => editVenue(context,place))
                       else if (app.placesLoading)
                         const CupertinoActivityIndicator()
                       else
@@ -172,7 +188,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                     ]
                   ])),
                   if (place != null) ...[
-                    PinnedHeaderSliver(
+                    if (!staff) PinnedHeaderSliver(
                         child: ColoredBox(
                             color: AppColors.bg,
                             child: Container(
@@ -207,7 +223,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                                 ])))),
                     SliverToBoxAdapter(
                         child: SectionReveal(
-                            key: ValueKey((place.id, _tab)),
+                            key: ValueKey((_viewer,place.id,_role, _tab)),
                             child: switch (_tab) {
                               0 => _NumbersTab(stats: _stats, reviews: _reviews, onReplied: _load),
                               1 => _BookingsTab(bookings: _bookings, onStatus: _setStatus, onRetry: _load),
@@ -228,18 +244,12 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
     }
   }
 
-  Future<void> _editVenue(Place place) async {
-    final saved = await showAppSheet<bool>(context,
-        title: tr('معلومات المكان'), builder: (_) => _VenueForm(place: place));
-    if (saved == true && mounted) {
-      await context.read<AppState>().refreshPlaces();
-      if (mounted) toast(context, tr('انحفظت المعلومات'));
-    }
-  }
 }
 
 class _OwnerHero extends StatelessWidget {
+  final bool staff;
   const _OwnerHero({
+    required this.staff,
     super.key,
     required this.place,
     required this.stats,
@@ -309,7 +319,7 @@ class _OwnerHero extends StatelessWidget {
                         style: Txt.title1.copyWith(color: Colors.white)),
                     Text([place.typeLabel, place.area].where((v) => v.isNotEmpty).join('  ·  '),
                         style: Txt.footnote.copyWith(color: Colors.white)),
-                    const Divider(height: 24, color: Colors.white30),
+                    if (!staff) ...[const Divider(height: 24, color: Colors.white30),
                     Text(isEn ? 'Last 30 days' : 'آخر ٣٠ يوم',
                         style: Txt.footnote.copyWith(color: Colors.white70)),
                     const SizedBox(height: 6),
@@ -332,7 +342,7 @@ class _OwnerHero extends StatelessWidget {
                               ]))
                           ]);
                         })
-                  ]))
+                  ]]))
             ])),
         const SizedBox(height: 12),
         Padding(
@@ -353,15 +363,15 @@ class _OwnerHero extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                       child: _QuickAction(
-                          icon: AppIcons.calendar_badge_plus,
-                          label: tr('الحجوزات'),
+                          icon: staff ? Icons.refresh : AppIcons.calendar_badge_plus,
+                          label: staff ? (isEn ? 'Refresh' : 'تحديث') : tr('الحجوزات'),
                           onTap: onBookings,
                           badge: pending)),
-                  const SizedBox(width: 8),
+                  if(!staff) ...[const SizedBox(width: 8),
                   Expanded(
                       child: _QuickAction(icon: AppIcons.tag_fill, label: tr('عرض جديد'), onTap: onOffer)),
                   const SizedBox(width: 8),
-                  Expanded(child: _QuickAction(icon: AppIcons.pencil, label: tr('تعديل'), onTap: onEdit)),
+                  Expanded(child: _QuickAction(icon: AppIcons.pencil, label: tr('تعديل'), onTap: onEdit)),],
                 ],
               );
             },
@@ -1313,144 +1323,6 @@ class _MenuItemFormState extends State<_MenuItemForm> {
                 },
           child: Text(price == null ? tr('ضيف') : trf('ضيف · {0}', [(formatIqd(price))])),
         ),
-      ],
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────── venue info
-
-const _openTimes = [
-  '06:00',
-  '08:00',
-  '09:00',
-  '10:00',
-  '11:00',
-  '12:00',
-  '13:00',
-  '14:00',
-  '16:00',
-  '17:00',
-  '18:00'
-];
-const _closeTimes = ['22:00', '23:00', '00:00', '01:00', '02:00', '03:00', '04:00'];
-
-class _VenueForm extends StatefulWidget {
-  const _VenueForm({required this.place});
-  final Place place;
-
-  @override
-  State<_VenueForm> createState() => _VenueFormState();
-}
-
-class _VenueFormState extends State<_VenueForm> {
-  late String _open = widget.place.hours[DateTime.now().weekday]?.$1 ?? '12:00';
-  late String _close = widget.place.hours[DateTime.now().weekday]?.$2 ?? '00:00';
-  late final Set<Amenity> _amenities = {...widget.place.amenities};
-  late final _wifi = TextEditingController(text: widget.place.wifiMbps?.toString() ?? '');
-  late final _price = TextEditingController(text: widget.place.pricePerPerson?.toString() ?? '');
-  late final _phone = TextEditingController(text: widget.place.phone ?? '');
-  late final _whatsapp = TextEditingController(text: widget.place.whatsapp ?? '');
-  bool _busy = false;
-  bool _hoursChanged = false;
-  List<VenuePhoto>? _photos;
-
-  @override
-  void dispose() {
-    _wifi.dispose();
-    _price.dispose();
-    _phone.dispose();
-    _whatsapp.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    setState(() => _busy = true);
-    try {
-      await repoOf(context).updateVenue(
-        widget.place.id,
-        photos: _photos,
-        hours: _hoursChanged ? {for (var d = 1; d <= 7; d++) d: (_open, _close)} : null,
-        amenities: _amenities,
-        wifiMbps: int.tryParse(_wifi.text.trim()) ?? 0,
-        pricePerPerson: int.tryParse(_price.text.replaceAll(',', '').trim()) ?? 0,
-        phone: _phone.text,
-        whatsapp: _whatsapp.text,
-      );
-      if (mounted) Navigator.of(context).pop(true);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _busy = false);
-        toastError(context, e);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final opens = {..._openTimes, _open}.toList()..sort();
-    final closes = [..._closeTimes, if (!_closeTimes.contains(_close)) _close];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        VenuePhotos(
-          photos: _photos ?? widget.place.photos.map(VenuePhoto.existing).toList(),
-          busy: _busy,
-          onChanged: (items) => setState(() => _photos = items),
-        ),
-        if (_photos != null)
-          Padding(padding: const EdgeInsets.only(bottom: 16),
-            child: FilledButton(onPressed: _busy ? null : _save, child: Text(_busy
-              ? (isEn ? 'Saving…' : 'جاري الحفظ…') : (isEn ? 'Save changes' : 'احفظ التغييرات')))),
-        FieldLabel(tr('يفتح الساعة'), top: 0),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final t in opens)
-            PillChip(label: clockWords(t), active: _open == t, onTap: () => setState(() { _hoursChanged = true; _open = t; })),
-        ]),
-        FieldLabel(tr('يسد الساعة')),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final t in closes)
-            PillChip(label: clockWords(t), active: _close == t, onTap: () => setState(() { _hoursChanged = true; _close = t; })),
-        ]),
-        const SizedBox(height: 6),
-        Text(tr('نفس الساعات لكل أيام الأسبوع.'), style: Txt.footnote),
-        FieldLabel(tr('الخدمات')),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final a in Amenity.values)
-            PillChip(
-              label: a.label,
-              icon: a.icon,
-              active: _amenities.contains(a),
-              onTap: () => setState(() => _amenities.contains(a) ? _amenities.remove(a) : _amenities.add(a)),
-            ),
-        ]),
-        if (_amenities.contains(Amenity.wifi)) ...[
-          FieldLabel(tr('سرعة الواي فاي (ميگا)')),
-          TextField(controller: _wifi, keyboardType: TextInputType.number, textDirection: TextDirection.ltr),
-        ],
-        FieldLabel(tr('معدل صرف الشخص بالدينار')),
-        TextField(
-            controller: _price,
-            keyboardType: TextInputType.number,
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(hintText: '12500')),
-        FieldLabel(tr('رقم الهاتف')),
-        TextField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(hintText: '07700000000')),
-        FieldLabel(tr('واتساب (بدون +)')),
-        TextField(
-            controller: _whatsapp,
-            keyboardType: TextInputType.phone,
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(hintText: '9647700000000')),
-        const SizedBox(height: 20),
-        FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
-            onPressed: _busy ? null : _save,
-            child: Text(tr('احفظ'))),
       ],
     );
   }

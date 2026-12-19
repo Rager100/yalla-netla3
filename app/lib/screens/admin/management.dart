@@ -3,14 +3,20 @@ import 'package:go_router/go_router.dart';
 import '../../l10n/tr.dart';
 import '../../models/models.dart';
 import '../../theme/yalla_theme.dart';
+import '../../utils/logic.dart' show normalizeArabic;
 import '../../widgets/moderation.dart';
 
 class ManagementPanel extends StatelessWidget {
   const ManagementPanel(
-      {super.key, required this.data, required this.retry, required this.venues, required this.selected, required this.select});
+      {super.key,
+      required this.data,
+      required this.retry,
+      required this.venues,
+      required this.selected,
+      required this.select});
   final Future<Map<String, dynamic>> data;
   final VoidCallback retry;
-  final List<Membership> venues;
+  final List<Place> venues;
   final String? selected;
   final ValueChanged<String> select;
   @override
@@ -39,10 +45,12 @@ class ManagementPanel extends StatelessWidget {
               else
                 Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: const Color(0xff0b278b), borderRadius: BorderRadius.circular(24)),
+                    decoration: BoxDecoration(
+                        color: const Color(0xff0b278b), borderRadius: BorderRadius.circular(24)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(isEn ? 'Outly  /  Overview' : 'اوتلي  /  نظرة عامة',
-                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 14),
                       LayoutBuilder(
                           builder: (_, box) => Wrap(runSpacing: 16, children: [
@@ -52,11 +60,14 @@ class ManagementPanel extends StatelessWidget {
                                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                         Text('${values[e.key]}',
                                             style: const TextStyle(
-                                                color: Color(0xffe8ff76), fontSize: 25, fontWeight: FontWeight.w800)),
-                                        Text(e.value, style: const TextStyle(color: Colors.white, fontSize: 13))
+                                                color: Color(0xffe8ff76),
+                                                fontSize: 25,
+                                                fontWeight: FontWeight.w800)),
+                                        Text(e.value,
+                                            style: const TextStyle(color: Colors.white, fontSize: 13))
                                       ]))
                               ])),
-                      if (values['urgent'] > 0)
+                      if ((values['urgent'] ?? 0) > 0)
                         Padding(
                             padding: const EdgeInsets.only(top: 10),
                             child: Text(
@@ -71,7 +82,10 @@ class ManagementPanel extends StatelessWidget {
                   leading: const Icon(Icons.manage_accounts_outlined),
                   title: Text(isEn ? 'Owners and staff' : 'المالكين والموظفين'),
                   onTap: () async {
-                    await context.push('/account/admin');
+                    await context.push(Uri(
+                            path: '/account/admin',
+                            queryParameters: selected == null ? null : {'venue': selected})
+                        .toString());
                     if (context.mounted) retry();
                   }),
               if (venues.isNotEmpty)
@@ -79,17 +93,21 @@ class ManagementPanel extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: OutlinedButton.icon(
                         icon: const Icon(Icons.storefront),
-                        label: Text(venues.firstWhere((v) => v.placeId == selected, orElse: () => venues.first).placeName),
+                        label: Text(venues.where((v) => v.id == selected).firstOrNull?.name ??
+                            (isEn ? 'Find a venue' : 'اختار مكان من الدليل')),
                         onPressed: () async {
                           final sorted = [...venues]
-                            ..sort((a, b) => ((pending[b.placeId] ?? 0) as int).compareTo(pending[a.placeId] ?? 0));
+                            ..sort((a, b) => ((pending[b.id] ?? 0) as int).compareTo(pending[a.id] ?? 0));
                           var query = '';
                           final id = await showModalBottomSheet<String>(
                               context: context,
                               useSafeArea: true,
                               isScrollControlled: true,
                               builder: (c) => StatefulBuilder(builder: (c, update) {
-                                    final results = sorted.where((v) => v.placeName.toLowerCase().contains(query)).toList();
+                                    final results = sorted
+                                        .where((v) => normalizeArabic('${v.name} ${v.area}')
+                                            .contains(normalizeArabic(query)))
+                                        .toList();
                                     return Padding(
                                         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
                                         child: SizedBox(
@@ -101,21 +119,25 @@ class ManagementPanel extends StatelessWidget {
                                                       decoration: InputDecoration(
                                                           prefixIcon: const Icon(Icons.search),
                                                           hintText: isEn ? 'Find a venue' : 'ابحث عن مكان'),
-                                                      onChanged: (v) => update(() => query = v.trim().toLowerCase()))),
-                                              if (results.isEmpty) Text(isEn ? 'No matches' : 'ماكو نتائج', style: Txt.body),
+                                                      onChanged: (v) =>
+                                                          update(() => query = v.trim().toLowerCase()))),
+                                              if (results.isEmpty)
+                                                Text(isEn ? 'No matches' : 'ماكو نتائج', style: Txt.body),
                                               Expanded(
                                                   child: ListView.builder(
                                                       itemCount: results.length,
                                                       itemBuilder: (_, i) {
                                                         final v = results[i];
-                                                        final n = pending[v.placeId] ?? 0;
+                                                        final n = pending[v.id] ?? 0;
                                                         return ListTile(
-                                                            selected: v.placeId == selected,
-                                                            title: Text(v.placeName),
+                                                            selected: v.id == selected,
+                                                            title: Text(v.name),
                                                             subtitle: n == 0
-                                                                ? null
-                                                                : Text(isEn ? '$n pending bookings' : '$n حجز بانتظار التأكيد'),
-                                                            onTap: () => Navigator.pop(c, v.placeId));
+                                                                ? Text(v.area)
+                                                                : Text(isEn
+                                                                    ? '$n pending bookings'
+                                                                    : '$n حجز بانتظار التأكيد'),
+                                                            onTap: () => Navigator.pop(c, v.id));
                                                       }))
                                             ])));
                                   }));

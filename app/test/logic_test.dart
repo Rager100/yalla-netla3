@@ -31,6 +31,16 @@ Review _review({String placeId = 'a', DateTime? at, bool photo = false, bool vid
     );
 
 void main() {
+  test('Venue clock, advance notice and opening hours agree across dates', () {
+    final now = baghdadTime(DateTime.utc(2026, 12, 13, 21));
+    final hours = {1: ('12:00', '20:00')};
+    expect(now, DateTime(2026, 12, 14));
+    expect(canRequestSlot(hours, now, '12:00', now), isTrue);
+    expect(canRequestSlot(hours, now, '20:00', now), isFalse);
+    expect(canRequestSlot(hours, DateTime(2026, 12, 15), '12:00', now), isFalse);
+    expect(canRequestSlot({}, now, '00:29', now), isFalse);
+    expect(canRequestSlot({}, now, '00:30', now), isTrue);
+  });
   group('points', () {
     test('match the database trigger: 20 + 10 photo + 30 video', () {
       expect(Points.forReview(), 20);
