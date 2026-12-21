@@ -127,3 +127,5 @@ body:has(.hc-sheet[open]){overflow:hidden}
 .hc-sheet>select{margin:8px 0}
 .hc-step-tools .row input[type=time]{width:0;flex:1}
 .hc-step-tools .row button{flex:none}
+.hc-sheet .hc-letter{font-size:23px;line-height:1.25}
+.hc-station-name .hc-letter{font-size:20px}
