@@ -1,0 +1,41 @@
+# Handoff log (Claude ⇄ ChatGPT)
+
+Newest entry on top. Each AI adds one entry when it finishes a piece of work.
+
+Template:
+
+```
+## YYYY-MM-DD · who (Claude / ChatGPT) · short title
+- Done:
+- Database changes (migration file + applied to live? yes/no):
+- Not done / next:
+- Watch out:
+```
+
+---
+
+## 2026-12-21 · Claude · Prime Padel data, TestFlight 22, this file
+- Done:
+  - Filled the venue «Prime Padel» (zayouna) in the live database: 6 photos,
+    hours 12:00–03:00 daily, phone and WhatsApp, highlights, and court prices
+    as menu items (day/night, 1 h / 2 h, 10-hour prepaid package).
+  - Started TestFlight build 22 from commit 38cce4f (includes ChatGPT's home
+    feed editing, team management and multi-stop plans).
+  - Added `AGENTS.md`, `CLAUDE.md` and this log.
+- Database changes: data only (no schema change), no migration file needed.
+- Not done / next:
+  - `ANTHROPIC_API_KEY` is not set in Supabase secrets, so the in-app assistant
+    falls back to the basic search. The owner must add it.
+  - Booking works only for real venues linked to an owner account; none are yet.
+- Watch out:
+  - The live database has a migration named `admin_panel` (applied 2026-12-21)
+    that is NOT in `supabase/migrations/`. Whoever wrote it should add the file
+    so the repository matches the database.
+
+## Earlier (summary)
+- Claude: full venue editing for owners and the admin (`20261221090000_venue_full_edit.sql`),
+  smarter offline assistant search, step-by-step guide in `marketing/guides/`,
+  fixed owner-account creation (password length) in `create-venue-owner`.
+- ChatGPT: «Outly» redesign, report/block moderation, separate workspaces
+  (`20261220120000_separate_workspaces.sql`), admin panel in `idara/`,
+  editable home feed, multi-stop plans.
