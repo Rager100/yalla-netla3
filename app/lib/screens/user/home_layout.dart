@@ -53,6 +53,37 @@ class HomeCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    // Editing individual venues keeps the same card, rating and save controls.
+    if (row.columns == 0 && const {'plans', 'nearby', 'top'}.contains(row.id)) {
+      final plans = row.id == 'plans';
+      final simple = row.cards.every((c) => [
+            'image',
+            'subtitle',
+            'action',
+            if (!plans) ...['title', 'second']
+          ].every((k) => _copy(c[k]) == null));
+      if (simple) {
+        final items = <Map>[];
+        final places = <Place>[];
+        for (final card in row.cards) {
+          final id = _copy(card['place_id']);
+          final place = id == null ? null : app.placeById(id);
+          if (place == null || card['visible'] == false || card['active'] == false) continue;
+          items.add(card);
+          places.add(place);
+        }
+        if (places.isEmpty) return const SizedBox.shrink();
+        if (plans)
+          return _Plans(label: row.title, options: places, local: app.places, choice: null, manual: items);
+        final ranked = row.id == 'top';
+        final title = row
+            .label(ranked ? (isEn ? 'Top rated' : 'الأعلى تقييماً') : (isEn ? 'In Baghdad' : 'أماكن ببغداد'));
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _Heading(title, action: () => _showPlaces(context, title, places)),
+          _Venues(key: ValueKey(row.id), places: places, ranked: ranked, manual: true),
+        ]);
+      }
+    }
     final cards = <Widget>[];
     for (final c in row.cards) {
       if (c['active'] == false || c['visible'] == false) continue;

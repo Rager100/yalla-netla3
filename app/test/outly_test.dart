@@ -273,6 +273,31 @@ void main() {
       expect(tester.getTopLeft(find.text('Second')).dx, lessThan(tester.getTopLeft(find.text('First')).dx));
     });
 
+    testWidgets('Pinned restaurants retain the normal venue and ranked cards', (tester) async {
+      for (final id in ['nearby', 'top']) {
+        final row = HomeRow(id, 'My choices', 0, [
+          {'place_id': '1'},
+          {'place_id': 'gone'},
+          {'place_id': '1', 'visible': false}
+        ]);
+        await show(tester, Scaffold(body: HomeCards(row: row)));
+        expect(find.text('My choices'), findsOneWidget);
+        expect(find.text('The Grill'), findsOneWidget);
+        expect(find.text('4.9'), findsOneWidget);
+        expect(find.text('View all →'), findsOneWidget);
+      }
+    });
+
+    testWidgets('Manual plan title and stops survive a refresh', (tester) async {
+      final row = HomeRow('plans', 'My evening', 0, [
+        {'place_id': '1', 'title': 'Dinner by the river', 'second': 'gone'}
+      ]);
+      await show(tester, Scaffold(body: HomeCards(row: row)));
+      expect(find.text('Dinner by the river'), findsOneWidget);
+      expect(find.textContaining('The Grill'), findsOneWidget);
+      expect(find.text('View venue →'), findsOneWidget);
+    });
+
     testWidgets('Account separates admin, owner, dual and staff entries', (tester) async {
       await show(tester, const AccountScreen());
       final admin = find.text('Outly administration');

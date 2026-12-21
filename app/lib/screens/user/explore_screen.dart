@@ -31,7 +31,11 @@ const _shade = DecoratedBox(
 
 int _byRating(Place a, Place b) {
   final r = b.rating.compareTo(a.rating);
-  return r != 0 ? r : b.reviewCount.compareTo(a.reviewCount);
+  if (r != 0) return r;
+  final reviews = b.reviewCount.compareTo(a.reviewCount);
+  if (reviews != 0) return reviews;
+  if (a.featured != b.featured) return a.featured ? -1 : 1;
+  return a.id.compareTo(b.id);
 }
 
 class ExploreScreen extends StatefulWidget {
@@ -404,7 +408,9 @@ class _Photo extends StatelessWidget {
 
 class _Plans extends StatefulWidget {
   final String? label;
-  const _Plans({super.key, this.label, required this.options, required this.local, required this.choice});
+  final List<Map>? manual;
+  const _Plans(
+      {super.key, this.manual, this.label, required this.options, required this.local, required this.choice});
   final List<Place> options, local;
   final PlaceCategory? choice;
   @override
@@ -416,13 +422,13 @@ class _PlansState extends State<_Plans> {
   @override
   Widget build(BuildContext context) {
     // Prefer a dinner stop, then pair with a different venue in the same neighbourhood.
-    final firsts = widget.choice == null
+    final firsts = widget.manual == null && widget.choice == null
         ? [
             ...widget.options.where((p) => p.category == PlaceCategory.restaurant),
             ...widget.options.where((p) => p.category != PlaceCategory.restaurant)
           ]
         : widget.options;
-    final count = firsts.length.clamp(1, 3);
+    final count = widget.manual?.length ?? firsts.length.clamp(1, 3);
     return Column(children: [
       SizedBox(
           height: (MediaQuery.sizeOf(context).width * .63).clamp(222.0, 330.0) +
@@ -434,12 +440,15 @@ class _PlansState extends State<_Plans> {
                 final p = firsts[i];
                 final others =
                     widget.local.where((v) => v.area == p.area && v.id != p.id && v.category != p.category);
-                final second =
-                    others.where((v) => v.category == PlaceCategory.cafe).firstOrNull ?? others.firstOrNull;
+                final plan = widget.manual?[i];
+                final second = plan != null
+                    ? widget.local.where((v) => v.id == plan['second'] && v.id != p.id).firstOrNull
+                    : others.where((v) => v.category == PlaceCategory.cafe).firstOrNull ?? others.firstOrNull;
                 final stops = [p, if (second != null) second];
-                final title = p.area.isEmpty || p.area == 'بغداد' || p.area == 'Baghdad'
-                    ? (isEn ? 'Baghdad nights' : 'ليلة ببغداد')
-                    : (isEn ? 'An evening in ${p.area}' : 'سهرة في ${p.area}');
+                final title = _copy(plan?['title']) ??
+                    (p.area.isEmpty || p.area == 'بغداد' || p.area == 'Baghdad'
+                        ? (isEn ? 'Baghdad nights' : 'ليلة ببغداد')
+                        : (isEn ? 'An evening in ${p.area}' : 'سهرة في ${p.area}'));
                 return Padding(
                     padding: _edge,
                     child: Material(
@@ -447,7 +456,7 @@ class _PlansState extends State<_Plans> {
                         clipBehavior: Clip.antiAlias,
                         color: AppColors.accent,
                         child: Stack(fit: StackFit.expand, children: [
-                          if ((i == 0 && widget.choice == null) || p.photos.isEmpty)
+                          if ((plan == null && i == 0 && widget.choice == null) || p.photos.isEmpty)
                             Image.asset('assets/home/tigris.webp', fit: BoxFit.cover)
                           else
                             _Photo(p),
@@ -455,13 +464,19 @@ class _PlansState extends State<_Plans> {
                           PositionedDirectional(
                               top: 12,
                               start: 14,
-                              child: Container(
-                                  decoration: BoxDecoration(
-                                      color: Colors.black45, borderRadius: BorderRadius.circular(24)),
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                  child: Text(widget.label ?? (isEn ? '✦  Tonight’s plan' : '✦  خطة الليلة'),
-                                      style: const TextStyle(
-                                          color: Colors.white, fontWeight: FontWeight.bold)))),
+                              end: 62,
+                              child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Container(
+                                      decoration: BoxDecoration(
+                                          color: Colors.black45, borderRadius: BorderRadius.circular(24)),
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      child: Text(
+                                          widget.label ?? (isEn ? '✦  Tonight’s plan' : '✦  خطة الليلة'),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                              color: Colors.white, fontWeight: FontWeight.bold))))),
                           PositionedDirectional(top: 10, end: 10, child: VenueSave(p, overlay: true)),
                           PositionedDirectional(
                               bottom: 13,
@@ -495,13 +510,24 @@ class _PlansState extends State<_Plans> {
                                   const SizedBox(width: 6),
                                   Flexible(
                                       child: FilledButton(
-                                          onPressed: () => _showPlaces(context, title, stops),
+                                          onPressed: () {
+                                            if (plan != null && second == null) {
+                                              context.push('/place/${p.id}');
+                                            } else {
+                                              _showPlaces(context, title, stops);
+                                            }
+                                          },
                                           style: FilledButton.styleFrom(
                                               backgroundColor: _citron,
                                               foregroundColor: Colors.black,
                                               padding: const EdgeInsets.symmetric(horizontal: 14)),
                                           child: FittedBox(
-                                              child: Text(isEn ? 'View plan →' : 'شوف الخطة  ←',
+                                              child: Text(
+                                                  plan != null && second == null
+                                                      ? (isEn ? 'View venue →' : 'شوف المكان ←')
+                                                      : isEn
+                                                          ? 'View plan →'
+                                                          : 'شوف الخطة  ←',
                                                   style: const TextStyle(fontWeight: FontWeight.w800)))))
                                 ])
                               ]))
@@ -512,14 +538,15 @@ class _PlansState extends State<_Plans> {
             padding: const EdgeInsets.only(top: 10),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               for (int i = 0; i < count; i++)
-                AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: i == page.clamp(0, count - 1) ? 19 : 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(9),
-                        color: i == page.clamp(0, count - 1) ? AppColors.accentInk : AppColors.border))
+                if ((i - page.clamp(3, count < 7 ? 3 : count - 4)).abs() <= 3)
+                  AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: i == page.clamp(0, count - 1) ? 19 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(9),
+                          color: i == page.clamp(0, count - 1) ? AppColors.accentInk : AppColors.border))
             ]))
     ]);
   }
@@ -542,7 +569,8 @@ class _Rail extends StatelessWidget {
 }
 
 class _Venues extends StatelessWidget {
-  const _Venues({super.key, required this.places, this.me, this.ranked = false});
+  const _Venues({super.key, required this.places, this.me, this.ranked = false, this.manual = false});
+  final bool manual;
   final List<Place> places;
   final LatLng? me;
   final bool ranked;
@@ -551,7 +579,7 @@ class _Venues extends StatelessWidget {
     final width = ((MediaQuery.sizeOf(context).width - (ranked ? 56 : 38)) / 2).clamp(130.0, 240.0);
     final h = ranked ? width : width * .69;
     return _Rail(
-        count: places.take(10).length,
+        count: manual ? places.length : places.take(10).length,
         width: width,
         height: h + 10 + MediaQuery.textScalerOf(context).scale(49),
         builder: (_, i) {

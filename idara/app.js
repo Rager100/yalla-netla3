@@ -1,4 +1,4 @@
-import { layoutEditor } from './layout.js';
+import { homeEditor, leaveHome } from './layout.js';
 import { teamView } from './team.js';
 import { placeEditor } from './editor.js';
 export const URL_ = 'https://ntsofsyskrftlmqruyrh.supabase.co';
@@ -70,6 +70,7 @@ export async function load() {
 
 const TABS = { places: 'الأماكن', order: 'الترتيب', cats: 'التصنيفات', look: 'الرئيسية', team: 'الفريق' };
 export function show(tab = state.tab) {
+  if (state.tab === 'look' && (tab === 'look' || !leaveHome())) return;
   state.tab = tab;
   const nav = h('nav', { 'aria-label': 'الأقسام' }, Object.entries(TABS).map(([id, name]) =>
     h('button', { type: 'button', 'aria-current': id === tab ? 'page' : null, onclick: () => show(id) }, name)));
@@ -172,42 +173,7 @@ function catsView() {
 }
 
 const SECTIONS = { plans: 'خطة الليلة', nearby: 'أماكن بالمنطقة', banners: 'البانرات مالتك', events: 'شنو صاير ببغداد', moods: 'طلعتك على مزاجك', offers: 'عروض إلك', top: 'الأعلى تقييماً', areas: 'مناطق بغداد', recent: 'شفتها مؤخراً', ask: 'بعدك محتار؟' };
-const contrast = hex => { const [r, g, b] = [1, 3, 5].map(i => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }); return 1.05 / (.2126 * r + .7152 * g + .0722 * b + .05); };
-function lookView() {
-  const s = structuredClone(state.settings);
-  s.accent ||= '#093AE0'; s.banners ||= [];
-  const saved = (s.sections || []).filter(x => SECTIONS[x.id] || x.id.startsWith('custom-'));
-  s.sections = [...saved, ...Object.keys(SECTIONS).filter(id => !saved.some(x => x.id === id)).map(id => ({ id, visible: true }))];
-  const sw = h('span', { class: 'swatch' }, 'زر تجريبي'), note = h('p', { class: 'err' });
-  const paint = () => { sw.style.background = s.accent; note.textContent = contrast(s.accent) < 4.5 ? 'هذا اللون فاتح، والكتابة البيضاء ما تنقري عليه زين. اختار أغمق.' : ''; };
-  paint();
-  const {layout:secs,validate}=layoutEditor(s,SECTIONS);
-  const bans = h('div');
-  const drawBans = () => bans.replaceChildren(...s.banners.map((b, i) => {
-    const pick = h('input', { type: 'file', accept: 'image/*', hidden: true });
-    const btn = h('button', { type: 'button', onclick: () => pick.click() }, b.image ? 'بدّل الصورة' : 'أضف صورة');
-    pick.onchange = () => pick.files[0] && busy(btn, async () => { b.image = await uploadPhoto(pick.files[0], 'banner'); drawBans(); });
-    return h('div', { class: 'card' }, b.image && h('img', { src: b.image, alt: '', style: 'width:100%;border-radius:12px;max-height:150px;object-fit:cover' }),
-      field('العنوان', h('input', { value: b.title || '', maxLength: 60, oninput: e => b.title = e.target.value })),
-      field('سطر صغير تحته', h('input', { value: b.subtitle || '', maxLength: 90, oninput: e => b.subtitle = e.target.value })),
-      field('من يضغط عليه يفتح', h('select', { onchange: e => b.place_id = e.target.value || null }, h('option', { value: '' }, 'ولا شي'), state.places.filter(p => p.is_active || p.id === b.place_id).map(p => h('option', { value: p.id, selected: p.id === b.place_id }, p.name)))),
-      h('label', { class: 'switch' }, 'ظاهر', h('input', { type: 'checkbox', checked: b.active !== false, onchange: e => b.active = e.target.checked })),
-      h('div', { class: 'row wrap' }, btn, pick, i > 0 && h('button', { type: 'button', onclick: () => { s.banners.splice(i - 1, 0, ...s.banners.splice(i, 1)); drawBans(); } }, 'لفوك'),
-        h('button', { type: 'button', class: 'bad', onclick: () => { s.banners.splice(i, 1); drawBans(); } }, 'احذف')));
-  }));
-  drawBans();
-  const save = h('button', { class: 'main', type: 'button' }, 'احفظ الرئيسية');
-  save.onclick = () => busy(save, async () => {
-    if (contrast(s.accent) < 4.5) throw new Error('اختار لون أغمق حتى تنقري الكتابة');
-    if (s.banners.some(b => !b.title?.trim())) throw new Error('كل بانر لازم له عنوان');
-    validate();
-    await rpc('admin_save_settings', { p: s }); state.settings = s; toast('انحفظت الرئيسية');
-  });
-  return h('section', null, h('h1', null, 'تحرير الرئيسية'), h('p', { class: 'warn' }, 'اسحب من علامة ⠿ أو استخدم أزرار الترتيب. بعد الحفظ، اسحب الرئيسية للتحديث في نسخة التطبيق الداعمة.'),
-    h('div', { class: 'card' }, h('h2', null, 'اللون الرئيسي'), h('div', { class: 'row' }, h('input', { type: 'color', value: s.accent, 'aria-label': 'اللون الرئيسي', oninput: e => { s.accent = e.target.value; paint(); } }), sw), note),
-    h('h2', null, 'أقسام الرئيسية'), secs,
-    h('div', { class: 'row' }, h('h2', { class: 'grow' }, 'البانرات'), h('button', { type: 'button', onclick: () => { if (s.banners.length >= 8) return toast('لحد ٨ بانرات'); s.banners.push({ title: '', active: true }); drawBans(); } }, 'أضف بانر')), bans, h('div', { class: 'bar' }, save));
-}
+function lookView() { return homeEditor(SECTIONS); }
 
 function login(message) {
   const email = h('input', { type: 'email', autocomplete: 'username', required: true, class: 'ltr' }), pw = h('input', { type: 'password', autocomplete: 'current-password', required: true, class: 'ltr' });
@@ -226,7 +192,7 @@ export async function start() {
     const { data, error } = await db.from('profiles').select('is_admin').eq('id', session.user.id).maybeSingle();
     if (error) throw error;
     if (!data?.is_admin) { await db.auth.signOut({ scope: 'local' }); return login('هذا الحساب مو أدمن'); }
-    state.uid = session.user.id; await load(); show('places');
+    state.uid = session.user.id; await load(); show('look');
   } catch (e) { page(h('p', { class: 'empty' }, why(e)), h('button', { class: 'main', type: 'button', onclick: start }, 'جرب مرة ثانية'), h('button', { class: 'quiet', type: 'button', onclick: () => login() }, 'تسجيل دخول')); }
 }
 start();
