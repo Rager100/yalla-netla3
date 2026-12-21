@@ -108,6 +108,11 @@ class Repository {
     }
   }
 
+  Future<Map<String, dynamic>> homeSettings() async {
+    final row = await _db.from('app_settings').select('data').eq('id', 1).single();
+    return Map<String, dynamic>.from(row['data'] as Map);
+  }
+
   Future<List<Place>> places() async {
     final rows = await _readVenue((columns) => _db.from('places').select(columns)
         .eq('is_active', true).order('featured', ascending: false).order('rating', ascending: false));

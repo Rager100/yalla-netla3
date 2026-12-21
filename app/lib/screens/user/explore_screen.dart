@@ -17,6 +17,8 @@ import '../../widgets/outly.dart';
 import '../../widgets/yalla_sheets.dart';
 import '../../widgets/yalla_widgets.dart';
 
+part 'home_layout.dart';
+
 const _edge = EdgeInsets.symmetric(horizontal: 14);
 const _citron = Color(0xffe5ff56);
 const _shade = DecoratedBox(
@@ -119,6 +121,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
     final events = app.events.where((e) => app.placeById(e.placeId) != null).toList();
 
+    final layout = HomeLayout(app.homeSettings);
     final areaTitle = _area ?? (isEn ? 'Baghdad' : 'بغداد');
     final nearTitle =
         me != null ? (isEn ? 'Near you' : 'قريب عليك') : (isEn ? 'In $areaTitle' : 'أماكن بـ$areaTitle');
@@ -174,7 +177,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                               Container(width: 78, height: 3, color: AppColors.accentInk))),
                                   Padding(
                                       padding: const EdgeInsets.only(bottom: 4),
-                                      child: Text(isEn ? 'Where to tonight?' : 'وين نطلع الليلة؟',
+                                      child: Text(
+                                          layout.headline ??
+                                              (isEn ? 'Where to tonight?' : 'وين نطلع الليلة؟'),
                                           style: const TextStyle(
                                               fontSize: 32, fontWeight: FontWeight.w900, height: 1.35)))
                                 ])
@@ -193,9 +198,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                             const SizedBox(width: 8),
                                             Expanded(
                                                 child: Text(
-                                                    isEn
-                                                        ? 'Find a place or event'
-                                                        : 'دوّر على مكان أو فعالية',
+                                                    layout.searchHint ??
+                                                        (isEn
+                                                            ? 'Find a place or event'
+                                                            : 'دوّر على مكان أو فعالية'),
                                                     maxLines: 1,
                                                     overflow: TextOverflow.ellipsis,
                                                     style: Txt.secondary)),
@@ -235,56 +241,88 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         else if (app.placesError != null && ranked.isEmpty)
                           ErrorRetry(message: app.placesError!, onRetry: app.loadPlaces)
                         else ...[
-                          if (nearby.isNotEmpty)
-                            SectionReveal(
-                                key: ValueKey((_choice, _area, me)),
-                                child: _Plans(
-                                    key: ValueKey((_choice, _area, me)),
-                                    options: nearby,
-                                    local: local,
-                                    choice: _choice)),
-                          _Heading(nearTitle,
-                              action: nearby.isEmpty ? null : () => _showPlaces(context, nearTitle, nearby),
-                              leading: IconButton(
-                                  tooltip: isEn ? 'Find nearby' : 'حدد موقعي',
-                                  onPressed: _locating ? null : _locate,
-                                  icon: _locating
-                                      ? const CupertinoActivityIndicator()
-                                      : Icon(Icons.my_location, size: 19, color: AppColors.accentInk))),
-                          if (nearby.isEmpty)
-                            EmptyNote(isEn ? 'No matching places yet' : 'ماكو أماكن بهالاختيار هسه')
-                          else
-                            _Venues(key: ValueKey((_area, _choice, me)), places: nearby, me: me),
-                          if (events.isNotEmpty) ...[
-                            _Heading(isEn ? 'What’s on in Baghdad?' : 'شنو صاير ببغداد؟',
-                                action: () => _showEvents(context, events)),
-                            _Events(events)
-                          ],
-                          if (ranked.isNotEmpty) ...[
-                            _Heading(isEn ? 'Pick a mood' : 'طلعتك على مزاجك'),
-                            _Moods(ranked)
-                          ],
-                          if (app.offers.isNotEmpty) _Banner(offers: app.offers),
-                          if (ranked.isNotEmpty) ...[
-                            _Heading(isEn ? 'Top rated' : 'الأعلى تقييماً',
-                                action: () => context.push('/search')),
-                            _Venues(places: ranked, ranked: true)
-                          ],
-                          if (areas.isNotEmpty) ...[
-                            _Heading(isEn ? 'Explore Baghdad' : 'اكتشف مناطق بغداد'),
-                            _Areas(areas.entries.toList())
-                          ],
-                          ListenableBuilder(
-                              listenable: app.recentChanges,
-                              builder: (_, __) {
-                                final recent = app.recentPlaces;
-                                if (recent.isEmpty) return const SizedBox.shrink();
-                                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                                  _Heading(isEn ? 'Recently viewed' : 'شفتها مؤخراً'),
-                                  _Venues(places: recent)
-                                ]);
-                              }),
-                          const _Banner(),
+                          for (final row in layout.rows)
+                            if (row.cards.isNotEmpty)
+                              HomeCards(key: ValueKey(row.id), row: row)
+                            else
+                              ...switch (row.id) {
+                                'plans' => <Widget>[
+                                    if (nearby.isNotEmpty)
+                                      SectionReveal(
+                                          key: ValueKey((_choice, _area, me)),
+                                          child: _Plans(
+                                              key: ValueKey((_choice, _area, me)),
+                                              label: row.title,
+                                              options: nearby,
+                                              local: local,
+                                              choice: _choice)),
+                                  ],
+                                'nearby' => <Widget>[
+                                    _Heading(row.label(nearTitle),
+                                        action: nearby.isEmpty
+                                            ? null
+                                            : () => _showPlaces(context, row.label(nearTitle), nearby),
+                                        leading: IconButton(
+                                            tooltip: isEn ? 'Find nearby' : 'حدد موقعي',
+                                            onPressed: _locating ? null : _locate,
+                                            icon: _locating
+                                                ? const CupertinoActivityIndicator()
+                                                : Icon(Icons.my_location,
+                                                    size: 19, color: AppColors.accentInk))),
+                                    if (nearby.isEmpty)
+                                      EmptyNote(isEn ? 'No matching places yet' : 'ماكو أماكن بهالاختيار هسه')
+                                    else
+                                      _Venues(key: ValueKey((_area, _choice, me)), places: nearby, me: me),
+                                  ],
+                                'events' => <Widget>[
+                                    if (events.isNotEmpty) ...[
+                                      _Heading(row.label(isEn ? 'What’s on in Baghdad?' : 'شنو صاير ببغداد؟'),
+                                          action: () => _showEvents(context, events)),
+                                      _Events(events)
+                                    ],
+                                  ],
+                                'moods' => <Widget>[
+                                    if (ranked.isNotEmpty) ...[
+                                      _Heading(row.label(isEn ? 'Pick a mood' : 'طلعتك على مزاجك')),
+                                      _Moods(ranked)
+                                    ],
+                                  ],
+                                'offers' => <Widget>[
+                                    if (app.offers.isNotEmpty) _Banner(title: row.title, offers: app.offers),
+                                  ],
+                                'top' => <Widget>[
+                                    if (ranked.isNotEmpty) ...[
+                                      _Heading(row.label(isEn ? 'Top rated' : 'الأعلى تقييماً'),
+                                          action: () => context.push('/search')),
+                                      _Venues(places: ranked, ranked: true)
+                                    ],
+                                  ],
+                                'areas' => <Widget>[
+                                    if (areas.isNotEmpty) ...[
+                                      _Heading(row.label(isEn ? 'Explore Baghdad' : 'اكتشف مناطق بغداد')),
+                                      _Areas(areas.entries.toList())
+                                    ],
+                                  ],
+                                'recent' => <Widget>[
+                                    ListenableBuilder(
+                                        listenable: app.recentChanges,
+                                        builder: (_, __) {
+                                          final recent = app.recentPlaces;
+                                          if (recent.isEmpty) return const SizedBox.shrink();
+                                          return Column(
+                                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                                              children: [
+                                                _Heading(
+                                                    row.label(isEn ? 'Recently viewed' : 'شفتها مؤخراً')),
+                                                _Venues(places: recent)
+                                              ]);
+                                        }),
+                                  ],
+                                'ask' => <Widget>[
+                                    _Banner(title: row.title),
+                                  ],
+                                _ => <Widget>[HomeCards(row: row)],
+                              },
                           TextButton.icon(
                               onPressed: () => _scroll.animateTo(0,
                                   duration: const Duration(milliseconds: 420), curve: Curves.easeOut),
@@ -365,7 +403,8 @@ class _Photo extends StatelessWidget {
 }
 
 class _Plans extends StatefulWidget {
-  const _Plans({super.key, required this.options, required this.local, required this.choice});
+  final String? label;
+  const _Plans({super.key, this.label, required this.options, required this.local, required this.choice});
   final List<Place> options, local;
   final PlaceCategory? choice;
   @override
@@ -420,7 +459,7 @@ class _PlansState extends State<_Plans> {
                                   decoration: BoxDecoration(
                                       color: Colors.black45, borderRadius: BorderRadius.circular(24)),
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                  child: Text(isEn ? '✦  Tonight’s plan' : '✦  خطة الليلة',
+                                  child: Text(widget.label ?? (isEn ? '✦  Tonight’s plan' : '✦  خطة الليلة'),
                                       style: const TextStyle(
                                           color: Colors.white, fontWeight: FontWeight.bold)))),
                           PositionedDirectional(top: 10, end: 10, child: VenueSave(p, overlay: true)),
@@ -668,7 +707,8 @@ class _Areas extends StatelessWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({this.offers});
+  final String? title;
+  const _Banner({this.offers, this.title});
   final List<Offer>? offers;
   @override
   Widget build(BuildContext context) {
@@ -687,7 +727,11 @@ class _Banner extends StatelessWidget {
           Expanded(
               flex: 2,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(deals ? (isEn ? 'Your offers' : 'عروض إلك') : (isEn ? 'Still deciding?' : 'بعدك محتار؟'),
+                Text(
+                    title ??
+                        (deals
+                            ? (isEn ? 'Your offers' : 'عروض إلك')
+                            : (isEn ? 'Still deciding?' : 'بعدك محتار؟')),
                     style: Txt.title2.copyWith(color: ink, fontWeight: FontWeight.w900)),
                 Text(
                     deals

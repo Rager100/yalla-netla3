@@ -30,6 +30,8 @@ class _Accounts extends Fake implements Repository {
 
   final old = Completer<Profile?>();
   final write = Completer<void>();
+  @override
+  Future<Map<String,dynamic>> homeSettings() async => {};
   bool failContacts = false;
   bool failProfile = false;
   @override

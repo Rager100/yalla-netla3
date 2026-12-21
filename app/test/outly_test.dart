@@ -57,6 +57,8 @@ class _Repo extends Fake implements Repository {
 
 class _State extends ChangeNotifier implements AppState {
   @override
+  Map<String, dynamic> homeSettings = {};
+  @override
   int get bookingRevision => 0;
   @override
   void recordVisit(String id) {}
@@ -109,7 +111,7 @@ class _State extends ChangeNotifier implements AppState {
             hours: {1: ('11:00', '23:00')})
       ];
   @override
-  Place placeById(String id) => places.first;
+  Place? placeById(String id) => places.where((p) => p.id == id).firstOrNull;
   @override
   List<Offer> get offers => const [Offer(id: 'id', placeId: '1', title: 'Coffee & cake')];
   @override
@@ -194,6 +196,22 @@ void main() {
     expect(Place.fromJson({...row, 'accepts_bookings': true}).acceptsBookings, isTrue);
   });
 
+  test('Home preserves order and hides disabled and duplicate sections', () {
+    final home = HomeLayout({
+      'sections': [
+        {'id': 'custom-A', 'columns': 3, 'title': 'Weekend'},
+        {'id': 'ask', 'visible': false},
+        {'id': 'ask'},
+        {'id': 'plans', 'title': 'Tonight'},
+        {'id': 'custom-A'}
+      ]
+    });
+    expect(home.rows.first.columns, 3);
+    expect(home.rows.first.title, 'Weekend');
+    expect(home.rows[1].id, 'plans');
+    expect(home.rows.where((r) => r.id == 'ask'), isEmpty);
+    expect(home.rows.where((r) => r.id == 'custom-A'), hasLength(1));
+  });
   group('Workspaces', () {
     late _WorkspaceState app;
     late _WorkspaceRepo repo;
@@ -238,6 +256,21 @@ void main() {
       app.bookingsChanged();
       await tester.pumpAndSettle();
       expect(count, findsNothing);
+    });
+
+    testWidgets('Custom cards skip inactive places and follow edited order', (tester) async {
+      const a = {'place_id': '1', 'title': 'First'};
+      const b = {'place_id': '1', 'title': 'Second'};
+      final row = HomeRow('custom-A', 'Weekend', 2, [
+        b,
+        {'place_id': 'gone', 'title': 'Removed'},
+        a,
+        {...a, 'visible': false}
+      ]);
+      await show(tester, Scaffold(body: HomeCards(row: row)));
+      expect(find.text('Removed'), findsNothing);
+      expect(find.text('First'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Second')).dx, lessThan(tester.getTopLeft(find.text('First')).dx));
     });
 
     testWidgets('Account separates admin, owner, dual and staff entries', (tester) async {

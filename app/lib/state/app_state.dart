@@ -63,6 +63,7 @@ class AppState extends ChangeNotifier {
     _history.value++;
   }
 
+  Map<String,dynamic> homeSettings = const {};
   List<Place> places = [];
   bool placesLoading = true;
   String? placesError;
@@ -106,6 +107,8 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
     // Fetch independently, keeping the last usable feed during a refresh.
+    final settings = Future.sync(repo.homeSettings).timeout(const Duration(seconds: 5))
+        .catchError((Object _) => homeSettings);
     final deals = repo.offers().catchError((Object _) => offers);
     final calendar = repo.upcomingEvents().catchError((Object _) => events);
     try {
@@ -122,7 +125,9 @@ class AppState extends ChangeNotifier {
     if (initial) notifyListeners();
     final nextOffers = await deals;
     final nextEvents = await calendar;
+    final layout = await settings;
     if (!_current(session)) return;
+    homeSettings = layout;
     offers = nextOffers;
     events = nextEvents;
     if (!_disposed) notifyListeners();
