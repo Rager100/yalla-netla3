@@ -38,6 +38,15 @@ int _byRating(Place a, Place b) {
   return a.id.compareTo(b.id);
 }
 
+/// The dashboard controls discovery order. A ranked list still uses ratings,
+/// and a visitor who shares a location gets nearest-first results.
+int homeVenueOrder(Place a, Place b) {
+  final position = (a.sortOrder ?? 1 << 32).compareTo(b.sortOrder ?? 1 << 32);
+  if (position != 0) return position;
+  if (a.featured != b.featured) return a.featured ? -1 : 1;
+  return _byRating(a, b);
+}
+
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
   @override
@@ -116,12 +125,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
       if (p.area.isNotEmpty && (areas[p.area]?.photos.isEmpty ?? true)) areas[p.area] = p;
     }
     final me = _me;
-    final local = ranked.where((p) => _area == null || p.area == _area).toList();
+    final local = ranked.where((p) => _area == null || p.area == _area).toList()..sort(homeVenueOrder);
     final nearby = local.where((p) => _choice == null || p.category == _choice).toList();
     if (me != null) {
       const distance = Distance();
       double meters(Place p) => p.hasLocation ? distance(me, LatLng(p.lat!, p.lng!)) : double.infinity;
-      nearby.sort((a, b) => meters(a).compareTo(meters(b)));
+      nearby.sort((a, b) {
+        final distanceOrder = meters(a).compareTo(meters(b));
+        return distanceOrder == 0 ? homeVenueOrder(a, b) : distanceOrder;
+      });
     }
     final events = app.events.where((e) => app.placeById(e.placeId) != null).toList();
 
@@ -422,12 +434,13 @@ class _PlansState extends State<_Plans> {
   @override
   Widget build(BuildContext context) {
     // Prefer a dinner stop, then pair with a different venue in the same neighbourhood.
-    final firsts = widget.manual == null && widget.choice == null
-        ? [
-            ...widget.options.where((p) => p.category == PlaceCategory.restaurant),
-            ...widget.options.where((p) => p.category != PlaceCategory.restaurant)
-          ]
-        : widget.options;
+    final firsts =
+        widget.manual == null && widget.choice == null && !widget.options.any((p) => p.sortOrder != null)
+            ? [
+                ...widget.options.where((p) => p.category == PlaceCategory.restaurant),
+                ...widget.options.where((p) => p.category != PlaceCategory.restaurant)
+              ]
+            : widget.options;
     final count = widget.manual?.length ?? firsts.length.clamp(1, 3);
     return Column(children: [
       SizedBox(
@@ -441,97 +454,105 @@ class _PlansState extends State<_Plans> {
                 final others =
                     widget.local.where((v) => v.area == p.area && v.id != p.id && v.category != p.category);
                 final plan = widget.manual?[i];
-                final second = plan != null
-                    ? widget.local.where((v) => v.id == plan['second'] && v.id != p.id).firstOrNull
-                    : others.where((v) => v.category == PlaceCategory.cafe).firstOrNull ?? others.firstOrNull;
-                final stops = [p, if (second != null) second];
+                final stops = <_PlanStop>[];
+                if (plan == null) {
+                  final second =
+                      others.where((v) => v.category == PlaceCategory.cafe).firstOrNull ?? others.firstOrNull;
+                  stops.add(_PlanStop(p, time: '19:00'));
+                  if (second != null) stops.add(_PlanStop(second, time: '21:00'));
+                } else {
+                  stops.addAll(_planStops(plan, context.read<AppState>()));
+                }
+                final itinerary = _isItinerary(stops);
                 final title = _copy(plan?['title']) ??
                     (p.area.isEmpty || p.area == 'بغداد' || p.area == 'Baghdad'
                         ? (isEn ? 'Baghdad nights' : 'ليلة ببغداد')
                         : (isEn ? 'An evening in ${p.area}' : 'سهرة في ${p.area}'));
-                return Padding(
-                    padding: _edge,
-                    child: Material(
-                        borderRadius: BorderRadius.circular(22),
-                        clipBehavior: Clip.antiAlias,
-                        color: AppColors.accent,
-                        child: Stack(fit: StackFit.expand, children: [
-                          if ((plan == null && i == 0 && widget.choice == null) || p.photos.isEmpty)
-                            Image.asset('assets/home/tigris.webp', fit: BoxFit.cover)
-                          else
-                            _Photo(p),
-                          _shade,
-                          PositionedDirectional(
-                              top: 12,
-                              start: 14,
-                              end: 62,
-                              child: Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: Container(
-                                      decoration: BoxDecoration(
-                                          color: Colors.black45, borderRadius: BorderRadius.circular(24)),
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                      child: Text(
-                                          widget.label ?? (isEn ? '✦  Tonight’s plan' : '✦  خطة الليلة'),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                              color: Colors.white, fontWeight: FontWeight.bold))))),
-                          PositionedDirectional(top: 10, end: 10, child: VenueSave(p, overlay: true)),
-                          PositionedDirectional(
-                              bottom: 13,
-                              start: 14,
-                              end: 14,
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(title,
-                                    style: const TextStyle(
-                                        color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
-                                const SizedBox(height: 5),
-                                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                  Expanded(
-                                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    for (final (j, v) in stops.indexed)
-                                      Row(children: [
-                                        const Icon(Icons.circle, size: 7, color: Colors.white),
-                                        const SizedBox(width: 7),
-                                        Flexible(
-                                            child: Text('${j == 0 ? "7:00" : "9:00"}  ${v.name}',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 14,
-                                                    height: 1.6,
-                                                    fontWeight: FontWeight.w600)))
-                                      ])
-                                  ])),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                      child: FilledButton(
-                                          onPressed: () {
-                                            if (plan != null && second == null) {
-                                              context.push('/place/${p.id}');
-                                            } else {
-                                              _showPlaces(context, title, stops);
-                                            }
-                                          },
-                                          style: FilledButton.styleFrom(
-                                              backgroundColor: _citron,
-                                              foregroundColor: Colors.black,
-                                              padding: const EdgeInsets.symmetric(horizontal: 14)),
-                                          child: FittedBox(
-                                              child: Text(
-                                                  plan != null && second == null
-                                                      ? (isEn ? 'View venue →' : 'شوف المكان ←')
-                                                      : isEn
-                                                          ? 'View plan →'
-                                                          : 'شوف الخطة  ←',
-                                                  style: const TextStyle(fontWeight: FontWeight.w800)))))
-                                ])
-                              ]))
-                        ])));
+                void open() => _openItinerary(context, title, stops);
+                return GestureDetector(
+                    onTap: open,
+                    child: Padding(
+                        padding: _edge,
+                        child: Material(
+                            borderRadius: BorderRadius.circular(22),
+                            clipBehavior: Clip.antiAlias,
+                            color: AppColors.accent,
+                            child: Stack(fit: StackFit.expand, children: [
+                              if ((plan == null && i == 0 && widget.choice == null) || p.photos.isEmpty)
+                                Image.asset('assets/home/tigris.webp', fit: BoxFit.cover)
+                              else
+                                _Photo(p),
+                              _shade,
+                              PositionedDirectional(
+                                  top: 12,
+                                  start: 14,
+                                  end: 62,
+                                  child: Align(
+                                      alignment: AlignmentDirectional.centerStart,
+                                      child: Container(
+                                          decoration: BoxDecoration(
+                                              color: Colors.black45, borderRadius: BorderRadius.circular(24)),
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                          child: Text(
+                                              [
+                                                widget.label ??
+                                                    (isEn ? '✦  Tonight’s plan' : '✦  خطة الليلة'),
+                                                if (stops.length > 2) _countLabel(stops.length)
+                                              ].join('  ·  '),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                  color: Colors.white, fontWeight: FontWeight.bold))))),
+                              PositionedDirectional(top: 10, end: 10, child: VenueSave(p, overlay: true)),
+                              PositionedDirectional(
+                                  bottom: 13,
+                                  start: 14,
+                                  end: 14,
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(title,
+                                        style: const TextStyle(
+                                            color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis),
+                                    const SizedBox(height: 5),
+                                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                      Expanded(
+                                          child:
+                                              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                        for (final stop in stops.take(2))
+                                          Row(children: [
+                                            const Icon(Icons.circle, size: 7, color: Colors.white),
+                                            const SizedBox(width: 7),
+                                            Flexible(
+                                                child: Text(stop.summary,
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 14,
+                                                        height: 1.6,
+                                                        fontWeight: FontWeight.w600)))
+                                          ])
+                                      ])),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                          child: FilledButton(
+                                              onPressed: open,
+                                              style: FilledButton.styleFrom(
+                                                  backgroundColor: _citron,
+                                                  foregroundColor: Colors.black,
+                                                  padding: const EdgeInsets.symmetric(horizontal: 14)),
+                                              child: FittedBox(
+                                                  child: Text(
+                                                      !itinerary
+                                                          ? (isEn ? 'View venue →' : 'شوف المكان ←')
+                                                          : isEn
+                                                              ? 'View plan →'
+                                                              : 'شوف الخطة  ←',
+                                                      style: const TextStyle(fontWeight: FontWeight.w800)))))
+                                    ])
+                                  ]))
+                            ]))));
               })),
       if (count > 1)
         Padding(

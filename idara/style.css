@@ -39,3 +39,6 @@ nav button{flex:1;max-width:170px;border:0;background:transparent;font-weight:50
 .team .card{overflow-wrap:anywhere}.team .main{width:100%;margin-top:10px}.team .hint{display:block}.team .row{flex-wrap:wrap}
 @media(max-width:400px){nav button{font-size:13px;min-width:0}}
 summary{cursor:pointer;padding:12px 0;color:var(--accent);font-weight:bold}.mock{max-width:360px;padding:14px;border:1px solid var(--line);border-radius:20px;margin:auto}.sample{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.tiles{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px}.tiles span{background:var(--tint);padding:10px 4px;border-radius:10px;text-align:center;font-size:13px}.drag{touch-action:none}
+.team-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:14px 0}
+.team-search input{min-width:0}
+@media(max-width:420px){.team-search{grid-template-columns:1fr}}

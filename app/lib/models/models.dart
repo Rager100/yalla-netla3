@@ -107,6 +107,7 @@ class Place {
     this.lng,
     this.mapX = 50,
     this.mapY = 50,
+    this.sortOrder,
     this.featured = false,
     this.acceptsBookings = false,
     this.hours = const {},
@@ -139,6 +140,7 @@ class Place {
   final double? lng;
   final double mapX;
   final double mapY;
+  final int? sortOrder;
   final bool featured;
   final bool acceptsBookings;
 
@@ -192,6 +194,7 @@ class Place {
         lng: (j['lng'] as num?)?.toDouble(),
         mapX: (j['map_x'] as num?)?.toDouble() ?? 50,
         mapY: (j['map_y'] as num?)?.toDouble() ?? 50,
+        sortOrder: (j['sort_order'] as num?)?.toInt(),
         featured: j['featured'] as bool? ?? false,
         acceptsBookings: j['accepts_bookings'] == true,
         hours: _parseHours(j['hours']),

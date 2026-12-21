@@ -386,7 +386,9 @@ class RatingRow extends StatelessWidget {
             Text(tr('جديد'),
                 style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
             const SizedBox(width: 5),
-            Text(tr('· بعده بلا تقييمات'), style: TextStyle(fontSize: size, color: AppColors.secondary)),
+            Flexible(
+                child: Text(tr('· بعده بلا تقييمات'),
+                    style: TextStyle(fontSize: size, color: AppColors.secondary))),
           ],
         ),
       );
@@ -405,7 +407,11 @@ class RatingRow extends StatelessWidget {
           Stars(value: value, size: size),
           if (n != null) ...[
             const SizedBox(width: 5),
-            Text('(${formatCount(n)})', style: TextStyle(fontSize: size, color: AppColors.secondary)),
+            Flexible(
+                child: Text('(${formatCount(n)})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: size, color: AppColors.secondary))),
           ],
         ],
       ),

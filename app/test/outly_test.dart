@@ -135,6 +135,9 @@ class _Codes extends _Repo {
 }
 
 class _WorkspaceState extends _State {
+  List<Place> extra = [];
+  @override
+  List<Place> get places => [...super.places, ...extra];
   int revision = 0;
   @override
   int get bookingRevision => revision;
@@ -194,6 +197,27 @@ void main() {
     };
     expect(Place.fromJson(row).acceptsBookings, isFalse);
     expect(Place.fromJson({...row, 'accepts_bookings': true}).acceptsBookings, isTrue);
+  });
+
+  test('Discovery uses manual positions, then featured and ratings', () {
+    Place venue(String id, {int? position, bool featured = false, double rating = 1}) => Place.fromJson({
+          'id': id,
+          'name': id,
+          'area': 'Baghdad',
+          'type_label': 'Coffee',
+          'category': 'cafe',
+          'sort_order': position,
+          'featured': featured,
+          'rating': rating
+        });
+    final places = [
+      venue('regular'),
+      venue('high', rating: 5),
+      venue('next', position: 2),
+      venue('featured', featured: true),
+      venue('first', position: 1)
+    ]..sort(homeVenueOrder);
+    expect(places.map((p) => p.id), ['first', 'next', 'featured', 'high', 'regular']);
   });
 
   test('Home preserves order and hides disabled and duplicate sections', () {
@@ -296,6 +320,85 @@ void main() {
       expect(find.text('Dinner by the river'), findsOneWidget);
       expect(find.textContaining('The Grill'), findsOneWidget);
       expect(find.text('View venue →'), findsOneWidget);
+    });
+
+    testWidgets('Full itinerary survives inactive and duplicate stops, in both card layouts', (tester) async {
+      app.extra = [
+        for (final id in ['2', '3', '4'])
+          Place.fromJson(
+              {'id': id, 'name': 'Stop $id', 'area': 'Baghdad', 'category': 'cafe', 'type_label': 'Coffee'})
+      ];
+      for (final columns in [0, 2]) {
+        final row = HomeRow('plans', 'My evening', columns, [
+          {
+            'place_id': '1',
+            'second': '3',
+            'title': 'Route',
+            'stops': [
+              {'place_id': '1', 'time': '18:00'},
+              {'place_id': '3', 'note': 'Garden'},
+              {'place_id': 'gone', 'note': 'Hidden'},
+              {'place_id': '2', 'time': '99:42'},
+              {'place_id': '3', 'note': 'Duplicate'},
+              {'place_id': '4', 'time': '22:15', 'note': 'On the terrace'},
+            ]
+          }
+        ]);
+        await show(tester, Scaffold(body: HomeCards(row: row)));
+        expect(find.textContaining('4 stops'), findsOneWidget);
+        await tester.tap(find.textContaining('View plan'));
+        await tester.pumpAndSettle();
+        final sheet = find.byType(BottomSheet);
+        Finder inSheet(String text) => find.descendant(of: sheet, matching: find.text(text));
+        for (final s in [
+          '18:00',
+          'Garden',
+          '22:15',
+          'On the terrace',
+          'The Grill',
+          'Stop 3',
+          'Stop 2',
+          'Stop 4'
+        ]) {
+          expect(inSheet(s), findsOneWidget);
+        }
+        for (final s in ['99:42', 'Duplicate', 'Hidden']) {
+          expect(inSheet(s), findsNothing);
+        }
+        expect(tester.getTopLeft(inSheet('Stop 3')).dy, lessThan(tester.getTopLeft(inSheet('Stop 2')).dy));
+        expect(tester.getTopLeft(inSheet('Stop 2')).dy, lessThan(tester.getTopLeft(inSheet('Stop 4')).dy));
+        Navigator.of(tester.element(sheet)).pop();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('Small screen can scroll a long plan to its final stop', (tester) async {
+      language.value = AppLanguage.ar;
+      app.extra = [
+        for (int n = 2; n <= 12; n++)
+          Place.fromJson(
+              {'id': '$n', 'name': 'محطة $n', 'area': 'بغداد', 'category': 'cafe', 'type_label': 'قهوة'})
+      ];
+      final row = HomeRow('plans', 'خطة الليلة', 0, [
+        {
+          'place_id': '1',
+          'second': '2',
+          'title': 'طلعة',
+          'stops': [
+            for (int n = 1; n <= 12; n++) {'place_id': '$n', 'note': 'استراحة $n'}
+          ]
+        }
+      ]);
+      await show(tester, Scaffold(body: HomeCards(row: row)));
+      tester.view.physicalSize = const Size(320, 600);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('طلعة'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('محطة 12'));
+      await tester.pumpAndSettle();
+      expect(find.text('محطة 12').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Account separates admin, owner, dual and staff entries', (tester) async {

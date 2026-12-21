@@ -106,10 +106,12 @@ function placesView() {
 const thumb = p => { const u = p.gallery[0] || p.cover_url; return u ? h('img', { class: 'pic', src: u, alt: '', loading: 'lazy' }) : h('span', { class: 'pic' }, 'بلا صورة'); };
 
 /** Same order the app uses: manual position, then featured, then rating. */
-const appOrder = (a, b) => (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9) || b.featured - a.featured || b.rating - a.rating;
+export const appOrder = (a,b) => (a.sort_order ?? Infinity)-(b.sort_order ?? Infinity) ||
+  Number(!!b.featured)-Number(!!a.featured)||(b.rating||0)-(a.rating||0)||
+  (b.review_count||0)-(a.review_count||0)||(a.id<b.id?-1:a.id>b.id?1:0);
 const sortable = (el, onEnd) => new Sortable(el, { handle: '.drag', animation: 150, ghostClass: 'ghost', onEnd });
 function orderView() {
-  const rows = state.places.filter(p => p.is_active).sort(appOrder);
+  const rows = state.places.filter(p => p.is_active && !p.is_demo).sort(appOrder);
   const list = h('div', null, rows.map(p => {
     const star = h('button', { type: 'button', class: 'star' });
     const paint = () => { star.textContent = p.featured ? '★' : '☆'; star.setAttribute('aria-pressed', String(p.featured)); star.setAttribute('aria-label', `${p.name}: مميز`); };
@@ -126,7 +128,7 @@ function orderView() {
   save.onclick = () => busy(save, () => apply([...list.children].map(x => x.dataset.id)));
   const auto = h('button', { type: 'button' }, 'تلقائي');
   auto.onclick = () => confirm('ترجع الترتيب تلقائي: المميز أول، وبعده الأعلى تقييم؟') && busy(auto, () => apply([]));
-  return h('section', null, h('h1', null, 'ترتيب الأماكن'), h('p', { class: 'hint' }, 'اسحب من علامة ≡ حتى ترتب، والنجمة تخلي المكان مميز. الترتيب يبين بالتطبيق من ينزل التحديث الجاي على App Store.'), list, h('div', { class: 'bar' }, save, auto));
+  return h('section', null, h('h1', null, 'ترتيب الأماكن'), h('p', { class: 'hint' }, 'اسحب من علامة ≡ حتى ترتب، والنجمة تخلي المكان مميز. يتطبّق على الاقتراحات التلقائية بالنسخة الداعمة. الصفوف اللي ثبّتّها يدوياً تبقى بترتيبك.'), list, h('div', { class: 'bar' }, save, auto));
 }
 
 const ICONS = { restaurant: 'مطعم', cafe: 'كافيه', games: 'ألعاب', spa: 'جمال وسبا', scissors: 'حلاقة', sports: 'رياضة', gym: 'جيم', hotel: 'فندق', shopping: 'تسوق', park: 'حديقة', cinema: 'سينما', museum: 'متحف', medical: 'طبي', car: 'سيارات', kids: 'أطفال', place: 'عام' };
