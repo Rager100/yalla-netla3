@@ -16,13 +16,17 @@ Template:
 
 ## 2026-12-25 · Claude · Layout proposal (NOT approved yet), Zayouna visit list
 - Done:
-  - Before/after mockups for home, search, place, map and account: 4-column
-    grid (20 margin, 12 gutter), radii 12/20/28, gaps 8/12/16/20/32, name
-    plaques for venues without photos, one haptic rule per action.
+  - Layout proposal v1 (name plaques, brown tiles) was REJECTED by the owner:
+    looked AI-made, stiff, wrong colours. Do not use it.
+  - Layout proposal v2, waiting for approval: keep the owner's own Outly
+    design (the five reference images of 2026-12-14 and the current home
+    sections) and only align edges, card widths and gaps. Beige tiles for
+    venues without photos, navy from the reference images.
   - `marketing/leads/zayouna.md`: venues to visit, one group per day.
 - Database changes: none. App code: none.
 - Not done / next:
-  - Do NOT apply the layout until the owner approves it.
+  - Do NOT apply v2 until the owner approves it. Never replace sections or
+    elements the owner already fixed.
   - The owner wants Google Maps or Mapbox instead of OpenStreetMap
     (`app/lib/widgets/yalla_map.dart`). Recommended: Google Maps. Needs an API
     key from the owner, restricted to the bundle id and kept in GitHub Secrets.
