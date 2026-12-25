@@ -99,9 +99,11 @@ final _router = GoRouter(
           CNTabBarRouteObserver()
         ], routes: [
           GoRoute(
-              path: '/trips',
+              path: '/rewards',
               pageBuilder: (_, s) =>
-                  AppPage(key: s.pageKey, child: const ReadingPane(TripsScreen(), limit: 740)))
+                  AppPage(key: s.pageKey, child: const ReadingPane(RewardsScreen(), limit: 740)),
+              // Also here, so a page opened from Rewards goes back to Rewards.
+              routes: [_tabPage('levels', const LevelsScreen(fromRewards: true))])
         ]),
         StatefulShellBranch(observers: [
           CNTabBarRouteObserver()
@@ -113,7 +115,8 @@ final _router = GoRouter(
             // Pages of the account tab: pushed inside it, so the tab bar stays.
             routes: [
               _tabPage('profile', const ProfileScreen()),
-              _tabPage('wallet', const WalletScreen()),
+              _tabPage('saved', const TripsScreen()),
+              GoRoute(path: 'wallet', redirect: (_, __) => '/rewards'),
               _tabPage('levels', const LevelsScreen()),
               _tabPage('bookings', const BookingsScreen()),
               _tabPage('reviews', const MyReviewsScreen()),
@@ -127,6 +130,8 @@ final _router = GoRouter(
         ]),
       ],
     ),
+    // Old address of the saved places, before Rewards took its tab.
+    GoRoute(path: '/trips', redirect: (_, __) => '/account/saved'),
     // Pushed over any screen, so back always returns to where the user was.
     GoRoute(
         path: '/review',
@@ -363,7 +368,7 @@ class NavShell extends StatelessWidget {
       (0, Icons.home_outlined, isEn ? 'Home' : 'الرئيسية'),
       (1, Icons.map_outlined, isEn ? 'Map' : 'الخريطة'),
       (-1, Icons.auto_awesome, isEn ? 'Ask Outly' : 'اسأل Outly'),
-      (2, Icons.favorite_border, isEn ? 'Saved' : 'المفضلة'),
+      (2, Icons.card_giftcard_outlined, isEn ? 'Rewards' : 'المكافآت'),
       (3, Icons.person_outline_rounded, isEn ? 'Account' : 'حسابي'),
     ];
     final mq = MediaQuery.of(context);
@@ -374,7 +379,7 @@ class NavShell extends StatelessWidget {
     final tabHeight = short ? 44.0 : 53.0;
     final bottom = inset + (native ? 68 : tabHeight + 14);
     final active = items.indexWhere((item) => item.$1 == shell.currentIndex);
-    const symbols = ['house', 'map', 'sparkles', 'heart', 'person.crop.circle'];
+    const symbols = ['house', 'map', 'sparkles', 'gift', 'person.crop.circle'];
     final margin = mq.size.width < 360 ? 8.0 : 16.0;
     void navigate(int index) {
       HapticFeedback.selectionClick();

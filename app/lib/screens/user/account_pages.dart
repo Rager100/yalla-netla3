@@ -218,23 +218,28 @@ class _Pill extends StatelessWidget {
 
 // ─────────────────────────────────────────────────────────────── points
 
-class WalletScreen extends StatefulWidget {
-  const WalletScreen({super.key});
+/// The Rewards tab. Guests see how points work; only the balance and history need an account.
+class RewardsScreen extends StatefulWidget {
+  const RewardsScreen({super.key});
 
   @override
-  State<WalletScreen> createState() => _WalletScreenState();
+  State<RewardsScreen> createState() => _RewardsScreenState();
 }
 
-class _WalletScreenState extends State<WalletScreen> {
+class _RewardsScreenState extends State<RewardsScreen> {
   Future<List<PointsEntry>>? _history;
   String? _viewer;
+  int? _points;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final viewer = context.watch<AppState>().viewerId;
-    if (_viewer != viewer) {
+    final app = context.watch<AppState>();
+    final viewer = app.viewerId;
+    // The tab stays open in the background: new points mean new history.
+    if (_viewer != viewer || _points != app.profile?.points) {
       _viewer = viewer;
+      _points = app.profile?.points;
       _history = viewer != null ? repoOf(context).pointsHistory() : null;
     }
   }
@@ -244,29 +249,32 @@ class _WalletScreenState extends State<WalletScreen> {
     final app = context.watch<AppState>();
     final points = app.profile?.points ?? 0;
     final now = DateTime.now();
-    return InlinePage(
-      title: tr('محفظة النقاط'),
-      previousTitle: _back,
-      onRefresh: app.signedIn
-          ? () async {
-              final f = repoOf(context).pointsHistory();
-              setState(() => _history = f);
-              await Future.wait([app.refreshProfile(), f]);
-            }
-          : null,
-      children: [
-        if (!app.signedIn)
-          const _NeedsAccount()
-        else ...[
-          Material(
-              type: MaterialType.transparency,
-              child: Padding(
+    final member = app.profile != null;
+    final page = ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.only(top: 6, bottom: 28 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const OutlyHeader(),
+                OutlyTitle(isEn ? 'Rewards & Membership' : 'المكافآت والعضوية',
+                    isEn ? 'Earn points and unlock benefits with Outly.' : 'اجمع نقاط وافتح مزايا جديدة ويا Outly.'),
+                if (member) MemberCard(points, wallet: true),
+              ])),
+          if (!app.signedIn)
+            SignInPrompt(
+                title: isEn ? 'Start collecting points' : 'ابدي اجمع نقاط',
+                message: isEn
+                    ? 'Create an account and every review, photo and visit earns you points.'
+                    : 'سوّي حساب، وكل تقييم وصورة وزيارة تنطيك نقاط.')
+          else if (!member)
+            app.profileError == null
+                ? const _Loading()
+                : ErrorRetry(message: app.profileError!, onRetry: app.refreshProfile),
+              Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const OutlyHeader(),
-                    OutlyTitle(isEn ? 'Rewards & Membership' : 'المكافآت والعضوية',
-                        isEn ? 'Earn points and unlock benefits with Outly.' : 'اجمع نقاط وافتح مزايا جديدة ويا Outly.'),
-                    MemberCard(points, wallet: true),
                     _title(isEn ? 'How to Earn Points' : tr('شلون تجمع نقاط'),
                         action: isEn ? 'Review a place →' : 'قيّم مكان ←', onTap: () => context.push('/review')),
                     LayoutBuilder(builder: (context, box) {
@@ -322,7 +330,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     ],
                     _title(isEn ? 'What Your Points Unlock' : 'شنو تفتحلك النقاط',
                         action: isEn ? 'All benefits →' : 'كل المزايا ←',
-                        onTap: () => context.push('/account/levels')),
+                        onTap: () => context.push('/rewards/levels')),
                     SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         clipBehavior: Clip.none,
@@ -336,11 +344,11 @@ class _WalletScreenState extends State<WalletScreen> {
                                 photo: Image.asset('assets/perks/$img.webp', fit: BoxFit.cover),
                                 title: l.perk,
                                 points: l.min,
-                                open: points >= l.min,
-                                onTap: () => context.push('/account/levels')),
+                                open: member && points >= l.min,
+                                onTap: () => context.push('/rewards/levels')),
                         ])),
                     _title(isEn ? 'Membership Tiers' : 'مستويات العضوية',
-                        action: isEn ? 'Compare →' : 'قارن ←', onTap: () => context.push('/account/levels')),
+                        action: isEn ? 'Compare →' : 'قارن ←', onTap: () => context.push('/rewards/levels')),
                     SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         clipBehavior: Clip.none,
@@ -354,20 +362,20 @@ class _WalletScreenState extends State<WalletScreen> {
                           ])
                             Tappable(
                                 label: l.title,
-                                selected: l.min == levelFor(points).min,
-                                onTap: () => context.push('/account/levels'),
+                                selected: member && l.min == levelFor(points).min,
+                                onTap: () => context.push('/rewards/levels'),
                                 child: Container(
                                     width: 128,
                                     padding: const EdgeInsets.all(12),
                                     decoration: glassBox(radius: 20, lifted: false).copyWith(
-                                        border: l.min == levelFor(points).min
+                                        border: member && l.min == levelFor(points).min
                                             ? Border.all(color: lime, width: 2)
                                             : null),
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                       Row(children: [
                                         Icon(icon, size: 24, color: AppColors.accentInk),
                                         const SizedBox(width: 6),
-                                        if (l.min == levelFor(points).min)
+                                        if (member && l.min == levelFor(points).min)
                                           Expanded(
                                               child: Align(
                                                   alignment: AlignmentDirectional.centerEnd,
@@ -392,8 +400,8 @@ class _WalletScreenState extends State<WalletScreen> {
                                           style: Txt.caption.copyWith(color: AppColors.label)),
                                     ])))
                         ])))
-                  ]))),
-          FutureBuilder<List<PointsEntry>>(
+                  ])),
+          if (app.signedIn) FutureBuilder<List<PointsEntry>>(
             key: ValueKey(_viewer),
             future: _history,
             builder: (context, snap) {
@@ -424,9 +432,19 @@ class _WalletScreenState extends State<WalletScreen> {
               );
             },
           ),
-        ],
-      ],
-    );
+        ]);
+    return Scaffold(
+        body: SafeArea(
+            bottom: false,
+            child: !app.signedIn
+                ? page
+                : RefreshIndicator.adaptive(
+                    onRefresh: () async {
+                      final f = repoOf(context).pointsHistory();
+                      setState(() => _history = f);
+                      await Future.wait([app.refreshProfile(), f]);
+                    },
+                    child: page)));
   }
 }
 
@@ -501,7 +519,10 @@ class _PerkCard extends StatelessWidget {
 }
 
 class LevelsScreen extends StatelessWidget {
-  const LevelsScreen({super.key});
+  const LevelsScreen({super.key, this.fromRewards = false});
+
+  /// Opened from the Rewards tab, so back returns there and not to the account.
+  final bool fromRewards;
 
   @override
   Widget build(BuildContext context) {
@@ -520,7 +541,7 @@ class LevelsScreen extends StatelessWidget {
     }
     return InlinePage(
       title: tr('المستويات والمزايا'),
-      previousTitle: _back,
+      previousTitle: fromRewards ? (isEn ? 'Rewards' : 'المكافآت') : _back,
       children: [
         _section(
           footer: Text(note),

@@ -68,8 +68,9 @@ class _TripsScreenState extends State<TripsScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    return LargeTitlePage(
-      title: tr('طلعاتي'),
+    return InlinePage(
+      title: isEn ? 'Saved places & trips' : 'المحفوظات والطلعات',
+      previousTitle: tr('حسابي'),
       trailing: GlassIconButton(
         symbol: 'plus',
         fallback: AppIcons.plus,

@@ -14,6 +14,17 @@ Template:
 
 ---
 
+## 2026-12-25 · Claude · Rewards tab instead of Saved
+- Done (owner: "اريد واجهة الريورد بدال المفضله"):
+  - Tab bar: Home, Map, Ask Outly, Rewards (`/rewards`), Account. The page is
+    `RewardsScreen` in `account_pages.dart`; guests see it with a sign-in card.
+  - Saved places and trips moved to `/account/saved`, opened from Account.
+    `/trips` and `/account/wallet` redirect to the new addresses.
+  - Pages opened from Rewards live under `/rewards/...`, so back returns there.
+- Database changes: none.
+- Not done / next: nothing.
+- Watch out: do not push an `/account/...` page from another tab.
+
 ## 2026-12-25 · Claude · The images' lettering, and Google's map
 - Done (owner: "والخطوط يعني مثل الصورة اريدها", "وبدال الاوبن ستريت خلي كوكل ماب"):
   - Lettering follows the owner's images. Titles, venue names and big numbers:

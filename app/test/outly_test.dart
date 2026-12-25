@@ -585,7 +585,7 @@ void main() {
             for (final (path, page) in <(String, Widget)>[
               ('/', const ExploreScreen()),
               ('/map', const MapScreen()),
-              ('/trips', const SizedBox()),
+              ('/rewards', const RewardsScreen()),
               ('/account', const AccountScreen())
             ])
               StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, __) => page)])
@@ -637,9 +637,13 @@ void main() {
     tester.view.physicalSize = const Size(320, 568);
     await tester.pumpAndSettle();
     expect(tester.getCenter(handle).dy, closeTo(initial.dy, 1));
+    await tester.tap(find.text('المكافآت'));
+    await tester.pumpAndSettle();
+    expect(find.text('المكافآت والعضوية').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tester.tap(find.text('حسابي'));
     await tester.pumpAndSettle();
-    expect(find.byType(MemberCard), findsOneWidget);
+    expect(find.byType(MemberCard).hitTestable(), findsOneWidget);
     final ctx = tester.element(find.byType(MemberCard));
     showMenuSheet(ctx, app.places.first, const [
       MenuItem(
@@ -788,7 +792,7 @@ void main() {
       await show(const ProfileScreen());
       expect(find.byType(MemberCard), findsOneWidget);
       await show(const AskScreen());
-      await show(const WalletScreen());
+      await show(const RewardsScreen());
       expect(find.byType(MemberCard), findsOneWidget);
       expect(tester.getTopLeft(find.text('350')).dy,
           lessThan(tester.getTopLeft(find.textContaining(isEn ? 'Progress to' : 'التقدم لمستوى')).dy));

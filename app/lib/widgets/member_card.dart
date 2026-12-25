@@ -24,7 +24,7 @@ class MemberCard extends StatelessWidget {
         child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: InkWell(
-            onTap: () => context.push('/account/wallet'),
+            onTap: () => context.go('/rewards'),
             child: Stack(children: [
               const PositionedDirectional(
                   end: -27, top: -32, child: Icon(Icons.auto_awesome, size: 166, color: Color(0x14ffffff))),
@@ -106,7 +106,7 @@ class _Wallet extends StatelessWidget {
         ]));
     final membership = Tappable(
         label: isEn ? 'Levels & benefits' : 'المستويات والمزايا',
-        onTap: () => context.push('/account/levels'),
+        onTap: () => context.push('/rewards/levels'),
         child: Container(
             constraints: const BoxConstraints(minHeight: 126),
             padding: const EdgeInsets.all(16),

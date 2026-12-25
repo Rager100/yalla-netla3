@@ -15,7 +15,7 @@ const shots = [
   ['03-map', '/map', 10000, []],
   ['04-place', '/place/grill-karrada', 8000, [650, 1300, 1950]],
   ['05-place-cafe', '/place/tigris-cafe', 8000, []],
-  ['06-trips', '/trips', 6000, []],
+  ['06-trips', '/account/saved', 6000, []],
   ['07-review', '/review', 6000, []],
   ['08-account', '/account', 6000, [600]],
   ['09-auth', '/auth', 6000, []],
