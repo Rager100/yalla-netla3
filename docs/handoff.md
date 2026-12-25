@@ -14,6 +14,22 @@ Template:
 
 ---
 
+## 2026-12-25 · Claude · Layout proposal (NOT approved yet), Zayouna visit list
+- Done:
+  - Before/after mockups for home, search, place, map and account: 4-column
+    grid (20 margin, 12 gutter), radii 12/20/28, gaps 8/12/16/20/32, name
+    plaques for venues without photos, one haptic rule per action.
+  - `marketing/leads/zayouna.md`: venues to visit, one group per day.
+- Database changes: none. App code: none.
+- Not done / next:
+  - Do NOT apply the layout until the owner approves it.
+  - The owner wants Google Maps or Mapbox instead of OpenStreetMap
+    (`app/lib/widgets/yalla_map.dart`). Recommended: Google Maps. Needs an API
+    key from the owner, restricted to the bundle id and kept in GitHub Secrets.
+- Watch out:
+  - Search bug: a venue with category `health_beauty` is counted as a
+    restaurant, because `PlaceCategory.parse` falls back to `restaurant`.
+
 ## 2026-12-21 · Claude · Prime Padel data, TestFlight 22, this file
 - Done:
   - Filled the venue «Prime Padel» (zayouna) in the live database: 6 photos,
