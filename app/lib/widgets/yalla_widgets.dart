@@ -569,7 +569,7 @@ class PlaceCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(place.name, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(place.name, style: Txt.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
             RatingRow(value: place.rating, count: place.reviewCount),
             const SizedBox(height: 2),
@@ -668,7 +668,7 @@ class PlaceRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(place.name, style: Txt.headline, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(place.name, style: Txt.name, maxLines: 2, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 3),
                   RatingRow(value: place.rating, count: place.reviewCount),
                   const SizedBox(height: 3),

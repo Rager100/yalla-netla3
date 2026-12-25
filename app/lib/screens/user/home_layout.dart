@@ -197,9 +197,8 @@ class HomeCards extends StatelessWidget {
                               child: Text(title,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
+                                  style: Txt.title1.copyWith(
                                       color: Colors.white,
-                                      fontWeight: FontWeight.w900,
                                       fontSize: compact
                                           ? 14
                                           : row.columns == 2

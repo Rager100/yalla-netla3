@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -194,7 +195,7 @@ class _VideoPageState extends State<_VideoPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(place?.name ?? '', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
+                Text(place?.name ?? '', style: Txt.title2.copyWith(color: Colors.white)),
                 const SizedBox(height: 4),
                 Row(
                   children: [
@@ -251,7 +252,7 @@ class _Empty extends StatelessWidget {
           children: [
             const Icon(AppIcons.videocam, size: 56, color: Colors.white),
             const SizedBox(height: 14),
-            Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
+            Text(title, style: Txt.title2.copyWith(color: Colors.white)),
             const SizedBox(height: 6),
             Text(body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Color(0xFFD1D1D6))),
             const SizedBox(height: 18),

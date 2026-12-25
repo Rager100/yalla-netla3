@@ -195,7 +195,7 @@ class _NewVenueFormState extends State<NewVenueForm> {
                           });
                         }),
                     children: [
-                      baseTiles(warm: true),
+                      const BaseMap(warm: true),
                       if (location != null)
                         MarkerLayer(markers: [
                           Marker(
@@ -205,7 +205,7 @@ class _NewVenueFormState extends State<NewVenueForm> {
                               height: 42,
                               child: Icon(Icons.location_pin, color: AppColors.accentInk, size: 42))
                         ]),
-                      const OsmAttribution()
+                      const MapCredit()
                     ]))),
         if (location != null)
           Text('${location!.latitude.toStringAsFixed(6)}, ${location!.longitude.toStringAsFixed(6)}',

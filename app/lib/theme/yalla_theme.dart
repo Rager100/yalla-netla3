@@ -100,36 +100,52 @@ class Gap {
   static const field = 18.0;
 }
 
-/// iOS-like type scale (system font: SF Arabic on iPhone).
+/// The lettering of the owner's reference images. Titles and big numbers: a
+/// high-contrast serif with a Naskh for Arabic. Everything else: a light, round
+/// sans. Always go through these styles, never a bare font name.
 class Txt {
-  /// Brand face for the biggest titles and hero numbers; the rest stays SF Arabic.
   static const brand = 'Outly';
+  static const brandArabic = ['OutlyNaskh'];
+  static const sans = 'OutlySans';
+  static const sansArabic = ['OutlySansArabic'];
   static const largeTitle = TextStyle(
       fontFamily: brand,
-      fontFamilyFallback: ['ElMessiri'],
+      fontFamilyFallback: brandArabic,
       fontSize: 34,
       fontWeight: FontWeight.w700,
       height: 1.25);
   static const title1 = TextStyle(
       fontFamily: brand,
-      fontFamilyFallback: ['ElMessiri'],
+      fontFamilyFallback: brandArabic,
       fontSize: 28,
       fontWeight: FontWeight.w700,
       height: 1.3);
-  static const title2 = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.25);
+  static const title2 = TextStyle(
+      fontFamily: brand,
+      fontFamilyFallback: brandArabic,
+      fontSize: 23,
+      fontWeight: FontWeight.w700,
+      height: 1.3);
   static const title3 = TextStyle(
       fontFamily: brand,
-      fontFamilyFallback: ['ElMessiri'],
+      fontFamilyFallback: brandArabic,
       fontSize: 20,
       fontWeight: FontWeight.w600,
       height: 1.3);
-  static const headline = TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.35);
-  static const body = TextStyle(fontSize: 17, height: 1.45);
-  static const callout = TextStyle(fontSize: 16, height: 1.4);
-  static const subhead = TextStyle(fontSize: 15, height: 1.4);
-  static TextStyle get secondary => TextStyle(fontSize: 15, height: 1.4, color: AppColors.secondary);
-  static TextStyle get footnote => TextStyle(fontSize: 13, height: 1.35, color: AppColors.secondary);
-  static TextStyle get caption => TextStyle(fontSize: 12, height: 1.3, color: AppColors.secondary);
+  /// A venue's name on a card.
+  static const name = TextStyle(
+      fontFamily: brand,
+      fontFamilyFallback: brandArabic,
+      fontSize: 18,
+      fontWeight: FontWeight.w700,
+      height: 1.3);
+  static const headline = TextStyle(fontFamily: sans, fontFamilyFallback: sansArabic, fontSize: 17, fontWeight: FontWeight.w600, height: 1.35);
+  static const body = TextStyle(fontFamily: sans, fontFamilyFallback: sansArabic, fontSize: 17, height: 1.45);
+  static const callout = TextStyle(fontFamily: sans, fontFamilyFallback: sansArabic, fontSize: 16, height: 1.4);
+  static const subhead = TextStyle(fontFamily: sans, fontFamilyFallback: sansArabic, fontSize: 15, height: 1.4);
+  static TextStyle get secondary => TextStyle(fontFamily: sans, fontFamilyFallback: sansArabic, fontSize: 15, height: 1.4, color: AppColors.secondary);
+  static TextStyle get footnote => TextStyle(fontFamily: sans, fontFamilyFallback: sansArabic, fontSize: 13, height: 1.35, color: AppColors.secondary);
+  static TextStyle get caption => TextStyle(fontFamily: sans, fontFamilyFallback: sansArabic, fontSize: 12, height: 1.3, color: AppColors.secondary);
 }
 
 ThemeData buildTheme() {
@@ -151,6 +167,8 @@ ThemeData buildTheme() {
 
   final base = ThemeData(
     useMaterial3: true,
+    fontFamily: Txt.sans,
+    fontFamilyFallback: Txt.sansArabic,
     colorScheme: scheme,
     // iOS behaviour everywhere: swipe-back transitions, bouncing scroll,
     // San Francisco / SF Arabic typography, no Material ink ripples.
@@ -166,6 +184,9 @@ ThemeData buildTheme() {
       scaffoldBackgroundColor: Colors.transparent,
       barBackgroundColor: dark ? const Color(0xF2161618) : const Color(0xF2FFFFFF),
       textTheme: CupertinoTextThemeData(
+        textStyle: Txt.body.copyWith(color: AppColors.label),
+        actionTextStyle: Txt.body.copyWith(color: AppColors.accentInk),
+        navTitleTextStyle: Txt.headline.copyWith(color: AppColors.label),
         navLargeTitleTextStyle: Txt.largeTitle.copyWith(color: AppColors.label),
       ),
     ),
@@ -186,7 +207,7 @@ ThemeData buildTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      titleTextStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.label),
+      titleTextStyle: TextStyle(fontFamily: Txt.sans, fontFamilyFallback: Txt.sansArabic, fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.label),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -196,7 +217,7 @@ ThemeData buildTheme() {
         disabledForegroundColor: AppColors.onLabel,
         minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Gap.field)),
-        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontFamily: Txt.sans, fontFamilyFallback: Txt.sansArabic, fontSize: 17, fontWeight: FontWeight.w600),
       ).copyWith(foregroundBuilder: _press, backgroundBuilder: _sheen),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -207,20 +228,20 @@ ThemeData buildTheme() {
         minimumSize: const Size(0, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Gap.field)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontFamily: Txt.sans, fontFamilyFallback: Txt.sansArabic, fontSize: 16, fontWeight: FontWeight.w600),
       ).copyWith(foregroundBuilder: _press),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.accentInk,
         minimumSize: const Size(44, 44),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontFamily: Txt.sans, fontFamilyFallback: Txt.sansArabic, fontSize: 15, fontWeight: FontWeight.w600),
       ).copyWith(foregroundBuilder: _press),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.glass,
-      hintStyle: TextStyle(color: AppColors.secondary, fontSize: 16),
+      hintStyle: TextStyle(fontFamily: Txt.sans, fontFamilyFallback: Txt.sansArabic, color: AppColors.secondary, fontSize: 16),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: _field(AppColors.glassLine),
       enabledBorder: _field(AppColors.glassLine),
@@ -236,9 +257,9 @@ ThemeData buildTheme() {
       checkmarkColor: AppColors.onAccent,
       side: BorderSide(color: AppColors.glassLine),
       shape: const StadiumBorder(),
-      labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.label),
+      labelStyle: TextStyle(fontFamily: Txt.sans, fontFamilyFallback: Txt.sansArabic, fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.label),
       secondaryLabelStyle:
-          const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onAccent),
+          const TextStyle(fontFamily: Txt.sans, fontFamilyFallback: Txt.sansArabic, fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onAccent),
     ),
     cardTheme: CardThemeData(
       color: AppColors.glass,
@@ -263,7 +284,7 @@ ThemeData buildTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.hud,
-      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
+      contentTextStyle: const TextStyle(fontFamily: Txt.sans, fontFamilyFallback: Txt.sansArabic, color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
       behavior: SnackBarBehavior.floating,
       // Clears the floating tab bar.
       insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 76),

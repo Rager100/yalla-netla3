@@ -26,6 +26,7 @@ dependencies:
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   geolocator: ^14.2.0
+  http: ^1.6.0
   qr_flutter: ^4.1.0
   sign_in_with_apple: ^8.2.0
   crypto: ^3.0.8
@@ -47,15 +48,38 @@ flutter:
     - assets/perks/
     - tool/icons/launch.png
   fonts:
+    # The lettering of the owner's reference images: see Txt in lib/theme/yalla_theme.dart.
+    # The one-weight faces are declared 700 so Flutter never fakes a bolder one.
     - family: Outly
       fonts:
         - asset: assets/fonts/outly-DMSerifDisplay-Regular.ttf
+          weight: 700
         - asset: assets/fonts/outly-DMSerifDisplay-Italic.ttf
+          weight: 700
           style: italic
-    # Brand headings (big titles, hero numbers). Body text stays the system font (SF Arabic).
-    - family: ElMessiri
+    - family: OutlyNaskh
       fonts:
-        - asset: assets/fonts/ElMessiri-Bold.ttf
+        - asset: assets/fonts/NotoNaskhArabic-700.ttf
+          weight: 700
+    - family: OutlySans
+      fonts:
+        - asset: assets/fonts/Figtree-400.ttf
+          weight: 400
+        - asset: assets/fonts/Figtree-500.ttf
+          weight: 500
+        - asset: assets/fonts/Figtree-600.ttf
+          weight: 600
+        - asset: assets/fonts/Figtree-700.ttf
+          weight: 700
+    - family: OutlySansArabic
+      fonts:
+        - asset: assets/fonts/Vazirmatn-400.ttf
+          weight: 400
+        - asset: assets/fonts/Vazirmatn-500.ttf
+          weight: 500
+        - asset: assets/fonts/Vazirmatn-600.ttf
+          weight: 600
+        - asset: assets/fonts/Vazirmatn-700.ttf
           weight: 700
     # Icons (Phosphor, MIT): see lib/theme/app_icons.dart.
     - family: PhosphorRegular

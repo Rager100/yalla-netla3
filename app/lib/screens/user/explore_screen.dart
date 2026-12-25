@@ -201,8 +201,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                       child: Text(
                                           layout.headline ??
                                               (isEn ? 'Where to tonight?' : 'وين نطلع الليلة؟'),
-                                          style: const TextStyle(
-                                              fontSize: 32, fontWeight: FontWeight.w900, height: 1.35)))
+                                          style: Txt.largeTitle))
                                 ])
                               ]))),
                       PinnedHeaderSliver(
@@ -387,7 +386,7 @@ class _Heading extends StatelessWidget {
   final Widget? leading;
   @override
   Widget build(BuildContext context) {
-    final heading = Text(title, style: Txt.title2.copyWith(fontWeight: FontWeight.w800));
+    final heading = Text(title, style: Txt.title2);
     final controls = [
       if (leading != null) leading!,
       if (action != null)
@@ -517,8 +516,7 @@ class _PlansState extends State<_Plans> {
                                   end: 14,
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Text(title,
-                                        style: const TextStyle(
-                                            color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900),
+                                        style: Txt.title1.copyWith(color: Colors.white),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis),
                                     const SizedBox(height: 5),
@@ -637,7 +635,7 @@ class _Venues extends StatelessWidget {
                 Text(p.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Txt.headline.copyWith(fontWeight: FontWeight.w800)),
+                    style: Txt.name),
                 Row(children: [
                   Icon(Icons.star_rounded, color: AppColors.star, size: 17),
                   Text(p.reviewCount == 0 ? (isEn ? 'New' : 'جديد') : p.rating.toStringAsFixed(1),
@@ -678,10 +676,7 @@ class _Tile extends StatelessWidget {
                   FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(title,
-                          style: TextStyle(
-                              fontSize: sub == null ? 19 : 24,
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800))),
+                          style: Txt.title1.copyWith(fontSize: sub == null ? 19 : 24, color: Colors.white))),
                   if (sub != null)
                     Text(sub!,
                         maxLines: 1,
@@ -788,7 +783,7 @@ class _Banner extends StatelessWidget {
                         (deals
                             ? (isEn ? 'Your offers' : 'عروض إلك')
                             : (isEn ? 'Still deciding?' : 'بعدك محتار؟')),
-                    style: Txt.title2.copyWith(color: ink, fontWeight: FontWeight.w900)),
+                    style: Txt.title2.copyWith(color: ink)),
                 Text(
                     deals
                         ? (isEn ? 'Save on your next outing' : 'وفّر بطلعتك الجاية')

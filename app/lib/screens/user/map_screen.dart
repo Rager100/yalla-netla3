@@ -586,7 +586,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(p.name, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(p.name, style: Txt.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 Text(
                     [
                       if (p.reviewCount > 0) '★ ${p.rating.toStringAsFixed(1)} (${p.reviewCount})',
@@ -736,7 +736,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   if (_sheet.isAttached) _snap(_sheet.size > _min + .04 ? _min : _mid);
                 }),
             children: [
-              baseTiles(warm: true),
+              const BaseMap(warm: true),
               if (_me != null)
                 MarkerLayer(markers: [
                   Marker(point: _me!, width: 40, height: 40, child: const Center(child: MeDot()))
@@ -764,7 +764,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                           : height * _mid;
               return Stack(children: [
                 if (height - bottom > _top + 28)
-                  Positioned(left: safe.left + 4, bottom: bottom, child: const OsmAttribution()),
+                  Positioned(left: safe.left + 4, bottom: bottom, child: const MapCredit()),
                 if (height - bottom > _top + 112)
                   Positioned(
                       right: 12 + (_side > 0 ? _side : safe.right),
@@ -1105,7 +1105,7 @@ class _MapCardState extends State<_MapCard> {
         onPressed: widget.onClose,
         icon: const Icon(Icons.close, size: 18));
     final name = Text(p.name,
-        style: Txt.headline.copyWith(fontWeight: FontWeight.w800),
+        style: Txt.name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis);
     return Material(

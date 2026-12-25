@@ -60,10 +60,7 @@ class ManagementPanel extends StatelessWidget {
                                       width: box.maxWidth / (box.maxWidth > 540 ? 4 : 2),
                                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                         Text('${values[e.key]}',
-                                            style: const TextStyle(
-                                                color: Color(0xffe8ff76),
-                                                fontSize: 25,
-                                                fontWeight: FontWeight.w800)),
+                                            style: Txt.title1.copyWith(color: const Color(0xffe8ff76), fontSize: 25)),
                                         Text(e.value,
                                             style: const TextStyle(color: Colors.white, fontSize: 13))
                                       ]))

@@ -406,7 +406,7 @@ class _WalletScreenState extends State<WalletScreen> {
               }
               final list = snap.data ?? const <PointsEntry>[];
               return _section(
-                header: Text(tr('آخر الحركات')),
+                header: Text(tr('آخر الحركات'), style: Txt.title3),
                 children: [
                   if (list.isEmpty)
                     EmptyNote(tr('ماكو حركات بعد. اكتب أول تقييم وخذ 20 نقطة!'), icon: AppIcons.star)
@@ -642,12 +642,12 @@ class _BookingsScreenState extends State<BookingsScreen> {
                 children: [
                   if (upcoming.isNotEmpty)
                     _section(
-                      header: Text(tr('الجاية')),
+                      header: Text(tr('الجاية'), style: Txt.title3),
                       children: [for (final b in upcoming) _bookingRow(b, cancellable: true)],
                     ),
                   if (past.isNotEmpty)
                     _section(
-                      header: Text(tr('السابقة والملغية')),
+                      header: Text(tr('السابقة والملغية'), style: Txt.title3),
                       children: [for (final b in past) _bookingRow(b)],
                     ),
                 ],
@@ -738,7 +738,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                 ]);
               }
               return _section(
-                header: Text(trf('{0} تقييم', [(formatCount(list.length))])),
+                header: Text(trf('{0} تقييم', [(formatCount(list.length))]), style: Txt.title3),
                 children: [
                   for (final r in list)
                     Builder(builder: (context) {
@@ -854,7 +854,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
         else ...[
           if (code != null)
             _section(
-              header: Text(tr('كود صداقتك')),
+              header: Text(tr('كود صداقتك'), style: Txt.title3),
               footer: Text(tr('دزّه لربعك حتى يضيفوك ويشوفون تقييماتك.')),
               children: [
                 _Row(
@@ -885,7 +885,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               if (snap.hasError) return ErrorRetry(message: friendlyError(snap.error!), onRetry: _reload);
               final list = snap.data ?? const <Friend>[];
               return _section(
-                header: Text(list.isEmpty ? tr('تتابعهم') : trf('تتابعهم ({0})', [(formatCount(list.length))])),
+                header: Text(list.isEmpty ? tr('تتابعهم') : trf('تتابعهم ({0})', [(formatCount(list.length))]), style: Txt.title3),
                 children: [
                   if (list.isEmpty) EmptyNote(tr('ما تتابع أحد بعد.'), icon: AppIcons.person_2),
                   for (final f in list)
@@ -960,7 +960,7 @@ class SettingsScreen extends StatelessWidget {
         if (app.signedIn) const SafetyListButton(),
         if (app.signedIn)
           _section(
-            header: Text(tr('التنبيهات')),
+            header: Text(tr('التنبيهات'), style: Txt.title3),
             footer: Text(tr('تأكيد الحجوزات، وتذكير قبل الطلعة وبعدها.')),
             children: [
               CupertinoListTile(
@@ -984,7 +984,7 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         _section(
-          header: Text(tr('اللغة')),
+          header: Text(tr('اللغة'), style: Txt.title3),
           children: [
             Padding(
               padding: const EdgeInsets.all(12),
@@ -1004,7 +1004,7 @@ class SettingsScreen extends StatelessWidget {
           ],
         ),
         _section(
-          header: Text(tr('المظهر')),
+          header: Text(tr('المظهر'), style: Txt.title3),
           footer: Text(tr('«تلقائي» يمشي ويا وضع تلفونك.')),
           children: [
             Padding(
@@ -1029,7 +1029,7 @@ class SettingsScreen extends StatelessWidget {
         ),
         if (app.signedIn)
           _section(
-            header: Text(tr('الحساب')),
+            header: Text(tr('الحساب'), style: Txt.title3),
             footer: Text(tr('حذف الحساب يمسح كل بياناتك نهائياً.')),
             children: [
               CupertinoListTile(

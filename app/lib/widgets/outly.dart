@@ -88,7 +88,7 @@ class OutlyTitle extends StatelessWidget {
               bottom: 3,
               end: 5,
               child: Transform.rotate(angle: -.05, child: Container(width: 76, height: 4, color: lime))),
-          Text(title, style: Txt.largeTitle.copyWith(letterSpacing: -1))
+          Text(title, style: isEn ? Txt.largeTitle.copyWith(letterSpacing: -.5) : Txt.largeTitle)
         ]),
         Text(subtitle, style: Txt.footnote),
         const SizedBox(height: 12)

@@ -578,7 +578,7 @@ class _OrderedPlacePicker extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(p.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                          Text(p.name, style: Txt.name),
                           Text('${p.typeLabel} · ${p.area}', style: Txt.footnote),
                         ],
                       ),

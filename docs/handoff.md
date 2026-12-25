@@ -14,6 +14,24 @@ Template:
 
 ---
 
+## 2026-12-25 · Claude · The images' lettering, and Google's map
+- Done (owner: "والخطوط يعني مثل الصورة اريدها", "وبدال الاوبن ستريت خلي كوكل ماب"):
+  - Lettering follows the owner's images. Titles, venue names and big numbers:
+    DM Serif Display, with Noto Naskh Arabic for Arabic. All other text: Figtree,
+    with Vazirmatn for Arabic. Use `Txt.*` (venue names: `Txt.name`), never a
+    bare font name or `w800`/`w900`: the serif has one weight.
+  - Maps use Google (Map Tiles API) through `BaseMap` and `MapCredit` in
+    `app/lib/widgets/yalla_map.dart`; the session and colours are in
+    `app/lib/services/google_tiles.dart`. Pins and cards are unchanged.
+  - The key is the GitHub secret `GOOGLE_MAPS_KEY`, used by `testflight.yml`.
+    Without it, or when Google refuses it, the map shows OpenStreetMap.
+- Database changes: none.
+- Not done / next: the owner creates the key (steps in README). It has only been
+  tested against a stand-in server, not with a real key. When it is live, change
+  the map lines in `marketing/app-store/review-reply.md`.
+- Watch out: never remove the "Google Maps" text on the map, never save tiles
+  for offline use, and never commit the key.
+
 ## 2026-12-25 · Claude · The owner's five screens and glass everywhere
 - Done (approved by the owner: "طبق الصور ع تيست فلايت", glass on every screen,
   field and card):

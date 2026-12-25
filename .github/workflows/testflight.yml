@@ -6,6 +6,7 @@ name: TestFlight
 #   APP_STORE_CONNECT_KEY_ID      App Store Connect API key ID
 #   APP_STORE_CONNECT_ISSUER_ID   Issuer ID shown above the keys list
 #   APP_STORE_CONNECT_KEY         full text of the AuthKey_XXXX.p8 file (role: Admin)
+#   GOOGLE_MAPS_KEY               optional: Google Map Tiles API key, restricted to the bundle id
 # and this repository variable:
 #   IOS_BUNDLE_ID                 e.g. app.yallanetla3.ios — must match the app in App Store Connect
 on:
@@ -71,7 +72,13 @@ jobs:
         run: bash tool/setup_ios.sh "$BUNDLE_ID"
 
       - name: Build Flutter (no signing yet)
-        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+        env:
+          # Google's map. Optional: without it the app shows OpenStreetMap.
+          GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+        run: |
+          [ -z "$GOOGLE_MAPS_KEY" ] && echo "::warning::GOOGLE_MAPS_KEY is not set, the map stays on OpenStreetMap"
+          flutter build ios --release --no-codesign --build-number=${{ github.run_number }} \
+            --dart-define=GOOGLE_MAPS_KEY="$GOOGLE_MAPS_KEY" --dart-define=IOS_BUNDLE_ID="$BUNDLE_ID"
 
       - name: Archive (automatic signing via API key)
         run: |

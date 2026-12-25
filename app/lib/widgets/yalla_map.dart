@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -5,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/services/google_tiles.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
@@ -48,9 +51,96 @@ const _night = <double>[
   0, 0, 0, 1, 0, //
 ];
 
-/// OpenStreetMap tiles. Before a large public launch, move to a commercial
-/// tile provider (MapTiler, Stadia, …): OSM's own servers are for light use.
-TileLayer baseTiles({bool warm=false}) {
+/// The map under our pins: Google's, in our colours and the app's language.
+/// OpenStreetMap only stands in when the build has no Google key, or Google
+/// cannot be reached or refuses it.
+class BaseMap extends StatefulWidget {
+  const BaseMap({super.key, this.warm = false});
+  final bool warm;
+
+  @override
+  State<BaseMap> createState() => _BaseMapState();
+}
+
+class _BaseMapState extends State<BaseMap> {
+  final _google = GoogleTiles.instance;
+  bool _opening = false, _unreachable = false;
+  Timer? _credit;
+
+  @override
+  void initState() {
+    super.initState();
+    _google.refused.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    _credit?.cancel();
+    _google.refused.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _open() async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      await _google.open(dark: AppColors.isDark, english: isEn);
+    } catch (_) {
+      _unreachable = true;
+    }
+    _opening = false;
+    _changed();
+  }
+
+  void _report(bool google) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _google.showing.value = google;
+      });
+
+  void _updateCredit(MapCamera camera) {
+    _credit?.cancel();
+    _credit = Timer(const Duration(milliseconds: 700), () {
+      final b = camera.visibleBounds;
+      _google.credit(
+          dark: AppColors.isDark,
+          english: isEn,
+          zoom: camera.zoom.round(),
+          north: b.north,
+          south: b.south,
+          east: b.east,
+          west: b.west);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_google.available || _unreachable) {
+      _report(false);
+      return _openStreetMap(warm: widget.warm);
+    }
+    final url = _google.urlFor(dark: AppColors.isDark, english: isEn);
+    if (url == null) {
+      _open();
+      return const SizedBox.shrink();
+    }
+    _report(true);
+    _updateCredit(MapCamera.of(context));
+    return TileLayer(
+      key: ValueKey(url),
+      urlTemplate: url,
+      maxNativeZoom: 20,
+      tileProvider: NetworkTileProvider(headers: {..._google.headers}),
+      errorTileCallback: (_, error, __) {
+        if (error is NetworkImageLoadException && GoogleTiles.isRefusal(error.statusCode)) _google.refused.value = true;
+      },
+    );
+  }
+}
+
+TileLayer _openStreetMap({bool warm = false}) {
   const paper = <double>[
     .82,.09,.03,0,18,
     .04,.84,.04,0,13,
@@ -66,25 +156,39 @@ TileLayer baseTiles({bool warm=false}) {
   );
 }
 
-/// Always-visible attribution, as OpenStreetMap requires.
-class OsmAttribution extends StatelessWidget {
-  const OsmAttribution({super.key, this.alignment = AlignmentDirectional.bottomEnd});
+/// Always-visible credit of the map on screen, as both Google and OpenStreetMap require.
+class MapCredit extends StatelessWidget {
+  const MapCredit({super.key, this.alignment = AlignmentDirectional.bottomEnd});
   final AlignmentGeometry alignment;
 
   @override
   Widget build(BuildContext context) {
+    final google = GoogleTiles.instance;
     return Align(
       alignment: alignment,
-      child: GestureDetector(
-        onTap: () => launchUrl(Uri.parse('https://www.openstreetmap.org/copyright'), mode: LaunchMode.externalApplication),
-        child: Container(
-          margin: const EdgeInsets.all(6),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(color: AppColors.bg.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(8)),
-          child: Text(
-            '© OpenStreetMap',
-            textDirection: TextDirection.ltr,
-            style: TextStyle(fontSize: 10, color: AppColors.secondary),
+      child: ListenableBuilder(
+        listenable: Listenable.merge([google.showing, google.copyright]),
+        builder: (context, _) => GestureDetector(
+          onTap: google.showing.value
+              ? null
+              : () => launchUrl(Uri.parse('https://www.openstreetmap.org/copyright'),
+                  mode: LaunchMode.externalApplication),
+          child: Container(
+            margin: const EdgeInsets.all(6),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration:
+                BoxDecoration(color: AppColors.bg.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(8)),
+            // Google's name stays as they write it, in both languages.
+            child: Text.rich(
+              google.showing.value
+                  ? TextSpan(children: [
+                      TextSpan(text: 'Google Maps', style: TextStyle(fontSize: 12, color: AppColors.label)),
+                      if (google.copyright.value.isNotEmpty) TextSpan(text: '  ${google.copyright.value}'),
+                    ])
+                  : const TextSpan(text: '© OpenStreetMap'),
+              textDirection: TextDirection.ltr,
+              style: TextStyle(fontSize: 10, color: AppColors.secondary),
+            ),
           ),
         ),
       ),
@@ -172,7 +276,7 @@ class MiniMap extends StatelessWidget {
               interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
             ),
             children: [
-              baseTiles(),
+              const BaseMap(),
               MarkerLayer(markers: [
                 for (final p in withLoc)
                   Marker(
@@ -182,7 +286,7 @@ class MiniMap extends StatelessWidget {
                     child: Center(child: PlacePin(place: p, selected: f?.id == p.id)),
                   ),
               ]),
-              const OsmAttribution(),
+              const MapCredit(),
             ],
           ),
         ),

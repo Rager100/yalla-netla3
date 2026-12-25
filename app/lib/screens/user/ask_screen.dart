@@ -460,7 +460,7 @@ class _Bubble extends StatelessWidget {
                                     style: FilledButton.styleFrom(
                                         minimumSize: const Size(0, 44),
                                         padding: const EdgeInsets.symmetric(horizontal: 14),
-                                        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                        textStyle: Txt.subhead.copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
                                     onPressed: () => context.push('/place/${p.id}'),
                                     child: Text(isEn ? 'View Details →' : 'شوف التفاصيل ←'))
                               ]),

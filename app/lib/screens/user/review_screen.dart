@@ -115,7 +115,7 @@ class _ReviewScreenState extends State<ReviewScreen> with RefreshReviews<ReviewS
                   backgroundColor: Colors.transparent,
                   separatorColor: AppColors.separator,
                   decoration: glassBox(),
-                  header: Text(tr('إنجازاتك')),
+                  header: Text(tr('إنجازاتك'), style: Txt.title3),
                   children: [
                     for (final a in achievements(mine))
                       CupertinoListTile(
@@ -146,7 +146,7 @@ class _ReviewScreenState extends State<ReviewScreen> with RefreshReviews<ReviewS
                     backgroundColor: Colors.transparent,
                     separatorColor: AppColors.separator,
                     decoration: glassBox(),
-                    header: Text(tr('تقييماتي')),
+                    header: Text(tr('تقييماتي'), style: Txt.title3),
                     children: [
                       for (final r in mine.take(10))
                         Builder(builder: (context) {

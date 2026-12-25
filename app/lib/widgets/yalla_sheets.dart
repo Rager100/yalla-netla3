@@ -700,7 +700,7 @@ class _BookingFormState extends State<_BookingForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(p.name, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(p.name, style: Txt.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   Text('${p.typeLabel} · ${p.area}', style: Txt.footnote),
                 ],
               ),
@@ -898,7 +898,7 @@ class _OfferViewState extends State<_OfferView> {
           ),
         ),
         const SizedBox(height: 10),
-        Text(place?.name ?? '', style: Txt.headline),
+        Text(place?.name ?? '', style: Txt.name),
         if (o.details != null) Text(o.details!, style: Txt.secondary),
         Text(
           o.minPoints > 0 ? trf('لأعضاء «{0}» وفوق ({1} نقطة)', [(levelFor(o.minPoints).title), (formatCount(o.minPoints))]) : tr('لكل الأعضاء · مرة باليوم'),
@@ -1043,7 +1043,7 @@ class OfferCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 7),
-            Text(place?.name ?? '', style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(place?.name ?? '', style: Txt.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             Text(
               offer.minPoints > 0 ? trf('من {0} نقطة', [(formatCount(offer.minPoints))]) : tr('لكل الأعضاء'),
               style: Txt.footnote,

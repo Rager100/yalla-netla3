@@ -61,6 +61,17 @@ flutter analyze && flutter test
    - Variables: `IOS_BUNDLE_ID` (نفس اللي بالخطوة 2)
 5. **شغّله:** تبويب Actions ← TestFlight ← Run workflow. بعد ما يخلص بـ 15–30 دقيقة تقريباً، Apple تعالج النسخة وتظهر بـ TestFlight.
 
+### خريطة گوگل
+
+الخريطة تشتغل بگوگل لما ينضاف المفتاح، وبدونه تبقى على OpenStreetMap:
+
+1. افتح [Google Cloud Console](https://console.cloud.google.com)، سوّي مشروع، وفعّل الدفع (Billing). گوگل تطلب بطاقة.
+2. من APIs & Services ← Library فعّل **Map Tiles API**.
+3. من Credentials ← Create credentials ← API key. بعدين قيّد المفتاح: Application restrictions ← iOS apps ← معرّف التطبيق (نفس `BUNDLE_ID`)، و API restrictions ← Map Tiles API بس.
+4. من صفحة Map Tiles API ← Quotas حدد طلبات خرائط 2D بـ 3,200 باليوم، حتى تبقى ضمن المجاني (100,000 مربع بالشهر).
+5. بـ GitHub ← Settings ← Secrets and variables ← Actions، ضيف Secret باسم `GOOGLE_MAPS_KEY`. لا تحط المفتاح بالكود ولا بالمحادثات.
+6. شغّل TestFlight من جديد.
+
 كل تشغيل ياخذ رقم build جديد تلقائياً.
 
 ## الشاشات

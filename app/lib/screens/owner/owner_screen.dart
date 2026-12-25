@@ -143,7 +143,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                         child: Row(children: [
                           Expanded(
                               child: Text(staff ? (isEn?'Staff desk':'لوحة الموظف') : isEn ? 'Venue dashboard' : 'لوحة مالك المكان',
-                                  style: Txt.title2.copyWith(fontSize: 25, fontWeight: FontWeight.w900))),
+                                  style: Txt.title2.copyWith(fontSize: 25))),
                           if (place != null)
                             IconButton(
                                 tooltip: isEn ? 'Preview venue' : 'عرض المكان',

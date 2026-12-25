@@ -165,7 +165,7 @@ class _AdminScreenState extends State<AdminScreen> {
       onRefresh: _reload,
       children: [
         _section(
-          header: Text(isEn ? 'Link an existing account' : 'ربط حساب موجود'),
+          header: Text(isEn ? 'Link an existing account' : 'ربط حساب موجود', style: Txt.title3),
           footer: Text(
               isEn ? 'Search by email to link an existing account.' : 'دوّر بالإيميل حتى تربط حساب موجود.'),
           children: [
@@ -220,7 +220,7 @@ class _AdminScreenState extends State<AdminScreen> {
         ),
         if (account != null) ...[
           _section(
-            header: Text(tr('المكان')),
+            header: Text(tr('المكان'), style: Txt.title3),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -246,7 +246,7 @@ class _AdminScreenState extends State<AdminScreen> {
             ],
           ),
           _section(
-            header: Text(tr('الصلاحية')),
+            header: Text(tr('الصلاحية'), style: Txt.title3),
             footer: Text(tr('صاحب المكان يعدّل كلشي. الموظف يأكد الحجوزات ويمسح أكواد العروض.')),
             children: [
               Padding(
@@ -285,7 +285,7 @@ class _AdminScreenState extends State<AdminScreen> {
             if (list == null)
               return const Padding(padding: EdgeInsets.all(24), child: CupertinoActivityIndicator());
             return _section(
-              header: Text(trf('أصحاب الأماكن والموظفين ({0})', [(formatCount(list.length))])),
+              header: Text(trf('أصحاب الأماكن والموظفين ({0})', [(formatCount(list.length))]), style: Txt.title3),
               children: [
                 if (list.isEmpty)
                   Padding(
