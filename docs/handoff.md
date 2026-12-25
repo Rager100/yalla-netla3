@@ -14,6 +14,12 @@ Template:
 
 ---
 
+## 2026-12-25 · Claude · Review points once per place
+- Done (owner: "سد ثغرة التقييم"): a review written again for the same place gives no
+  new points; only a photo or video that was missing before still counts. The app
+  shows the amount the database really gave.
+- Database changes: `20261225150000_review_points_once.sql`, **applied**.
+
 ## 2026-12-25 · Claude · Points for attended bookings and invites
 - Done (owner: "ضيف الناقص من الصورة", then "كمل النقاط"):
   - The four earn cards are the image's own: dine, book activities, invite friends,
@@ -28,8 +34,6 @@ Template:
   given only by `booking_attended()` and the ledger trigger, never by the app.
 - Not done / next: "1 Free Padel Hour" needs a deal with a venue.
 - Owner's decision: no "Add Place" button. The tab bar stays as it is.
-- Watch out: deleting a review and writing it again gives its points again (older rule,
-  not changed here).
 
 ## 2026-12-25 · Claude · Rewards page drawn exactly from the owner's image
 - Done (owner: "اريد نفس التصميم مال صورة بالضبط يعني بدون تغيير"):

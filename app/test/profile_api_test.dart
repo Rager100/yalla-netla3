@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 
 // Use the real Supabase Dart client against an ephemeral loopback HTTP server.
@@ -22,8 +23,10 @@ void main() {
   late List<(String, Map<String, dynamic>)> requests;
 
   var legacy = false;
+  var repeated = false;
   setUp(() async {
     legacy = false;
+    repeated = false;
     requests = [];
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
@@ -75,6 +78,10 @@ void main() {
           ],
         '/rest/v1/rpc/booking_guest_names' => [
             {'id': 'guest', 'display_name': 'Sara'}
+          ],
+        '/rest/v1/reviews' => {'id': 'review'},
+        '/rest/v1/points_ledger' => [
+            if (!repeated) {'amount': 20}
           ],
         '/rest/v1/rpc/booking_attended' => 20,
         '/rest/v1/rpc/invite_status' => {'joined': 2, 'rewarded': 1, 'can_enter': true},
@@ -129,5 +136,12 @@ void main() {
     expect(requests.map((r) => r.$1.split('/').last), ['booking_attended', 'invite_status', 'use_invite']);
     expect(requests.first.$2, {'p_id': 'booking'});
     expect(requests.last.$2, {'p_code': 'ABC234'});
+  });
+  test('A review reports the points the database gave, none when written again', () async {
+    Future<int> write() => repo.addReview(placeId: 'cafe', rating: 5, body: 'Good coffee and service');
+    expect(await write(), 20);
+    repeated = true;
+    expect(await write(), 0);
+    expect(reviewThanks(0), isNot(contains('0')));
   });
 }

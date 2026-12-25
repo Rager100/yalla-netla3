@@ -340,6 +340,7 @@ const en = <String, String>{
   'ما گدرنا نلگى موقعك هسة': 'We couldn’t find your location right now',
   'ما گدرنا نفتح الرابط': 'We couldn’t open the link',
   'شكراً! ربحت {0} نقطة': 'Thank you! You earned {0} points',
+  'شكراً! انحفظ تقييمك': 'Thanks! Your review is saved',
   'هذا المكان مو موجود.': 'This place isn’t available.',
   'ارجع للرئيسية': 'Back to home',
   'صحة وجمال': 'Health & beauty',

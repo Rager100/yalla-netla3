@@ -524,7 +524,7 @@ class _PastTripRow extends StatelessWidget {
                 onTap: () async {
                   final pts = await showReviewSheet(context, placeId: first.id);
                   if (pts != null && context.mounted) {
-                    toast(context, trf('شكراً! ربحت {0} نقطة', [pts]));
+                    toast(context, reviewThanks(pts));
                     onReviewed();
                   }
                 },

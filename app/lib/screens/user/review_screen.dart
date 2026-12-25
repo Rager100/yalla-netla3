@@ -57,7 +57,7 @@ class _ReviewScreenState extends State<ReviewScreen> with RefreshReviews<ReviewS
     final pts = await showReviewSheet(context);
     if (pts == null || !mounted) return;
     setState(() => _mine = repoOf(context).myReviews());
-    toast(context, trf('شكراً! ربحت {0} نقطة', [pts]));
+    toast(context, reviewThanks(pts));
   }
 
   @override

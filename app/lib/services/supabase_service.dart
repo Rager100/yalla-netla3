@@ -211,8 +211,8 @@ class Repository {
     return rows.map(Review.fromJson).toList();
   }
 
-  /// Uploads optional media, then inserts the review. Points are awarded by the
-  /// database trigger; the returned value is the expected amount for the UI.
+  /// Uploads optional media, then inserts the review. The database gives the points,
+  /// once per venue; the returned value is what it really gave.
   Future<int> addReview({
     required String placeId,
     required int rating,
@@ -224,10 +224,11 @@ class Repository {
     List<String> disliked = const [],
   }) async {
     String? photoPath,videoPath;
+    final String id;
     try{
     photoPath = photo == null ? null : await _upload(photo);
     videoPath = video == null ? null : await _upload(video);
-    await _db.from('reviews').insert({
+    final row = await _db.from('reviews').insert({
       'place_id': placeId,
       'rating': rating,
       'body': body.trim(),
@@ -236,7 +237,8 @@ class Repository {
       for (final e in aspects.entries) e.key.name: e.value,
       'liked': liked,
       'disliked': disliked,
-    });
+    }).select('id').single();
+    id = row['id'] as String;
     }on PostgrestException {
       final paths=[if(photoPath!=null)photoPath,if(videoPath!=null)videoPath];
       if(paths.isNotEmpty){
@@ -244,7 +246,13 @@ class Repository {
       }
       rethrow;
     }
-    return Points.forReview(photo: photoPath != null, video: videoPath != null);
+    try {
+      final given = await _db.from('points_ledger').select('amount').eq('review_id', id).maybeSingle();
+      return (given?['amount'] as num?)?.toInt() ?? 0;
+    } catch (_) {
+      // The review is saved; only the thank-you line loses its number.
+      return 0;
+    }
   }
 
   Future<String> _upload(MediaUpload m) async {

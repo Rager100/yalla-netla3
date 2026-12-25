@@ -134,6 +134,10 @@ DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 String formatMonthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
 
 /// What a points-ledger reason means to the user.
+/// Shown after a review is saved. A review written again for the same place gives nothing new.
+String reviewThanks(int points) =>
+    points > 0 ? trf('شكراً! ربحت {0} نقطة', [points]) : tr('شكراً! انحفظ تقييمك');
+
 String pointsReasonLabel(String reason) => switch (reason) {
       'review' => tr('تقييم'),
       'visit' => tr('زيارة بكود عرض'),

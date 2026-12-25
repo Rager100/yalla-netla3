@@ -106,7 +106,7 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
     final pts = await showReviewSheet(context, placeId: place.id);
     if (pts != null && mounted) {
       setState(() => _reviews = _loadReviews());
-      toast(context, trf('شكراً! ربحت {0} نقطة', [pts]));
+      toast(context, reviewThanks(pts));
     }
   }
 

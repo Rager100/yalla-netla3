@@ -68,7 +68,7 @@ class _VideosScreenState extends State<VideosScreen> with RefreshReviews<VideosS
                     onAction: () async {
                       final pts = await showReviewSheet(context);
                       if (pts != null && context.mounted) {
-                        toast(context, trf('شكراً! ربحت {0} نقطة', [pts]));
+                        toast(context, reviewThanks(pts));
                         setState(() => _future = repoOf(context).videoReviews());
                       }
                     },
