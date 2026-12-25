@@ -14,15 +14,22 @@ Template:
 
 ---
 
-## 2026-12-25 · Claude · Points for bookings and invites (unfinished, paused)
-- Written, not finished: `supabase/migrations/20261225120000_booking_and_invite_points.sql`
-  and the app's model/service calls (`bookingAttended`, `inviteStatus`, `useInvite`).
-- Database changes: **the migration is NOT applied**. It passed a rolled-back trial only.
-  Do not call the new functions from a screen before it is applied.
-- Not done / next, only when the owner says to go on: apply the migration, let
-  `booking_guest_names` include yesterday, the "guest arrived" button for venues, the
-  invite sheet, and the four earn cards as in the image.
+## 2026-12-25 · Claude · Points for attended bookings and invites
+- Done (owner: "ضيف الناقص من الصورة", then "كمل النقاط"):
+  - The four earn cards are the image's own: dine, book activities, invite friends,
+    special offers. Reviews, photos and videos are under "View All Ways".
+  - Venues get a "الزبون وصل" button on confirmed bookings from the booking day.
+    Last night's stay in the list until marked. The guest gets 20 points.
+  - Invite sheet (`app/lib/widgets/invite_sheet.dart`): share my friend code; accounts
+    up to 14 days old can enter a friend's code. The friend gets 20 points when the new
+    member first earns points, up to 10 a month.
+  - Sheets opened inside a tab keep their last button above the tab bar.
+- Database changes: `20261225120000_booking_and_invite_points.sql`, **applied**. Points are
+  given only by `booking_attended()` and the ledger trigger, never by the app.
+- Not done / next: "1 Free Padel Hour" needs a deal with a venue.
 - Owner's decision: no "Add Place" button. The tab bar stays as it is.
+- Watch out: deleting a review and writing it again gives its points again (older rule,
+  not changed here).
 
 ## 2026-12-25 · Claude · Rewards page drawn exactly from the owner's image
 - Done (owner: "اريد نفس التصميم مال صورة بالضبط يعني بدون تغيير"):
@@ -32,9 +39,7 @@ Template:
     the tab bar icons follow the images too. The tab bar stays glass, with Ask Outly.
   - Points history moved to `/rewards/history` (tap the balance).
 - Database changes: none.
-- Not done / next: the image also shows points for bookings and invites, "1 Free
-  Padel Hour" and an "Add Place" button. The app has none of these yet, so the page
-  lists only what really gives points and what each level really opens.
+- Not done / next: see the entry above.
 - Watch out: points are not spent; a reward opens at a points level.
 
 ## 2026-12-25 · Claude · Rewards tab instead of Saved

@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart' show Tappable;
 import 'package:yalla_netla3/widgets/glass_surface.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:yalla_netla3/l10n/tr.dart';
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/screens/user/account_pages.dart';
@@ -172,6 +174,26 @@ class _WorkspaceRepo extends _Repo {
   List<Booking> bookings = [];
   @override
   Future<List<Booking>> myBookings() async => bookings;
+  @override
+  Future<List<(Booking, String)>> venueBookings(String placeId) async => [for (final b in bookings) (b, 'Sara')];
+  final arrived = <String>[];
+  @override
+  Future<int> bookingAttended(String id) async {
+    arrived.add(id);
+    return Points.booking;
+  }
+
+  bool newMember = true;
+  final invites = <String>[];
+  @override
+  Future<({int joined, int rewarded, bool canEnter})> inviteStatus() async =>
+      (joined: 3, rewarded: 2, canEnter: newMember);
+  @override
+  Future<void> useInvite(String code) async {
+    if (code == 'WRONG1') throw const PostgrestException(message: 'ما لگينا أحد بهالكود', code: 'P0001');
+    invites.add(code);
+  }
+
   int summaries = 0;
   int insights = 0;
   @override
@@ -291,6 +313,61 @@ void main() {
       app.bookingsChanged();
       await tester.pumpAndSettle();
       expect(count, findsNothing);
+    });
+
+    testWidgets('A venue marks today’s confirmed guest as arrived, and only that one', (tester) async {
+      Booking row(String id, DateTime date, BookingStatus status, {bool attended = false}) => Booking(
+          id: id, placeId: '1', userId: id, date: date, time: '20:00', people: 2, status: status, attended: attended);
+      final today = dateOnly(baghdadNow());
+      repo.bookings = [
+        row('today', today, BookingStatus.confirmed),
+        row('done', today, BookingStatus.confirmed, attended: true),
+        row('waiting', today, BookingStatus.pending),
+        row('later', today.add(const Duration(days: 2)), BookingStatus.confirmed),
+      ];
+      app.role = 'owner';
+      await show(tester, const OwnerScreen());
+      await tester.tap(find.descendant(of: find.byType(PinnedHeaderSliver), matching: find.text('Bookings')));
+      await tester.pumpAndSettle();
+      expect(find.text('Arrived'), findsOneWidget);
+      expect(find.text('Guest arrived'), findsOneWidget);
+      await tester.ensureVisible(find.text('Guest arrived'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Guest arrived'));
+      await tester.pumpAndSettle();
+      expect(repo.arrived, ['today']);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('Rewards lists the image’s four ways and opens the invite sheet', (tester) async {
+      await show(tester, const Scaffold(body: RewardsScreen()));
+      for (final t in ['Dine at', 'Book activities', 'Invite friends', 'Complete']) {
+        expect(find.textContaining(t), findsOneWidget);
+      }
+      expect(find.text('+20 points'), findsNWidgets(4));
+      await tester.tap(find.textContaining('Invite friends'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Points earned: 40'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'WRONG1');
+      await tester.pump();
+      await tester.tap(find.text('Save code'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nobody has this code'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'ABC234');
+      await tester.pump();
+      await tester.tap(find.text('Save code'));
+      await tester.pumpAndSettle();
+      expect(repo.invites, ['ABC234']);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('A long-standing member is not asked for an invite code', (tester) async {
+      repo.newMember = false;
+      await show(tester, const Scaffold(body: RewardsScreen()));
+      await tester.tap(find.textContaining('Invite friends'));
+      await tester.pumpAndSettle();
+      expect(find.text('Share my code'), findsNothing); // no code on the stand-in profile
+      expect(find.byType(TextField), findsNothing);
     });
 
     testWidgets('Custom cards skip inactive places and follow edited order', (tester) async {

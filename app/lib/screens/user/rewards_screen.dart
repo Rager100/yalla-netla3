@@ -10,6 +10,7 @@ import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/glass_surface.dart';
+import 'package:yalla_netla3/widgets/invite_sheet.dart';
 import 'package:yalla_netla3/widgets/outly.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 
@@ -48,7 +49,7 @@ class RewardsScreen extends StatelessWidget {
             PointsSummary(points, member: app.signedIn),
           _Heading(isEn ? 'How to Earn Points' : 'شلون تجمع نقاط',
               action: isEn ? 'View All Ways' : 'كل الطرق', onTap: () => _showWays(context)),
-          _Tiles(count: 4, gap: 8, minWidth: 82, children: [for (final w in _ways) _WayCard(w)]),
+          _Tiles(count: 4, gap: 8, minWidth: 82, children: [for (final w in _ways.take(4)) _WayCard(w)]),
           _Heading(isEn ? 'Redeem Your Points' : 'استفاد من نقاطك',
               action: isEn ? 'See All Rewards' : 'كل المكافآت', onTap: () => _showPerks(context, perks)),
           _Tiles(count: 3, gap: 7, minWidth: 108, children: [for (final p in perks.take(3)) _PerkCard(p)]),
@@ -287,37 +288,69 @@ class _Tiles extends StatelessWidget {
 
 // ────────────────────────────────────────────────────────────── earn points
 
-typedef _Way = ({IconData icon, String text, int points, String path});
+typedef _Way = ({IconData icon, String text, String how, int points, void Function(BuildContext) open});
 
-/// Everything that gives points today (see [Points] and the database triggers).
+/// Everything that gives points (see [Points] and the database triggers). The
+/// first four are the image's cards; the rest are in the full list.
 List<_Way> get _ways => [
       (
         icon: AppIcons.fork_knife,
-        text: isEn ? 'Dine at\npartner venues' : 'زيارة مكان\nبكود عرض',
-        points: Points.visit,
-        path: '/map'
+        text: isEn ? 'Dine at\npartner venues' : 'اطلع لمطعم\nشريك',
+        how: _bookingHow,
+        points: Points.booking,
+        open: (c) => c.push('/search?cat=restaurant')
+      ),
+      (
+        icon: AppIcons.calendar_check,
+        text: isEn ? 'Book activities\n(padel, cinema)' : 'احجز نشاط\n(بادل، سينما)',
+        how: _bookingHow,
+        points: Points.booking,
+        open: (c) => c.push('/search?cat=entertainment')
+      ),
+      (
+        icon: AppIcons.user_plus,
+        text: isEn ? 'Invite friends\nto Outly' : 'اعزم ربعك\nعلى Outly',
+        how: isEn
+            ? 'When a friend joins with your code and earns their first points.'
+            : 'من يسجّل صديقك بكودك ويجمع أول نقاطه.',
+        points: Points.invite,
+        open: showInviteSheet
       ),
       (
         icon: AppIcons.star_line,
-        text: isEn ? 'Review\na place' : 'تقييم\nمكان',
+        text: isEn ? 'Complete\nspecial offers' : 'استعمل\nالعروض الخاصة',
+        how: isEn ? 'Show the offer code to the cashier.' : 'راوي كود العرض للكاشير.',
+        points: Points.visit,
+        open: (c) => _showPerks(c, _perks(c, c.read<AppState>()))
+      ),
+      (
+        icon: AppIcons.review_line,
+        text: isEn ? 'Review a place' : 'قيّم مكان',
+        how: isEn ? 'Once for each place.' : 'مرة وحدة لكل مكان.',
         points: Points.review,
-        path: '/review'
+        open: _review
       ),
       (
         icon: AppIcons.image_line,
-        text: isEn ? 'Add a photo\nto a review' : 'صورة ويا\nالتقييم',
+        text: isEn ? 'Add a photo' : 'ضيف صورة',
+        how: isEn ? 'Together with your review.' : 'ويا التقييم.',
         points: Points.photo,
-        path: '/review'
+        open: _review
       ),
       (
         icon: AppIcons.video_line,
-        text: isEn ? 'Add a video\nto a review' : 'فيديو ويا\nالتقييم',
+        text: isEn ? 'Add a video' : 'ضيف فيديو',
+        how: isEn ? 'Together with your review.' : 'ويا التقييم.',
         points: Points.video,
-        path: '/review'
+        open: _review
       ),
     ];
 
-void _goWay(BuildContext context, _Way w) => w.path == '/map' ? context.go(w.path) : context.push(w.path);
+String get _bookingHow => isEn
+    ? 'Book in the app. You get them when the venue marks you as arrived. Booking opens at Explorer.'
+    : 'احجز من التطبيق، وتاخذها من يأكد المكان إنك وصلت. الحجز يبدي من مستوى مستكشف.';
+
+void _review(BuildContext context) => context.push('/review');
 
 class _WayCard extends StatelessWidget {
   const _WayCard(this.way);
@@ -325,7 +358,7 @@ class _WayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tappable(
-      onTap: () => _goWay(context, way),
+      onTap: () => way.open(context),
       child: Container(
           padding: const EdgeInsets.fromLTRB(3, 9, 3, 9),
           decoration: _card(),
@@ -346,10 +379,11 @@ void _showWays(BuildContext context) => showGlassSheet<void>(context,
             ListTile(
                 leading: Icon(w.icon, color: AppColors.accentInk),
                 title: Text(w.text.replaceAll('\n', ' '), style: Txt.callout),
+                subtitle: Text(w.how, style: Txt.footnote),
                 trailing: _LimePill(isEn ? '+${w.points} points' : '${plusPoints(w.points)} نقطة'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _goWay(context, w);
+                  w.open(context);
                 }),
         ])));
 

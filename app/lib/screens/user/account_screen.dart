@@ -40,7 +40,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final r = await Future.wait([repo.myReviews(), repo.following(), repo.myBookings()]);
     final today = dateOnly(baghdadNow());
     final upcoming =
-        (r[2] as List<Booking>).where((b) => b.status != BookingStatus.cancelled && !b.date.isBefore(today)).length;
+        (r[2] as List<Booking>).where((b) => b.status != BookingStatus.cancelled && !b.attended && !b.date.isBefore(today)).length;
     return _Counts(reviews: r[0].length, friends: r[1].length, upcoming: upcoming);
   }
 

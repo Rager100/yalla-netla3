@@ -107,6 +107,29 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
     }
   }
 
+  Future<void> _arrived(Booking b) async {
+    if (!_updating.add(b.id)) return;
+    final viewer = _viewer;
+    final venue = _placeId;
+    bool here() => mounted && viewer == _viewer && venue == _placeId;
+    try {
+      final points = await repoOf(context).bookingAttended(b.id);
+      if (here()) {
+        HapticFeedback.mediumImpact();
+        toast(
+            context,
+            points > 0
+                ? (isEn ? 'Arrived. The guest got $points points' : 'وصل الزبون، وأخذ $points نقطة')
+                : (isEn ? 'Marked as arrived' : 'تأشّر إنه وصل'));
+      }
+    } catch (e) {
+      if (here()) toastError(context, e);
+    } finally {
+      _updating.remove(b.id);
+      if (here()) _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
@@ -229,7 +252,8 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                             key: ValueKey((_viewer,place.id,_role, _tab)),
                             child: switch (_tab) {
                               0 => _NumbersTab(stats: _stats, reviews: _reviews, onReplied: _load),
-                              1 => _BookingsTab(bookings: _bookings, onStatus: _setStatus, onRetry: _load),
+                              1 => _BookingsTab(
+                                  bookings: _bookings, onStatus: _setStatus, onArrived: _arrived, onRetry: _load),
                               2 => _OffersTab(place: place),
                               _ => _MenuTab(place: place, menu: _menu, onChanged: _load),
                             })),
@@ -762,9 +786,11 @@ class _ReplyFormState extends State<_ReplyForm> {
 // ─────────────────────────────────────────────────────────────── bookings
 
 class _BookingsTab extends StatelessWidget {
-  const _BookingsTab({required this.bookings, required this.onStatus, required this.onRetry});
+  const _BookingsTab(
+      {required this.bookings, required this.onStatus, required this.onArrived, required this.onRetry});
   final Future<List<(Booking, String)>>? bookings;
   final void Function(Booking, BookingStatus) onStatus;
+  final ValueChanged<Booking> onArrived;
   final VoidCallback onRetry;
 
   @override
@@ -782,7 +808,8 @@ class _BookingsTab extends StatelessWidget {
         return Column(
           children: [
             for (final (b, guest) in list)
-              _BookingCard(booking: b, guest: guest, onStatus: (s) => onStatus(b, s)),
+              _BookingCard(
+                  booking: b, guest: guest, onStatus: (s) => onStatus(b, s), onArrived: () => onArrived(b)),
           ],
         );
       },
@@ -791,11 +818,13 @@ class _BookingsTab extends StatelessWidget {
 }
 
 class _BookingCard extends StatelessWidget {
-  const _BookingCard({required this.booking, required this.guest, required this.onStatus});
+  const _BookingCard(
+      {required this.booking, required this.guest, required this.onStatus, required this.onArrived});
 
   final Booking booking;
   final String guest;
   final ValueChanged<BookingStatus> onStatus;
+  final VoidCallback onArrived;
 
   @override
   Widget build(BuildContext context) {
@@ -824,7 +853,7 @@ class _BookingCard extends StatelessWidget {
                   ],
                 ),
               ),
-              StatusPill(status: b.status),
+              StatusPill(status: b.status, attended: b.attended),
             ],
           ),
           if (note != null && note.trim().isNotEmpty) ...[
@@ -834,6 +863,20 @@ class _BookingCard extends StatelessWidget {
               decoration: glassBox(radius: 14, color: AppColors.glassTile, lifted: false),
               child: Text(trf('ملاحظة: {0}', [note]), style: Txt.subhead),
             ),
+          ],
+          // From the day of the booking: the guest showed up, and gets the points.
+          if (b.status == BookingStatus.confirmed &&
+              !b.attended &&
+              !b.date.isAfter(dateOnly(baghdadNow()))) ...[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 44)),
+                onPressed: onArrived,
+                icon: const Icon(AppIcons.check_circle, size: 20),
+                label: Text(isEn ? 'Guest arrived' : 'الزبون وصل')),
           ],
           if (b.status == BookingStatus.pending) ...[
             const SizedBox(height: 12),

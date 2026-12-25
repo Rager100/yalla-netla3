@@ -55,6 +55,15 @@ begin
 end;
 $$;
 
+-- The venue's list keeps last night's guests until they are marked, so it needs their names.
+create or replace function private.booking_guest_names(p_place text)
+returns table(id uuid, display_name text)
+language sql stable security definer set search_path = '' as $$
+  select distinct p.id, p.display_name from public.bookings b join public.profiles p on p.id = b.user_id
+  where b.place_id = p_place and private.is_place_member(p_place)
+    and b.booking_date >= (now() at time zone 'Asia/Baghdad')::date - 1;
+$$;
+
 -- ================================================================ invites
 create table private.invites (
   invitee_id uuid primary key references public.profiles (id) on delete cascade,

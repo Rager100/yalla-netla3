@@ -406,7 +406,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                 ]);
               }
               final today = dateOnly(baghdadNow());
-              bool active(Booking b) => b.status != BookingStatus.cancelled && !b.date.isBefore(today);
+              bool active(Booking b) =>
+                  b.status != BookingStatus.cancelled && !b.attended && !b.date.isBefore(today);
               int byTime(Booking a, Booking b) {
                 final d = a.date.compareTo(b.date);
                 return d != 0 ? d : a.time.compareTo(b.time);
@@ -444,7 +445,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
           children: [
             Text(trf('{0} · {1} · {2} أشخاص', [(formatDate(b.date)), (formatTime12(b.time)), (b.people)])),
             const SizedBox(height: 6),
-            StatusPill(status: b.status),
+            StatusPill(status: b.status, attended: b.attended),
           ],
         ),
         trailing: cancellable ? _RowAction(text: tr('إلغاء'), danger: true, onTap: () => _cancel(b)) : null,

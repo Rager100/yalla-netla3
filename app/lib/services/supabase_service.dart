@@ -636,7 +636,7 @@ String friendlyError(Object e) {
   }
   if (e is PostgrestException) {
     if (e.code == '23505') return tr('سويتها من قبل');
-    if (e.code == 'P0001') return e.message;
+    if (e.code == 'P0001') return tr(e.message); // our own database messages, in Arabic
     if (e.code == '42501') return tr('ما عندك صلاحية لهالعملية');
     return tr('صار خطأ بالسيرفر، جرّب مرة ثانية');
   }

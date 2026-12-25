@@ -76,6 +76,9 @@ void main() {
         '/rest/v1/rpc/booking_guest_names' => [
             {'id': 'guest', 'display_name': 'Sara'}
           ],
+        '/rest/v1/rpc/booking_attended' => 20,
+        '/rest/v1/rpc/invite_status' => {'joined': 2, 'rewarded': 1, 'can_enter': true},
+        '/rest/v1/rpc/use_invite' => null,
         _ => throw StateError('Unexpected request to $path')
       };
       request.response.headers.contentType = ContentType.json;
@@ -118,5 +121,13 @@ void main() {
     expect(booking.$2, 'Sara');
     expect(requests.last.$1, '/rest/v1/rpc/booking_guest_names');
     expect(requests.last.$2, {'p_place': 'cafe'});
+  });
+  test('Arrival and invites go through their own database functions', () async {
+    expect(await repo.bookingAttended('booking'), 20);
+    expect(await repo.inviteStatus(), (joined: 2, rewarded: 1, canEnter: true));
+    await repo.useInvite(' abc234 ');
+    expect(requests.map((r) => r.$1.split('/').last), ['booking_attended', 'invite_status', 'use_invite']);
+    expect(requests.first.$2, {'p_id': 'booking'});
+    expect(requests.last.$2, {'p_code': 'ABC234'});
   });
 }

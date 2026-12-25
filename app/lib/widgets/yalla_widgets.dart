@@ -68,7 +68,12 @@ Future<T?> showAppSheet<T>(BuildContext context, {required String title, require
     builder: (ctx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(Gap.pad, 0, Gap.pad, 24),
+        // Inside a tab this includes the glass tab bar, which floats over the sheet.
+        padding: EdgeInsets.fromLTRB(
+            Gap.pad,
+            0,
+            Gap.pad,
+            24 + (MediaQuery.viewInsetsOf(ctx).bottom > 0 ? 0 : MediaQuery.paddingOf(ctx).bottom)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -1123,8 +1128,9 @@ class VerifiedBadge extends StatelessWidget {
 
 /// Booking status as a coloured pill; the text is always there, colour is a second cue.
 class StatusPill extends StatelessWidget {
-  const StatusPill({super.key, required this.status});
+  const StatusPill({super.key, required this.status, this.attended = false});
   final BookingStatus status;
+  final bool attended;
 
   @override
   Widget build(BuildContext context) {
@@ -1136,7 +1142,8 @@ class StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
-      child: Text(status.label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
+      child: Text(attended ? (isEn ? 'Arrived' : 'وصل') : status.label,
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
     );
   }
 }
