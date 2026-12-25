@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' show Material, MaterialType;
 import 'package:go_router/go_router.dart';
+import 'glass_surface.dart';
 
 /// Keep Cupertino's edge gesture, parallax and RTL handling on every platform.
 class AppPage<T> extends CupertinoPage<T> {
@@ -19,7 +21,9 @@ class _AppRoute<T> extends PageRoute<T> with CupertinoRouteTransitionMixin<T> {
   @override
   String? get title => null;
   @override
-  Widget buildContent(BuildContext context) => (settings as AppPage<T>).child;
+  Widget buildContent(BuildContext context) => GlassBackdrop(
+      // Text on Cupertino pages needs a Material above it, or it shows the red fallback style.
+      child: Material(type: MaterialType.transparency, child: (settings as AppPage<T>).child));
 
   @override
   Duration get transitionDuration =>

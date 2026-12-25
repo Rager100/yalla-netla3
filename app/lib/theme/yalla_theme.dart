@@ -13,31 +13,55 @@ Widget _press(BuildContext context, Set<WidgetState> states, Widget? child) {
       child: child);
 }
 
+/// Light falling on a filled button: the glass edge and the soft top highlight.
+Widget _sheen(BuildContext context, Set<WidgetState> states, Widget? child) =>
+    states.contains(WidgetState.disabled)
+        ? child ?? const SizedBox()
+        : DecoratedBox(
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Gap.field),
+                border: Border.all(color: const Color(0x4DFFFFFF)),
+                gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0, .55, 1],
+                    colors: [Color(0x38FFFFFF), Color(0x00FFFFFF), Color(0x12FFFFFF)])),
+            child: child);
+
+OutlineInputBorder _field(Color line, [double width = 1.2]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(Gap.field), borderSide: BorderSide(color: line, width: width));
+
 class AppColors {
   static bool isDark = false;
   static Color _c(int light, int dark) => Color(isDark ? dark : light);
 
-  static Color get bg => _c(0xFFFCF9F4, 0xFF000000);
+  static Color get bg => _c(0xFFFCF4EC, 0xFF080B14);
   static Color get surface => _c(0xFFFFFFFF, 0xFF1C1C1E); // cards and sheets over bg
-  static Color get grouped => _c(0xFFF4EAE0, 0xFF000000); // iOS systemGroupedBackground
-  static Color get fill => _c(0xFFF4EAE0, 0xFF1C1C1E); // inputs, chips
+  static Color get grouped => _c(0xFFF4EAE0, 0xFF080B14);
+  static Color get fill => _c(0xFFF4EAE0, 0xFF1C1C1E); // photo placeholders
+
+  // Liquid Glass. Every card, tile, field and bar is one of these over [GlassBackdrop].
+  static Color get glass => _c(0xA6FFFFFF, 0x1FFFFFFF); // cards and fields
+  static Color get glassTile => _c(0x99F3E6D8, 0x1AFFFFFF); // beige tiles: actions, categories, services
+  static Color get glassLine => _c(0xE6FFFFFF, 0x33FFFFFF); // the edge that catches the light
+  static Color get glassSheet => _c(0xD9FCF4EC, 0xD9121726); // sheets, over a blur
   static Color get fillStrong => _c(0xFFE8DDD3, 0xFF2C2C2E);
   static Color get separator => _c(0xFFE8DDD3, 0xFF38383A);
   static Color get border => _c(0xFFD1D1D6, 0xFF48484A);
   static Color get chevron => _c(0xFFC7C7CC, 0xFF5A5A5F);
   static Color get barBg => _c(0xF0FCF5EE, 0xF0161618); // translucent tab bar
   static Color get barLine => _c(0x4D000000, 0x29FFFFFF);
-  static Color get mapVeil => _c(0xFFFCF9F4, 0xFF000000); // fades over the map edge
+  static Color get mapVeil => _c(0xFFFCF4EC, 0xFF000000); // fades over the map edge
 
   static Color get label => _c(0xFF000000, 0xFFFFFFFF);
-  static Color get onLabel => _c(0xFFFCF9F4, 0xFF000000); // text and icons on a `label` fill
+  static Color get onLabel => _c(0xFFFCF4EC, 0xFF000000); // text and icons on a `label` fill
   static Color get secondary => _c(0xFF424752, 0xFF98989F); // 5.2:1 on white, 7.0:1 on black
 
-  static const accent = Color(0xFF093AE0); // brand indigo: fills, white on top in both modes
-  static const onAccent = Color(0xFFFFFFFF); // text and icons on an `accent` fill (7.4:1)
+  static Color get accent => _c(0xFF06278F, 0xFF2F55DB); // Outly navy: fills, white on top in both modes
+  static const onAccent = Color(0xFFFFFFFF); // text and icons on an `accent` fill (12.9:1, 6.0:1 dark)
   static const rose = Color(0xFFB5617E); // the logo's pin
-  static Color get accentInk => _c(0xFF093AE0, 0xFFA9A5F5); // indigo text: 7.4:1 on white, 9.1:1 on black
-  static Color get accentOnLabel => _c(0xFFA9A5F5, 0xFF093AE0); // brand text on a `label` fill
+  static Color get accentInk => _c(0xFF06278F, 0xFFAEBBFF); // navy text and icons
+  static Color get accentOnLabel => _c(0xFFAEBBFF, 0xFF06278F); // brand text on a `label` fill
   static Color get accentTint => _c(0xFFF0FAA4, 0xFF1C1A3A);
   static Color get star => _c(0xFFFFAC00, 0xFFFFBD36); // muted rose: 4.6:1 on white, 8.6:1 on black
   static Color get starEmpty => _c(0xFFD9D9DE, 0xFF3A3A3C);
@@ -72,6 +96,8 @@ final appearance = ValueNotifier<Appearance>(Appearance.system);
 class Gap {
   static const pad = 20.0;
   static const radius = 14.0;
+  static const card = 20.0;
+  static const field = 18.0;
 }
 
 /// iOS-like type scale (system font: SF Arabic on iPhone).
@@ -133,11 +159,11 @@ ThemeData buildTheme() {
     splashColor: Colors.transparent,
     highlightColor: dark ? const Color(0x14FFFFFF) : const Color(0x0F000000),
     hoverColor: Colors.transparent,
-    scaffoldBackgroundColor: AppColors.bg,
+    scaffoldBackgroundColor: Colors.transparent, // GlassBackdrop paints the page
     cupertinoOverrideTheme: CupertinoThemeData(
       brightness: dark ? Brightness.dark : Brightness.light,
       primaryColor: AppColors.label,
-      scaffoldBackgroundColor: AppColors.bg,
+      scaffoldBackgroundColor: Colors.transparent,
       barBackgroundColor: dark ? const Color(0xF2161618) : const Color(0xF2FFFFFF),
       textTheme: CupertinoTextThemeData(
         navLargeTitleTextStyle: Txt.largeTitle.copyWith(color: AppColors.label),
@@ -154,7 +180,7 @@ ThemeData buildTheme() {
         style: ButtonStyle(foregroundBuilder: _press, minimumSize: WidgetStatePropertyAll(Size.square(44)))),
     dividerTheme: DividerThemeData(color: AppColors.separator, thickness: 0.5, space: 0.5),
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.bg,
+      backgroundColor: Colors.transparent,
       foregroundColor: AppColors.label,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -169,49 +195,63 @@ ThemeData buildTheme() {
         disabledBackgroundColor: AppColors.border,
         disabledForegroundColor: AppColors.onLabel,
         minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Gap.field)),
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-      ).copyWith(foregroundBuilder: _press),
+      ).copyWith(foregroundBuilder: _press, backgroundBuilder: _sheen),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.label,
-        side: BorderSide(color: AppColors.label, width: 1.2),
+        backgroundColor: AppColors.glass,
+        side: BorderSide(color: AppColors.glassLine, width: 1.2),
         minimumSize: const Size(0, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Gap.field)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ).copyWith(foregroundBuilder: _press),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.label,
+        foregroundColor: AppColors.accentInk,
         minimumSize: const Size(44, 44),
-        textStyle:
-            const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ).copyWith(foregroundBuilder: _press),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.fill,
+      fillColor: AppColors.glass,
       hintStyle: TextStyle(color: AppColors.secondary, fontSize: 16),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppColors.label, width: 1.2),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppColors.danger, width: 1.2),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppColors.danger, width: 1.2),
-      ),
+      border: _field(AppColors.glassLine),
+      enabledBorder: _field(AppColors.glassLine),
+      disabledBorder: _field(AppColors.separator),
+      focusedBorder: _field(AppColors.accentInk, 1.6),
+      errorBorder: _field(AppColors.danger),
+      focusedErrorBorder: _field(AppColors.danger, 1.6),
     ),
     textSelectionTheme: TextSelectionThemeData(cursorColor: AppColors.accentInk),
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.glass,
+      selectedColor: AppColors.accent,
+      checkmarkColor: AppColors.onAccent,
+      side: BorderSide(color: AppColors.glassLine),
+      shape: const StadiumBorder(),
+      labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.label),
+      secondaryLabelStyle:
+          const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onAccent),
+    ),
+    cardTheme: CardThemeData(
+      color: AppColors.glass,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Gap.card), side: BorderSide(color: AppColors.glassLine)),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: dark ? const Color(0xF2121726) : const Color(0xF2FCF4EC),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28), side: BorderSide(color: AppColors.glassLine)),
+    ),
     bottomSheetTheme: BottomSheetThemeData(
       constraints: const BoxConstraints(maxWidth: 620),
       backgroundColor: dark ? AppColors.surface : AppColors.bg,

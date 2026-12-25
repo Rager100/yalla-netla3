@@ -6,7 +6,10 @@ import 'package:yalla_netla3/l10n/tr.dart';
 enum PlaceCategory {
   restaurant('مطاعم', 'مطعم'),
   cafe('كافيهات', 'كافيه'),
-  entertainment('ترفيه', 'مكان ترفيه');
+  entertainment('ترفيه', 'مكان ترفيه'),
+  // Named exactly like the value in the database.
+  // ignore: constant_identifier_names
+  health_beauty('صحة وجمال', 'صحة وجمال');
 
   const PlaceCategory(this._label, this._singular);
 
@@ -17,13 +20,14 @@ enum PlaceCategory {
   String get singular => tr(_singular);
 
   static PlaceCategory parse(String v) =>
-      PlaceCategory.values.firstWhere((c) => c.name == v, orElse: () => PlaceCategory.restaurant);
+      PlaceCategory.values.firstWhere((c) => c.name == v, orElse: () => PlaceCategory.entertainment);
 
   /// Line icons that sit well next to AppIcons.
   IconData get icon => switch (this) {
         PlaceCategory.restaurant => Icons.restaurant_outlined,
         PlaceCategory.cafe => Icons.local_cafe_outlined,
         PlaceCategory.entertainment => AppIcons.gamecontroller,
+        PlaceCategory.health_beauty => Icons.spa_outlined,
       };
 }
 

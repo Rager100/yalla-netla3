@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../l10n/tr.dart';
@@ -99,9 +100,7 @@ class ManagementPanel extends StatelessWidget {
                           final sorted = [...venues]
                             ..sort((a, b) => ((pending[b.id] ?? 0) as int).compareTo(pending[a.id] ?? 0));
                           var query = '';
-                          final id = await showModalBottomSheet<String>(
-                              context: context,
-                              useSafeArea: true,
+                          final id = await showGlassSheet<String>(context,
                               isScrollControlled: true,
                               builder: (c) => StatefulBuilder(builder: (c, update) {
                                     final results = sorted

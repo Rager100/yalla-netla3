@@ -146,6 +146,7 @@ class _NewVenueFormState extends State<NewVenueForm> {
             onSaved: (v) => area = v!.trim()),
         DropdownButtonFormField<PlaceCategory>(
             initialValue: category,
+            isExpanded: true,
             decoration: InputDecoration(labelText: isEn ? 'Category' : 'التصنيف'),
             items: [
               for (final c in PlaceCategory.values) DropdownMenuItem(value: c, child: Text(c.singular))

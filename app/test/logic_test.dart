@@ -380,6 +380,8 @@ void main() {
       expect(textMatches(places, 'وين أكل مندي؟').first.id, 'b');
       expect(textMatches(places, 'اريد نارة').first.id, 'a');
       expect(textMatches(places, 'اريد مكان حلو'), isEmpty);
+      expect(kindMatches(places, 'where can I eat mandi').map((p) => p.id), ['b']);
+      expect(kindMatches(places, 'مكان بيه مولدة'), isEmpty);
     });
     test('always suggests something', () {
       final places = [_place('a'), _place('b')];

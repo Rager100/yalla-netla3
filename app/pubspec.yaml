@@ -1,5 +1,5 @@
 name: yalla_netla3
-description: "وين نطلع — دليل الطلعات ببغداد: مطاعم، كافيهات وأماكن ترفيه."
+description: "Outly — دليل الطلعات ببغداد: مطاعم، كافيهات وأماكن ترفيه."
 publish_to: 'none'
 version: 1.0.1+2026121901
 
@@ -44,6 +44,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/home/
+    - assets/perks/
     - tool/icons/launch.png
   fonts:
     - family: Outly

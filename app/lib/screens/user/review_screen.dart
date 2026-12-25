@@ -12,6 +12,7 @@ import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 
 class ReviewScreen extends StatefulWidget {
   const ReviewScreen({super.key});
@@ -62,9 +63,8 @@ class _ReviewScreenState extends State<ReviewScreen> with RefreshReviews<ReviewS
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    return LargeTitlePage(
+    return InlinePage(
       title: tr('قيّم'),
-      background: AppColors.grouped,
       onRefresh: app.signedIn
           ? () async {
               final f = repoOf(context).myReviews();
@@ -112,7 +112,9 @@ class _ReviewScreenState extends State<ReviewScreen> with RefreshReviews<ReviewS
                   ),
                 const SizedBox(height: 8),
                 CupertinoListSection.insetGrouped(
-                  backgroundColor: AppColors.grouped,
+                  backgroundColor: Colors.transparent,
+                  separatorColor: AppColors.separator,
+                  decoration: glassBox(),
                   header: Text(tr('إنجازاتك')),
                   children: [
                     for (final a in achievements(mine))
@@ -122,7 +124,7 @@ class _ReviewScreenState extends State<ReviewScreen> with RefreshReviews<ReviewS
                           height: 28,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: a.done ? AppColors.accent : AppColors.fill,
+                            color: a.done ? AppColors.accent : AppColors.glassTile,
                           ),
                           child: Icon(
                             a.done ? AppIcons.checkmark_alt : AppIcons.lock_fill,
@@ -141,7 +143,9 @@ class _ReviewScreenState extends State<ReviewScreen> with RefreshReviews<ReviewS
                 ),
                 if (mine.isNotEmpty)
                   CupertinoListSection.insetGrouped(
-                    backgroundColor: AppColors.grouped,
+                    backgroundColor: Colors.transparent,
+                    separatorColor: AppColors.separator,
+                    decoration: glassBox(),
                     header: Text(tr('تقييماتي')),
                     children: [
                       for (final r in mine.take(10))
@@ -179,7 +183,7 @@ class _Hero extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
+      decoration: glassBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -240,7 +244,7 @@ class _PointsChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(color: AppColors.grouped, borderRadius: BorderRadius.circular(12)),
+      decoration: glassBox(radius: 14, color: AppColors.glassTile, lifted: false),
       child: Column(
         children: [
           Text(plusPoints(points), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
@@ -260,7 +264,7 @@ class _Challenge extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
+      decoration: glassBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -304,7 +308,7 @@ class _Board extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
+      decoration: glassBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -357,7 +361,7 @@ class _Feed extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: Gap.pad),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
+      decoration: glassBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

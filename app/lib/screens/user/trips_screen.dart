@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -276,11 +277,7 @@ class _TripCard extends StatelessWidget {
       onTap: () => _showPlaces(context, trip.title, stops, numbered: true),
       child: Container(
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: AppColors.bg,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.separator),
-        ),
+        decoration: glassBox(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -290,7 +287,7 @@ class _TripCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   if (covers.isEmpty)
-                    const PlaceImage(url: null, fallback: AppColors.accent)
+                    PlaceImage(url: null, fallback: AppColors.accent)
                   else
                     Row(
                       children: [
@@ -310,7 +307,10 @@ class _TripCard extends StatelessWidget {
                     start: 12,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(
+                          color: AppColors.surface.withValues(alpha: .86),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.glassLine)),
                       child: Text(_countdown(trip.date), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                     ),
                   ),
@@ -386,8 +386,8 @@ class _SaveTile extends StatelessWidget {
 
     Widget collage() {
       if (photos.isEmpty) {
-        return ColoredBox(
-          color: AppColors.fill,
+        return DecoratedBox(
+          decoration: glassBox(radius: 18, color: AppColors.glassTile, lifted: false),
           child: Center(
             child: Icon(
               favorites ? AppIcons.heart : AppIcons.bookmark,
@@ -417,7 +417,7 @@ class _SaveTile extends StatelessWidget {
           AspectRatio(
             aspectRatio: 1,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               child: Stack(
                 fit: StackFit.expand,
                 children: [

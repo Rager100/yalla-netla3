@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -99,6 +100,8 @@ class _SearchScreenState extends State<SearchScreen> {
                 children: [
                   Expanded(
                     child: CupertinoSearchTextField(
+                      padding: const EdgeInsetsDirectional.fromSTEB(6, 13, 6, 13),
+                      decoration: glassBox(radius: Gap.field, lifted: false),
                       controller: _query,
                       autofocus: autofocus,
                       placeholder: tr('مطاعم، كافيهات، مناطق…'),

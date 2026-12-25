@@ -1,3 +1,6 @@
+import 'dart:ui' show ImageFilter;
+import 'package:flutter/services.dart';
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:flutter/cupertino.dart';
@@ -38,6 +41,7 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
   late Future<List<MenuItem>> _menu;
   bool _showAll = false;
   int _tab = 0;
+  String? _tag;
   bool _photosOnly = false;
   bool _highest = false;
   int? _stars;
@@ -142,513 +146,663 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
     final events = app.eventsFor(place.id);
     final open = place.openUntil;
 
+    final fav = context.select<AppState, bool>((a) => a.favorites.contains(place.id));
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final width = MediaQuery.sizeOf(context).width;
+
     return Scaffold(
+      extendBody: true,
       body: CustomScrollView(
         controller: _scroll,
         slivers: [
           SliverToBoxAdapter(
-              child: AnimatedContainer(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 280),
-                  curve: Curves.easeOutCubic,
-                  height: (MediaQuery.sizeOf(context).width * (_tab == 1 ? .52 : .69))
-                      .clamp(175.0, (MediaQuery.sizeOf(context).height * .57).clamp(180.0, 390.0)),
-                  child: Stack(fit: StackFit.expand, children: [
-                    _Gallery(place: place),
-                    if (_tab == 1)
-                      PositionedDirectional(
-                          start: 18,
-                          end: 18,
-                          bottom: 14,
-                          child: IgnorePointer(
-                              child: Text(isEn ? 'Reviews & Ratings' : 'التقييمات والآراء',
-                                  style: Txt.title2.copyWith(
-                                      color: Colors.white,
-                                      shadows: const [Shadow(color: Colors.black, blurRadius: 8)])))),
-                    Positioned(
-                        top: MediaQuery.paddingOf(context).top + 6,
-                        left: 12 + MediaQuery.paddingOf(context).left,
-                        right: 12 + MediaQuery.paddingOf(context).right,
-                        child: Row(children: [
-                          GlassIconButton(
-                              symbol: Directionality.of(context) == TextDirection.rtl
-                                  ? 'chevron.right'
-                                  : 'chevron.left',
-                              fallback: Icons.arrow_back_ios_new_rounded,
-                              label: MaterialLocalizations.of(context).backButtonTooltip,
-                              onPressed: () {
-                                if (_tab != 0) {
-                                  _selectTab(0);
-                                } else {
-                                  _back();
-                                }
-                              }),
-                          const Spacer(),
-                          GlassIconButton(
-                              symbol: 'square.and.arrow.up',
-                              fallback: Icons.ios_share,
-                              label: isEn ? 'Share' : 'مشاركة',
-                              onPressed: () => _share(place)),
-                          const SizedBox(width: 6),
-                          HeartButton(place: place, glass: true, size: 44)
-                        ]))
-                  ]))),
+              child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        const OutlyHeader(),
+                        const SizedBox(height: 6),
+                        Row(children: [
+                          _BackCircle(onTap: () => _tab != 0 ? _selectTab(0) : _back()),
+                          const SizedBox(width: 12),
+                          Expanded(
+                              child: Text(
+                                  _tab == 1
+                                      ? (isEn ? 'Reviews & Ratings' : 'التقييمات والآراء')
+                                      : (isEn ? 'Place Details' : 'تفاصيل المكان'),
+                                  style: Txt.title3,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis)),
+                        ]),
+                        const SizedBox(height: 12),
+                        AnimatedContainer(
+                            duration: reduced ? Duration.zero : const Duration(milliseconds: 280),
+                            curve: Curves.easeOutCubic,
+                            height: (width * (_tab == 1 ? .36 : .52))
+                                .clamp(130.0, (MediaQuery.sizeOf(context).height * .5).clamp(140.0, 340.0)),
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(26),
+                                boxShadow: const [
+                                  BoxShadow(color: Color(0x26071A4D), blurRadius: 18, offset: Offset(0, 8))
+                                ]),
+                            child: Stack(fit: StackFit.expand, children: [
+                              _Gallery(place: place, dots: _tab != 1),
+                              if (_tab == 1)
+                                PositionedDirectional(
+                                    start: 18,
+                                    end: 70,
+                                    bottom: 16,
+                                    child: IgnorePointer(
+                                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Text(place.name,
+                                          style: Txt.title1.copyWith(color: Colors.white),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis),
+                                      Text(
+                                          [place.typeLabel, place.area].where((t) => t.isNotEmpty).join('  ·  '),
+                                          style: Txt.footnote.copyWith(color: Colors.white),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis),
+                                    ]))),
+                              PositionedDirectional(
+                                  top: 8,
+                                  end: 8,
+                                  child: Flex(
+                                      direction: _tab == 1 ? Axis.vertical : Axis.horizontal,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        HeartButton(place: place, size: 40),
+                                        _PhotoButton(
+                                            icon: Icons.ios_share,
+                                            label: isEn ? 'Share' : 'مشاركة',
+                                            onTap: () => _share(place)),
+                                      ])),
+                            ])),
+                      ])))),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(Gap.pad, 18, Gap.pad, 0),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             sliver: SectionReveal(
               key: ValueKey(_tab),
               sliver: true,
               child: SliverList(
                   delegate: SliverChildListDelegate([
                 if (_tab != 1) ...[
-                  Text(place.name,
-                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, height: 1.22)),
-                  const SizedBox(height: 6),
+                  Text(place.name, style: Txt.largeTitle.copyWith(fontSize: 32)),
+                  const SizedBox(height: 4),
                   Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    InkWell(
-                        onTap: () {
-                          _selectTab(1);
-                        },
+                    Tappable(
+                        label: isEn ? 'Reviews' : 'التقييمات',
+                        onTap: () => _selectTab(1),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.star_rounded, color: AppColors.star, size: 21),
+                          Icon(Icons.star_rounded, color: AppColors.star, size: 22),
                           if (place.reviewCount > 0)
-                            Text(' ${place.rating.toStringAsFixed(1)}  ', style: Txt.headline),
-                          Flexible(
-                              child: Text(
-                                  place.reviewCount == 0
-                                      ? (isEn ? 'New' : 'جديد')
-                                      : (isEn
-                                          ? '${formatCount(place.reviewCount)} reviews'
-                                          : '${formatCount(place.reviewCount)} تقييم'),
-                                  style: Txt.footnote.copyWith(decoration: TextDecoration.underline)))
+                            Text(' ${place.rating.toStringAsFixed(1)} ', style: Txt.headline),
+                          Text(
+                              place.reviewCount == 0
+                                  ? (isEn ? 'New' : 'جديد')
+                                  : '(${trf('{0} تقييم', [formatCount(place.reviewCount)])})',
+                              style: Txt.footnote)
                         ])),
-                    Text('│ ${place.typeLabel}', style: Txt.footnote),
-                    Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.location_on, size: 16, color: AppColors.accentInk),
-                      Flexible(child: Text(place.area, style: Txt.footnote))
-                    ])
+                    if (place.typeLabel.isNotEmpty) _Meta(place.category.icon, place.typeLabel),
+                    if (place.area.isNotEmpty) _Meta(Icons.location_on, place.area, accent: true),
                   ]),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, runSpacing: 6, children: [
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     if (place.hours.isNotEmpty)
-                      Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                              color: AppColors.accentTint, borderRadius: BorderRadius.circular(20)),
-                          child: OpenStatusText(place)),
-                    if (place.price.isNotEmpty)
-                      Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          decoration: panel(color: AppColors.fill),
-                          child: Text(place.price, style: Txt.footnote))
+                      _OpenPill(place)
+                    else if (open != null && open.trim().isNotEmpty)
+                      _GlassPill(child: Text(trf('مفتوح لحد {0}', [open]), style: Txt.footnote)),
+                    if (place.price.isNotEmpty || place.pricePerPerson != null)
+                      _GlassPill(
+                          child: Text.rich(TextSpan(children: [
+                        if (place.price.isNotEmpty)
+                          TextSpan(
+                              text: place.price,
+                              style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.label)),
+                        if (place.price.isNotEmpty && place.pricePerPerson != null) const TextSpan(text: '   '),
+                        if (place.pricePerPerson != null) TextSpan(text: spendLabel(place.pricePerPerson!)),
+                      ]), style: Txt.footnote)),
                   ]),
-                  if (rank > 0 && total > 1)
+                  if (place.tags.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(place.tags.join(tr('، ')), style: Txt.secondary),
+                  ],
+                  if (rank > 0 && total > 1) ...[
+                    const SizedBox(height: 4),
                     Text(trf('#{0} من {1} {2} ببغداد', [rank, total, plural]), style: Txt.footnote),
-                  if (place.hours.isEmpty && open != null && open.trim().isNotEmpty)
-                    Text(trf('مفتوح لحد {0}', [open]),
-                        style:
-                            TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk)),
-                  if (place.pricePerPerson != null) ...[
-                    const SizedBox(height: 2),
-                    Text(spendLabel(place.pricePerPerson!),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   ],
-                  const SizedBox(height: 20),
-                  LayoutBuilder(
-                      builder: (context, box) => Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _Action(
-                              icon: directionsIcon,
-                              label: tr('الاتجاهات'),
-                              onTap: () {
-                                repoOf(context).logEvent(place.id, 'directions');
-                                openDirections(context, place);
-                              },
-                            ),
-                            _Action(
-                              icon: AppIcons.phone_fill,
-                              label: tr('اتصال'),
-                              onTap: phone == null || phone.isEmpty
-                                  ? null
-                                  : () {
-                                      repoOf(context).logEvent(place.id, 'call');
-                                      _open(Uri(scheme: 'tel', path: phone));
-                                    },
-                            ),
-                            _Action(
-                                icon: Icons.restaurant_menu_rounded,
-                                label: isEn ? 'Menu' : 'المنيو',
-                                onTap: () async {
-                                  final items = await _menu;
-                                  if (context.mounted) showMenuSheet(context, place, items);
+                  const SizedBox(height: 16),
+                  Row(children: [
+                    for (final (i, a) in [
+                      _Action(
+                          icon: directionsIcon,
+                          primary: true,
+                          label: tr('الاتجاهات'),
+                          onTap: () {
+                            repoOf(context).logEvent(place.id, 'directions');
+                            openDirections(context, place);
+                          }),
+                      _Action(
+                          icon: Icons.phone_outlined,
+                          label: tr('اتصال'),
+                          onTap: phone == null || phone.isEmpty
+                              ? null
+                              : () {
+                                  repoOf(context).logEvent(place.id, 'call');
+                                  _open(Uri(scheme: 'tel', path: phone));
                                 }),
-                            _Action(
-                                icon: Icons.rate_review_outlined,
-                                label: isEn ? 'Write review' : 'اكتب تقييم',
-                                onTap: () => _writeReview(place)),
-                          ].map((item) => SizedBox(width: (box.maxWidth - 18) / 4, child: item)).toList())),
-                  const SizedBox(height: 12),
-                  if (place.hours.isNotEmpty) ...[
-                    Container(
-                        decoration: panel(),
-                        child: Material(
-                            type: MaterialType.transparency,
-                            child: ExpansionTile(
-                                leading: const Icon(Icons.schedule),
-                                title: Text(isEn ? 'Today’s hours' : 'دوام اليوم', style: Txt.headline),
-                                subtitle: Text(_hours(
-                                    place, DateTime.now().toUtc().add(const Duration(hours: 3)).weekday)),
-                                children: [
-                                  for (int d = 1; d <= 7; d++)
-                                    ListTile(
-                                        title: Text(weekdayName(DateTime(2024, 1, d))),
-                                        trailing: Text(_hours(place, d)))
-                                ])))
-                  ],
+                      _Action(
+                          icon: fav ? Icons.bookmark : Icons.bookmark_border,
+                          label: fav ? (isEn ? 'Saved' : 'محفوظ') : (isEn ? 'Save' : 'حفظ'),
+                          onTap: () => _save(place)),
+                      whatsapp != null && whatsapp.isNotEmpty
+                          ? _Action(
+                              icon: AppIcons.chat_bubble_text_fill,
+                              label: tr('واتساب'),
+                              onTap: () {
+                                repoOf(context).logEvent(place.id, 'whatsapp');
+                                _open(Uri.parse(
+                                    'https://wa.me/$whatsapp?text=${Uri.encodeComponent(isEn ? 'Hello, I found ${place.name} on Outly and have a question' : 'مرحبا، شفت ${place.name} على تطبيق Outly وأريد أستفسر')}'));
+                              })
+                          : _Action(
+                              icon: Icons.ios_share,
+                              label: isEn ? 'Share' : 'مشاركة',
+                              onTap: () => _share(place)),
+                    ].indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(child: a),
+                    ]
+                  ]),
                   const SizedBox(height: 14),
                   Container(
-                      decoration: panel(radius: 24),
-                      padding: const EdgeInsets.all(3),
+                      decoration: glassBox(radius: 26),
+                      padding: const EdgeInsets.all(4),
                       child: Row(children: [
-                        for (final (index, t)
-                            in (isEn ? ['Overview', 'Reviews', 'Photos'] : ['نبذة', 'التقييمات', 'الصور'])
-                                .indexed)
+                        // The menu is the second tab on screen; its index stays last.
+                        for (final (index, t) in [
+                          (0, isEn ? 'Overview' : 'نبذة'),
+                          (3, tr('المنيو')),
+                          (1, isEn ? 'Reviews' : 'التقييمات'),
+                          (2, isEn ? 'Photos' : 'الصور')
+                        ])
                           Expanded(
-                              child: InkWell(
-                                  onTap: () {
-                                    _selectTab(index);
-                                  },
-                                  child: Container(
-                                      alignment: Alignment.center,
-                                      padding: const EdgeInsets.symmetric(vertical: 9),
-                                      decoration: BoxDecoration(
-                                          color: index == _tab ? AppColors.accent : null,
-                                          borderRadius: BorderRadius.circular(22)),
-                                      child: FittedBox(
-                                          child: Text(t,
-                                              style: Txt.footnote.copyWith(
-                                                  color: index == _tab ? Colors.white : AppColors.label))))))
+                              child: Semantics(
+                                  selected: index == _tab,
+                                  child: InkWell(
+                                      borderRadius: BorderRadius.circular(22),
+                                      onTap: () {
+                                        HapticFeedback.selectionClick();
+                                        if (index == 3) repoOf(context).logEvent(place.id, 'menu');
+                                        _selectTab(index);
+                                      },
+                                      child: AnimatedContainer(
+                                          duration: reduced ? Duration.zero : const Duration(milliseconds: 180),
+                                          alignment: Alignment.center,
+                                          height: 42,
+                                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                                          decoration: index == _tab
+                                              ? glassBox(radius: 22, color: AppColors.accent, lifted: false)
+                                              : null,
+                                          child: FittedBox(
+                                              child: Text(t,
+                                                  style: TextStyle(
+                                                      fontSize: 14.5,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: index == _tab ? Colors.white : AppColors.label)))))))
                       ])),
                 ],
                 if (_tab == 2) ...[
                   if (place.photos.isEmpty)
-                    Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Text(isEn ? 'No photos yet' : 'ماكو صور بعد')),
+                    EmptyNote(isEn ? 'No photos yet' : 'ماكو صور بعد', icon: Icons.photo_outlined),
                   for (final url in place.photos)
                     Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: PlaceImage(url: url, fallback: place.color, height: 210, radius: 14))
+                        child: PlaceImage(url: url, fallback: place.color, height: 220, radius: 22))
                 ],
+                if (_tab == 3) _menuTab(place),
                 if (_tab == 0) ...[
                   for (final o in offers) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     _OfferStrip(offer: o),
                   ],
-                  const SizedBox(height: 22),
-                  const Divider(height: 0.5),
                   if (place.amenities.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Text(tr('الخدمات'), style: Txt.title3),
-                    const SizedBox(height: 10),
-                    SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(children: [
-                          for (final a in place.amenities)
-                            Container(
-                                width: 74,
-                                height: 78,
-                                margin: const EdgeInsetsDirectional.only(end: 5),
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                    color: AppColors.fill, borderRadius: BorderRadius.circular(12)),
-                                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                  Icon(a.icon, size: 22),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                      a == Amenity.wifi && place.wifiMbps != null
-                                          ? '${a.label} ${place.wifiMbps} Mbps'
-                                          : a.label,
-                                      textAlign: TextAlign.center,
-                                      style: Txt.caption,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis)
-                                ]))
-                        ])),
-                    const SizedBox(height: 20),
-                    const Divider(height: 0.5),
+                    _Heading(isEn ? 'Amenities' : tr('الخدمات')),
+                    LayoutBuilder(
+                        builder: (context, box) => SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            clipBehavior: Clip.none,
+                            child: Row(children: [
+                              for (final (i, a) in place.amenities.indexed)
+                                Container(
+                                    width: ((box.maxWidth - 32) / 5).clamp(68.0, 110.0),
+                                    height: 84,
+                                    margin: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 8),
+                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                                    decoration: glassBox(radius: 18, color: AppColors.glassTile, lifted: false),
+                                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                      Icon(a.icon, size: 24),
+                                      const SizedBox(height: 6),
+                                      Flexible(
+                                          child: Text(
+                                              a == Amenity.wifi && place.wifiMbps != null
+                                                  ? '${a.label} ${place.wifiMbps} Mbps'
+                                                  : a.label,
+                                              textAlign: TextAlign.center,
+                                              style: Txt.caption.copyWith(color: AppColors.label, height: 1.15),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis))
+                                    ]))
+                            ]))),
                   ],
-                  if (whatsapp != null && whatsapp.isNotEmpty)
-                    Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: _Action(
-                          icon: AppIcons.chat_bubble_text_fill,
-                          label: tr('واتساب'),
-                          onTap: () {
-                            repoOf(context).logEvent(place.id, 'whatsapp');
-                            _open(Uri.parse(
-                              'https://wa.me/$whatsapp?text=${Uri.encodeComponent('مرحبا، شفت ${place.name} على تطبيق وين نطلع وأريد أستفسر')}',
-                            ));
-                          },
-                        )),
-                  FutureBuilder<List<MenuItem>>(
-                    future: _menu,
-                    builder: (context, snap) {
-                      final items = snap.data ?? const <MenuItem>[];
-                      if (items.isEmpty) return const SizedBox.shrink();
-                      final top = [...items.where((i) => i.popular), ...items.where((i) => !i.popular)]
-                          .take(3)
-                          .toList();
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SizedBox(height: 20),
-                          Row(
-                            children: [
-                              Expanded(child: Text(tr('المنيو'), style: Txt.title3)),
-                              Tappable(
-                                label: tr('كل المنيو'),
-                                onTap: () => showMenuSheet(context, place, items),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  child: Text(
-                                    trf('كل المنيو ({0})', [(items.length)]),
-                                    style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        decoration: TextDecoration.underline),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          for (final i in top) MenuRow(item: i),
-                          const SizedBox(height: 14),
-                          const Divider(height: 0.5),
-                        ],
-                      );
-                    },
-                  ),
+                  if (place.hours.isNotEmpty) ...[
+                    _Heading(tr('أوقات الدوام'), trailing: _OpenPill(place)),
+                    Container(
+                        decoration: glassBox(),
+                        clipBehavior: Clip.antiAlias,
+                        child: Material(
+                            type: MaterialType.transparency,
+                            child: ExpansionTile(
+                                shape: const Border(),
+                                collapsedShape: const Border(),
+                                leading: const Icon(Icons.schedule),
+                                title: Row(children: [
+                                  Text(tr('اليوم'), style: Txt.callout),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                      child: Text(
+                                          _hours(
+                                              place, DateTime.now().toUtc().add(const Duration(hours: 3)).weekday),
+                                          textAlign: TextAlign.end,
+                                          style: Txt.callout,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis)),
+                                ]),
+                                children: [
+                                  for (int d = 1; d <= 7; d++)
+                                    ListTile(
+                                        dense: true,
+                                        title: Text(weekdayName(DateTime(2024, 1, d)), style: Txt.subhead),
+                                        trailing: Text(_hours(place, d), style: Txt.subhead))
+                                ])))
+                  ],
                   if (events.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Text(tr('فعاليات جاية'), style: Txt.title3),
-                    const SizedBox(height: 10),
+                    _Heading(tr('فعاليات جاية')),
                     for (final e in events)
                       Padding(padding: const EdgeInsets.only(bottom: 10), child: EventCard(event: e)),
-                    const SizedBox(height: 10),
-                    const Divider(height: 0.5),
                   ],
-                  if (place.tags.isNotEmpty || place.moods.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Text(tr('عن المكان'), style: Txt.title3),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final t in place.tags) _Tag(t),
-                        for (final m in place.moods)
-                          _Tag(trf('يناسب {0}', [(m.audience)]), icon: AppIcons.person_2_fill),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    const Divider(height: 0.5),
+                  if (place.moods.isNotEmpty) ...[
+                    _Heading(tr('عن المكان')),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final m in place.moods)
+                        _GlassPill(
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(AppIcons.person_2_fill, size: 15, color: AppColors.accentInk),
+                          const SizedBox(width: 6),
+                          Text(trf('يناسب {0}', [(m.audience)]), style: const TextStyle(fontSize: 14)),
+                        ])),
+                    ]),
                   ],
-                  const SizedBox(height: 20),
-                  Text(tr('الموقع'), style: Txt.title3),
-                  const SizedBox(height: 10),
-                  Tappable(
-                    label: trf('افتح {0} بالخرائط', [(place.name)]),
-                    onTap: () => openDirections(context, place),
-                    child: MiniMap(places: [place], focus: place, height: 170, zoom: 15),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Icon(AppIcons.location_fill, size: 16, color: AppColors.secondary),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text(trf('{0}، بغداد', [(place.area)]), style: Txt.secondary)),
-                      Tappable(
-                        label: tr('الاتجاهات'),
-                        onTap: () => openDirections(context, place),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 10),
-                          child: Text(
-                            tr('الاتجاهات'),
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                decoration: TextDecoration.underline),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  const Divider(height: 0.5),
-                  const SizedBox(height: 20),
-                  TextButton(
-                      onPressed: () {
-                        _selectTab(1);
-                      },
-                      child: Text(isEn ? 'Reviews & Ratings →' : 'التقييمات والآراء ←')),
-                ],
-                if (_tab == 1) ...[
+                  _Heading(tr('الموقع')),
                   Container(
-                      decoration: panel(),
-                      padding: const EdgeInsets.all(12),
-                      child: _ReviewsSummary(place: place)),
-                  _Highlights(place: place),
+                      decoration: glassBox(),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(children: [
+                        Tappable(
+                          label: trf('افتح {0} بالخرائط', [(place.name)]),
+                          onTap: () => openDirections(context, place),
+                          child: MiniMap(places: [place], focus: place, height: 170, zoom: 15),
+                        ),
+                        Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 14, end: 6),
+                            child: Row(children: [
+                              Icon(AppIcons.location_fill, size: 16, color: AppColors.accentInk),
+                              const SizedBox(width: 6),
+                              Expanded(child: Text(trf('{0}، بغداد', [(place.area)]), style: Txt.secondary)),
+                              TextButton(
+                                  onPressed: () => openDirections(context, place),
+                                  child: Text(tr('الاتجاهات'))),
+                            ])),
+                      ])),
                   const SizedBox(height: 14),
-                  FutureBuilder<List<Review>>(
-                    future: _reviews,
-                    builder: (context, snap) {
-                      if (snap.connectionState == ConnectionState.waiting) {
-                        return const Padding(
-                            padding: EdgeInsets.all(24), child: CupertinoActivityIndicator());
-                      }
-                      if (snap.hasError) {
-                        return ErrorRetry(
-                          message: friendlyError(snap.error!),
-                          onRetry: () => setState(() => _reviews = _loadReviews()),
-                        );
-                      }
-                      final list = snap.data ?? const <Review>[];
-                      if (list.isEmpty) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Text(tr('ماكو تقييمات بالتطبيق بعد. كون أول واحد!'), style: Txt.secondary),
-                        );
-                      }
-                      final filtered = list
-                          .where((r) =>
-                              (!_photosOnly || r.photoPath != null) && (_stars == null || r.rating == _stars))
-                          .toList();
-                      if (_highest) filtered.sort((a, b) => b.rating.compareTo(a.rating));
-                      final shown = _showAll ? filtered : filtered.take(3).toList();
-                      final photos = list.map((r) => r.photoPath).whereType<String>().toList();
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Container(
-                              decoration: panel(),
-                              padding: const EdgeInsets.all(12),
-                              child: Column(children: [
-                                Text(
-                                    isEn
-                                        ? 'Rating breakdown (${list.length})'
-                                        : 'توزيع التقييمات (${list.length})',
-                                    style: Txt.footnote),
-                                for (int n = 5; n > 0; n--)
-                                  Builder(builder: (_) {
-                                    final ratio = list.where((r) => r.rating == n).length / list.length;
-                                    return InkWell(
-                                        onTap: () => setState(() => _stars = _stars == n ? null : n),
-                                        child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 4),
-                                            child: Row(children: [
-                                              Text('$n ⭐  '),
-                                              Expanded(
-                                                  child: LinearProgressIndicator(
-                                                      value: ratio,
-                                                      color: _stars == n
-                                                          ? AppColors.accent
-                                                          : const Color(0xffb1ce00),
-                                                      backgroundColor: AppColors.fillStrong,
-                                                      borderRadius: BorderRadius.circular(8),
-                                                      minHeight: 8)),
-                                              SizedBox(
-                                                  width: 46,
-                                                  child: Text('${(ratio * 100).round()}%',
-                                                      textAlign: TextAlign.end))
-                                            ])));
-                                  })
-                              ])),
-                          Wrap(spacing: 6, children: [
-                            ChoiceChip(
-                                label: Text(isEn ? 'All Reviews' : 'الكل'),
-                                selected: !_photosOnly && _stars == null,
-                                onSelected: (_) => setState(() {
-                                      _photosOnly = false;
-                                      _stars = null;
-                                    })),
-                            FilterChip(
-                                label: Text(isEn ? 'With Photos' : 'ويا صور'),
-                                selected: _photosOnly,
-                                onSelected: (b) => setState(() => _photosOnly = b)),
-                            ActionChip(
-                                avatar: const Icon(Icons.sort, size: 16),
-                                label: Text(
-                                    _highest ? (isEn ? 'Highest' : 'الأعلى') : (isEn ? 'Recent' : 'الأحدث')),
-                                onPressed: () => setState(() => _highest = !_highest))
-                          ]),
-                          if (photos.isNotEmpty) ...[
-                            Text(isEn ? 'User Photos' : 'صور الزوّار', style: Txt.title3),
-                            SizedBox(
-                                height: 86,
-                                child: ListView(scrollDirection: Axis.horizontal, children: [
-                                  for (final photo in photos)
-                                    Padding(
-                                        padding: const EdgeInsets.all(3),
-                                        child: PlaceImage(
-                                            url: repoOf(context).mediaUrl(photo),
-                                            fallback: place.color,
-                                            width: 80,
-                                            radius: 12))
-                                ]))
-                          ],
-                          Text('${isEn ? "Reviews" : "التقييمات"} (${filtered.length})', style: Txt.title3),
-                          const SafetyLinks(),
-                          for (final r in shown) _ReviewTile(review: r),
-                          if (filtered.length > 3)
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Tappable(
-                                onTap: () => setState(() => _showAll = !_showAll),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
-                                  child: Text(
-                                    _showAll
-                                        ? tr('اعرض أقل')
-                                        : trf('كل التقييمات ({0})', [(filtered.length)]),
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                      decoration: TextDecoration.underline,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
+                  OutlinedButton.icon(
+                      onPressed: () => _selectTab(1),
+                      icon: const Icon(Icons.star_outline_rounded),
+                      label: Text(isEn ? 'Reviews & Ratings' : 'التقييمات والآراء')),
                 ],
-                const SizedBox(height: 28),
+                if (_tab == 1) _reviewsTab(place),
               ])),
             ),
           ),
+          // The floating bottom bar covers this much of the page.
+          SliverToBoxAdapter(
+              child: Builder(builder: (c) => SizedBox(height: 28 + MediaQuery.paddingOf(c).bottom))),
         ],
       ),
-      bottomNavigationBar: _tab == 1
-          ? SafeArea(
-              child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: FilledButton.icon(
-                      onPressed: () => _writeReview(place),
-                      icon: const Icon(Icons.edit_outlined),
-                      label: Text(tr('اكتب تقييم')))))
-          : _BookBar(place: place),
+      bottomNavigationBar: _FrostedFooter(
+          child: _tab == 1
+              ? FilledButton.icon(
+                  onPressed: () => _writeReview(place),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(tr('اكتب تقييم')))
+              : _BookBar(place: place)),
     );
+  }
+
+  Future<void> _save(Place place) async {
+    if (!await requireSignIn(context) || !mounted) return;
+    HapticFeedback.lightImpact();
+    try {
+      await context.read<AppState>().toggleFavorite(place.id);
+    } catch (e) {
+      if (mounted) toastError(context, e);
+    }
+  }
+
+  Widget _menuTab(Place place) => FutureBuilder<List<MenuItem>>(
+      future: _menu,
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Padding(padding: EdgeInsets.all(28), child: CupertinoActivityIndicator());
+        }
+        final items = (snap.data ?? const <MenuItem>[]).where((i) => i.available).toList();
+        if (items.isEmpty) {
+          return Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: EmptyNote(isEn ? 'This place hasn’t posted a menu yet.' : 'المكان ما نزّل المنيو بعد.',
+                  icon: Icons.restaurant_menu_rounded));
+        }
+        final groups = <String, List<MenuItem>>{};
+        for (final i in items) {
+          (groups[i.section] ??= []).add(i);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (items.length > 8) ...[
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+                onPressed: () => showMenuSheet(context, place, items),
+                icon: const Icon(Icons.search),
+                label: Text(isEn ? 'Search the menu' : 'دَوّر بالمنيو')),
+          ],
+          for (final g in groups.entries) ...[
+            _Heading(g.key),
+            Container(
+                decoration: glassBox(),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                child: Column(children: [for (final i in g.value) MenuRow(item: i)])),
+          ],
+          const SizedBox(height: 12),
+          Text(
+              isEn
+                  ? 'Prices are provided by the venue and may change.'
+                  : 'الأسعار من المكان وممكن تتغير.',
+              style: Txt.footnote,
+              textAlign: TextAlign.center),
+        ]);
+      });
+
+  Future<void> _pickStars() async {
+    final picked = await showAppSheet<int>(context,
+        title: isEn ? 'Filter by rating' : 'صفّي حسب التقييم',
+        builder: (ctx) => Column(children: [
+              for (final n in [0, 5, 4, 3, 2, 1])
+                ListTile(
+                    title: n == 0
+                        ? Text(isEn ? 'All' : 'الكل')
+                        : Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Stars(value: n.toDouble(), size: 18)),
+                    trailing: (_stars ?? 0) == n ? Icon(Icons.check, color: AppColors.accentInk) : null,
+                    onTap: () => Navigator.pop(ctx, n))
+            ]));
+    if (picked != null && mounted) setState(() => _stars = picked == 0 ? null : picked);
+  }
+
+  Widget _reviewsTab(Place place) => FutureBuilder<List<Review>>(
+      future: _reviews,
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Padding(padding: EdgeInsets.all(24), child: CupertinoActivityIndicator());
+        }
+        if (snap.hasError) {
+          return ErrorRetry(
+              message: friendlyError(snap.error!),
+              onRetry: () => setState(() => _reviews = _loadReviews()));
+        }
+        final list = snap.data ?? const <Review>[];
+        final summary = Container(
+            decoration: glassBox(radius: 22),
+            padding: const EdgeInsets.all(16),
+            child: _ReviewsSummary(
+                place: place,
+                reviews: list,
+                stars: _stars,
+                onStars: (n) => setState(() => _stars = _stars == n ? null : n)));
+        if (list.isEmpty) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            summary,
+            _Highlights(place: place),
+            const SizedBox(height: 14),
+            if (place.reviewCount > 0) Text(tr('ماكو تقييمات بالتطبيق بعد. كون أول واحد!'), style: Txt.secondary),
+          ]);
+        }
+        final tagCounts = <String, int>{};
+        for (final r in list) {
+          for (final t in {...r.liked, ...r.disliked}) {
+            tagCounts[t] = (tagCounts[t] ?? 0) + 1;
+          }
+        }
+        final withPhotos = list.where((r) => r.photoPath != null).length;
+        final filtered = list
+            .where((r) =>
+                (!_photosOnly || r.photoPath != null) &&
+                (_stars == null || r.rating == _stars) &&
+                (_tag == null || r.liked.contains(_tag) || r.disliked.contains(_tag)))
+            .toList();
+        if (_highest) filtered.sort((a, b) => b.rating.compareTo(a.rating));
+        final shown = _showAll ? filtered : filtered.take(3).toList();
+        final photos = list.map((r) => r.photoPath).whereType<String>().toList();
+        final all = !_photosOnly && _stars == null && _tag == null;
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          summary,
+          _Highlights(place: place),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(spacing: 8, children: [
+                PillChip(
+                    label: '${isEn ? 'All Reviews' : 'الكل'} (${list.length})',
+                    active: all,
+                    onTap: () => setState(() {
+                          _photosOnly = false;
+                          _stars = null;
+                          _tag = null;
+                        })),
+                if (withPhotos > 0)
+                  PillChip(
+                      label: '${isEn ? 'With Photos' : 'ويا صور'} ($withPhotos)',
+                      active: _photosOnly,
+                      onTap: () => setState(() => _photosOnly = !_photosOnly)),
+                for (final t in topTags(tagCounts, 4))
+                  PillChip(
+                      label: '${tr(t)} (${tagCounts[t]})',
+                      active: _tag == t,
+                      onTap: () => setState(() => _tag = _tag == t ? null : t)),
+              ])),
+          const SizedBox(height: 4),
+          Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
+            PillChip(
+                icon: Icons.filter_alt_outlined,
+                label: _stars == null ? (isEn ? 'Filter' : 'تصفية') : '$_stars ★',
+                active: _stars != null,
+                onTap: _pickStars),
+            PillChip(
+                icon: Icons.swap_vert,
+                label: _highest
+                    ? (isEn ? 'Sort: Highest' : 'الترتيب: الأعلى')
+                    : (isEn ? 'Sort: Most Recent' : 'الترتيب: الأحدث'),
+                active: false,
+                onTap: () => setState(() => _highest = !_highest)),
+          ]),
+          if (photos.isNotEmpty) ...[
+            _Heading('${isEn ? 'User Photos' : 'صور الزوّار'} (${photos.length})',
+                trailing: _photosOnly
+                    ? null
+                    : TextButton(
+                        onPressed: () => setState(() => _photosOnly = true),
+                        child: Text(isEn ? 'See All →' : 'شوف الكل ←'))),
+            SizedBox(
+                height: 86,
+                child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    itemCount: photos.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) => PlaceImage(
+                        url: repoOf(context).mediaUrl(photos[i]),
+                        fallback: place.color,
+                        width: 86,
+                        height: 86,
+                        radius: 18))),
+          ],
+          _Heading('${isEn ? "Reviews" : "التقييمات"} (${filtered.length})'),
+          if (filtered.isEmpty)
+            Text(isEn ? 'No reviews match this filter.' : 'ماكو تقييمات بهالتصفية.', style: Txt.secondary),
+          for (final r in shown) _ReviewTile(review: r),
+          if (filtered.length > 3)
+            Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                    onPressed: () => setState(() => _showAll = !_showAll),
+                    child: Text(_showAll ? tr('اعرض أقل') : trf('كل التقييمات ({0})', [(filtered.length)])))),
+          const SafetyLinks(),
+        ]);
+      });
+}
+
+/// The round glass back button beside a page's title.
+class _BackCircle extends StatelessWidget {
+  const _BackCircle({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+          minimumSize: const Size.square(44),
+          backgroundColor: AppColors.glass,
+          side: BorderSide(color: AppColors.glassLine)),
+      icon: const Icon(Icons.arrow_back, size: 21));
+}
+
+/// Smoked-glass round button over a photo, the pair of [HeartButton].
+class _PhotoButton extends StatelessWidget {
+  const _PhotoButton({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tappable(
+      label: label,
+      onTap: onTap,
+      child: SizedBox.square(
+          dimension: 48,
+          child: Center(
+              child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                      color: const Color(0x6B0B1120),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0x8CFFFFFF))),
+                  child: Icon(icon, size: 19, color: Colors.white)))));
+}
+
+class _Meta extends StatelessWidget {
+  const _Meta(this.icon, this.text, {this.accent = false});
+  final IconData icon;
+  final String text;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 1, height: 16, color: AppColors.chevron),
+        const SizedBox(width: 10),
+        Icon(icon, size: 17, color: accent ? AppColors.accentInk : AppColors.label),
+        const SizedBox(width: 5),
+        Flexible(child: Text(text, style: Txt.footnote.copyWith(fontSize: 14))),
+      ]);
+}
+
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+      decoration: glassBox(radius: 20, color: AppColors.glassTile, lifted: false),
+      child: child);
+}
+
+/// "Open now" in the brand lime; closed and closing soon keep their own colours.
+class _OpenPill extends StatelessWidget {
+  const _OpenPill(this.place);
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = openStatus(place.hours, baghdadNow()).isOpen;
+    return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+        decoration: glassBox(
+            radius: 20, color: open ? AppColors.accentTint : AppColors.glassTile, lifted: false),
+        child: OpenStatusText(place));
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text, {this.trailing});
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 10),
+      child: Row(children: [
+        Expanded(child: Text(text, style: Txt.title3)),
+        if (trailing != null) trailing!,
+      ]));
+}
+
+/// The bar at the foot of the page: content blurs as it passes beneath.
+class _FrostedFooter extends StatelessWidget {
+  const _FrostedFooter({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final opaque = MediaQuery.highContrastOf(context);
+    final bar = DecoratedBox(
+        decoration: BoxDecoration(
+            color: AppColors.bg.withValues(alpha: opaque ? 1 : .55),
+            border: Border(top: BorderSide(color: AppColors.glassLine))),
+        child: SafeArea(
+            top: false, child: Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 10), child: child)));
+    return opaque
+        ? bar
+        : ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: bar));
   }
 }
 
 class _Gallery extends StatefulWidget {
-  const _Gallery({required this.place});
+  const _Gallery({required this.place, this.dots = true});
   final Place place;
+  final bool dots;
 
   @override
   State<_Gallery> createState() => _GalleryState();
@@ -664,9 +818,10 @@ class _GalleryState extends State<_Gallery> {
       fit: StackFit.expand,
       children: [
         if (photos.isEmpty)
-          ColoredBox(
-              color: widget.place.color,
-              child: Center(child: Icon(widget.place.category.icon, size: 58, color: Colors.white70)))
+          Stack(fit: StackFit.expand, children: [
+            PlaceImage(url: null, fallback: widget.place.color),
+            Center(child: Icon(widget.place.category.icon, size: 58, color: AppColors.accentInk))
+          ])
         else
           PageView.builder(
             itemCount: photos.length,
@@ -680,26 +835,35 @@ class _GalleryState extends State<_Gallery> {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: [0, 0.35],
-                colors: [Color(0x66000000), Color(0x00000000)],
+                stops: [0, .3, .55, 1],
+                colors: [Color(0x47000000), Color(0x00000000), Color(0x00000000), Color(0x8A000000)],
               ),
             ),
           ),
         ),
-        if (photos.length > 1)
+        if (widget.dots && photos.length > 1)
           PositionedDirectional(
             end: 14,
             bottom: 14,
             child: IgnorePointer(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 decoration:
                     BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(12)),
-                child: Text(
-                  '${_page + 1} / ${photos.length}',
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
-                ),
+                child: photos.length > 7
+                    ? Text('${_page + 1} / ${photos.length}',
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white))
+                    : Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+                        for (var i = 0; i < photos.length; i++)
+                          AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              width: i == _page ? 13 : 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                  color: i == _page ? Colors.white : Colors.white54,
+                                  borderRadius: BorderRadius.circular(4)))
+                      ]),
               ),
             ),
           ),
@@ -709,62 +873,44 @@ class _GalleryState extends State<_Gallery> {
 }
 
 class _Action extends StatelessWidget {
-  const _Action({required this.icon, required this.label, required this.onTap});
+  const _Action({required this.icon, required this.label, required this.onTap, this.primary = false});
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
+  final bool primary;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onTap != null;
+    final ink = primary ? AppColors.onAccent : AppColors.label;
     return Opacity(
-      opacity: enabled ? 1 : 0.35,
-      child: Tappable(
-        label: label,
-        onTap: onTap,
-        child: Builder(builder: (context) {
-          final primary = icon == directionsIcon;
-          final ink = primary ? Colors.white : AppColors.label;
-          return Container(
-              width: (MediaQuery.sizeOf(context).width - 64) / 4,
-              decoration: panel(color: primary ? AppColors.accent : AppColors.fill, radius: 12),
-              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 3),
-              child: Column(children: [
-                Icon(icon, size: 20, color: ink),
-                FittedBox(child: Text(label, style: Txt.caption.copyWith(color: ink)))
-              ]));
-        }),
-      ),
-    );
+        opacity: onTap == null ? 0.4 : 1,
+        child: Tappable(
+            label: label,
+            onTap: onTap,
+            child: Container(
+                height: 70,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: glassBox(
+                    radius: 18, color: primary ? AppColors.accent : AppColors.glassTile, lifted: primary),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(icon, size: 23, color: ink),
+                  const SizedBox(height: 5),
+                  FittedBox(
+                      child:
+                          Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: ink)))
+                ]))));
   }
 }
 
-class _Tag extends StatelessWidget {
-  const _Tag(this.text, {this.icon});
-  final String text;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final i = icon;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (i != null) ...[Icon(i, size: 14, color: AppColors.secondary), const SizedBox(width: 5)],
-          Text(text, style: const TextStyle(fontSize: 14)),
-        ],
-      ),
-    );
-  }
-}
-
+/// The big score beside the share of each star; a bar filters the list below.
 class _ReviewsSummary extends StatelessWidget {
-  const _ReviewsSummary({required this.place});
+  const _ReviewsSummary(
+      {required this.place, required this.reviews, required this.stars, required this.onStars});
   final Place place;
+  final List<Review> reviews;
+  final int? stars;
+  final ValueChanged<int> onStars;
 
   @override
   Widget build(BuildContext context) {
@@ -778,34 +924,58 @@ class _ReviewsSummary extends StatelessWidget {
         ],
       );
     }
-    return Semantics(
-      label: trf('التقييم {0} من 5، {1} تقييم',
-          [(place.rating.toStringAsFixed(1)), (formatCount(place.reviewCount))]),
-      excludeSemantics: true,
-      child: Row(
-        children: [
+    final score = Semantics(
+        label: trf('التقييم {0} من 5، {1} تقييم',
+            [(place.rating.toStringAsFixed(1)), (formatCount(place.reviewCount))]),
+        excludeSemantics: true,
+        child: Column(children: [
           Text(place.rating.toStringAsFixed(1),
-              style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w700, height: 1)),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(tr('آراء الزباين'), style: Txt.title3),
-                const SizedBox(height: 4),
-                Wrap(
-                  children: [
-                    Stars(value: place.rating, size: 16),
-                    const SizedBox(width: 6),
-                    Text(trf('{0} تقييم', [(formatCount(place.reviewCount))]), style: Txt.footnote),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+              style: Txt.largeTitle.copyWith(fontSize: 48, height: 1.1, color: AppColors.accentInk)),
+          Stars(value: place.rating, size: 19),
+          const SizedBox(height: 4),
+          Text('(${trf('{0} تقييم', [(formatCount(place.reviewCount))])})', style: Txt.caption),
+        ]));
+    if (reviews.isEmpty) return Center(child: score);
+    return Row(children: [
+      score,
+      Container(
+          width: 1,
+          height: 92,
+          margin: const EdgeInsets.symmetric(horizontal: 14),
+          color: AppColors.separator),
+      Expanded(
+          child: Column(children: [
+        for (int n = 5; n > 0; n--)
+          Builder(builder: (_) {
+            final ratio = reviews.where((r) => r.rating == n).length / reviews.length;
+            return Tappable(
+                label: '${trf('{0} من 5', [n])}، ${(ratio * 100).round()}%',
+                selected: stars == n,
+                onTap: () => onStars(n),
+                child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(children: [
+                      SizedBox(
+                          width: 12,
+                          child: Text('$n',
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+                      Icon(Icons.star_rounded, size: 15, color: AppColors.star),
+                      const SizedBox(width: 6),
+                      Expanded(
+                          child: LinearProgressIndicator(
+                              value: ratio,
+                              color: stars == n ? AppColors.accentInk : const Color(0xffb1ce00),
+                              backgroundColor: AppColors.fillStrong,
+                              borderRadius: BorderRadius.circular(8),
+                              minHeight: 8)),
+                      SizedBox(
+                          width: 40,
+                          child:
+                              Text('${(ratio * 100).round()}%', textAlign: TextAlign.end, style: Txt.caption))
+                    ])));
+          })
+      ]))
+    ]);
   }
 }
 
@@ -827,7 +997,7 @@ class _ReviewTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Avatar(name: review.authorName, size: 40),
+              Avatar(name: review.authorName, size: 44),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -839,24 +1009,27 @@ class _ReviewTile extends StatelessWidget {
                 ),
               ),
               if (review.verified) const VerifiedBadge(),
+              const SizedBox(width: 6),
+              Semantics(
+                  label: trf('{0} من 5', [(review.rating)]),
+                  excludeSemantics: true,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('${review.rating}', style: Txt.headline),
+                    Icon(Icons.star_rounded, size: 19, color: AppColors.star)
+                  ])),
               SafetyMenu(review),
             ],
           ),
-          const SizedBox(height: 10),
-          Semantics(
-              label: trf('{0} من 5', [(review.rating)]),
-              excludeSemantics: true,
-              child: Stars(value: review.rating.toDouble(), size: 15)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(review.body, style: Txt.callout),
           if (review.liked.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(trf('عجبه: {0}', [(review.liked.join(tr('، ')))]),
+              child: Text(trf('عجبه: {0}', [(review.liked.map(tr).join(tr('، ')))]),
                   style: TextStyle(fontSize: 13, color: AppColors.accentInk)),
             ),
           if (review.disliked.isNotEmpty)
-            Text(trf('ما عجبه: {0}', [(review.disliked.join(tr('، ')))]),
+            Text(trf('ما عجبه: {0}', [(review.disliked.map(tr).join(tr('، ')))]),
                 style: TextStyle(fontSize: 13, color: AppColors.amberInk)),
           if (photo != null) ...[
             const SizedBox(height: 10),
@@ -891,7 +1064,7 @@ class _ReviewTile extends StatelessWidget {
             Container(
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.grouped, borderRadius: BorderRadius.circular(12)),
+              decoration: glassBox(radius: 14, color: AppColors.glassTile, lifted: false),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -920,7 +1093,7 @@ class _OfferStrip extends StatelessWidget {
       onTap: () => showOfferSheet(context, offer),
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(16)),
+        decoration: glassBox(color: AppColors.accentTint),
         child: Row(
           children: [
             Icon(AppIcons.gift_fill, color: AppColors.accentInk),
@@ -942,9 +1115,9 @@ class _OfferStrip extends StatelessWidget {
               height: 34,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: AppColors.label, borderRadius: BorderRadius.circular(17)),
+              decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(17)),
               child: Text(tr('خذ الكود'),
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.onLabel)),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.onAccent)),
             ),
           ],
         ),
@@ -970,7 +1143,7 @@ class _Highlights extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 14),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.grouped, borderRadius: BorderRadius.circular(16)),
+      decoration: glassBox(radius: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -982,7 +1155,7 @@ class _Highlights extends StatelessWidget {
                   TextSpan(
                       text: tr('يمدحون: '),
                       style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.accentInk)),
-                  TextSpan(text: good.join(tr('، '))),
+                  TextSpan(text: good.map(tr).join(tr('، '))),
                 ]),
                 style: const TextStyle(fontSize: 14)),
           ],
@@ -993,7 +1166,7 @@ class _Highlights extends StatelessWidget {
                   TextSpan(
                       text: tr('ينتقدون: '),
                       style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.amberInk)),
-                  TextSpan(text: bad.join(tr('، '))),
+                  TextSpan(text: bad.map(tr).join(tr('، '))),
                 ]),
                 style: const TextStyle(fontSize: 14)),
           ],
@@ -1039,16 +1212,7 @@ class _BookBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.bg,
-        border: Border(top: BorderSide(color: AppColors.separator, width: 0.5)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.pad, 10, Gap.pad, 10),
-          child: Row(
+    return Row(
             children: [
               // Keep direct contact available when there is no booking team.
               Semantics(
@@ -1077,19 +1241,17 @@ class _BookBar extends StatelessWidget {
                   label:Text(place.phone?.trim().isNotEmpty==true ? (isEn?'Call venue':'اتصل بالمكان') : (isEn?'Directions':'الاتجاهات'),
                     maxLines:1,overflow:TextOverflow.ellipsis)))
               else Expanded(
-                child: FilledButton(
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.calendar_month_outlined),
                   onPressed: () async {
                     final ok = await showBookingSheet(context, place);
                     if (ok == true && context.mounted)
                       toast(context, tr('انرسل طلب الحجز. تابعه من حسابي ← حجوزاتي'));
                   },
-                  child: Text(tr('احجز طاولة · ببلاش'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: Text(tr('احجز طاولة · ببلاش'), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
             ],
-          ),
-        ),
-      ),
     );
   }
 }

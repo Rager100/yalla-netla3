@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 import 'package:yalla_netla3/widgets/moderation.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
 import '../venue/editor.dart';
@@ -189,8 +191,9 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                   ])),
                   if (place != null) ...[
                     if (!staff) PinnedHeaderSliver(
-                        child: ColoredBox(
-                            color: AppColors.bg,
+                        child: ClipRect(
+                            child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                             child: Container(
                                 margin: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                                 padding: const EdgeInsets.all(4),
@@ -220,7 +223,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                                                                 color: _tab == i
                                                                     ? Colors.white
                                                                     : AppColors.label)))))))
-                                ])))),
+                                ]))))),
                     SliverToBoxAdapter(
                         child: SectionReveal(
                             key: ValueKey((_viewer,place.id,_role, _tab)),
@@ -402,11 +405,7 @@ class _QuickAction extends StatelessWidget {
       },
       child: Container(
         height: 78,
-        decoration: BoxDecoration(
-          color: primary ? AppColors.accent : AppColors.surface,
-          border: Border.all(color: primary ? AppColors.accent : AppColors.separator),
-          borderRadius: BorderRadius.circular(18),
-        ),
+        decoration: glassBox(color: primary ? AppColors.accent : null),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -832,7 +831,7 @@ class _BookingCard extends StatelessWidget {
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: AppColors.grouped, borderRadius: BorderRadius.circular(10)),
+              decoration: glassBox(radius: 14, color: AppColors.glassTile, lifted: false),
               child: Text(trf('ملاحظة: {0}', [note]), style: Txt.subhead),
             ),
           ],

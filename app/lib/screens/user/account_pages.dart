@@ -16,6 +16,7 @@ import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 
 // The pages behind حسابي. Each one is pushed inside the account tab:
 // the tab bar stays, the back button reads «حسابي», swipe from the edge goes back.
@@ -109,7 +110,9 @@ class _RowAction extends StatelessWidget {
 }
 
 Widget _section({Widget? header, Widget? footer, required List<Widget> children}) => CupertinoListSection.insetGrouped(
-      backgroundColor: AppColors.grouped,
+      backgroundColor: Colors.transparent,
+      separatorColor: AppColors.separator,
+      decoration: glassBox(),
       header: header,
       footer: footer,
       children: children,
@@ -132,7 +135,6 @@ class ProfileScreen extends StatelessWidget {
     final p = app.profile;
     final code = p?.friendCode;
     return InlinePage(
-      background: AppColors.bg,
       title: isEn ? 'Edit profile' : 'تعديل الملف الشخصي',
       previousTitle: _back,
       onRefresh: app.signedIn ? app.refreshProfile : null,
@@ -143,7 +145,7 @@ class ProfileScreen extends StatelessWidget {
           const _Loading()
         else ...[
           Material(
-              color: AppColors.bg,
+              type: MaterialType.transparency,
               child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -257,102 +259,139 @@ class _WalletScreenState extends State<WalletScreen> {
           const _NeedsAccount()
         else ...[
           Material(
-              color: AppColors.bg,
+              type: MaterialType.transparency,
               child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const OutlyHeader(),
                     OutlyTitle(isEn ? 'Rewards & Membership' : 'المكافآت والعضوية',
                         isEn ? 'Earn points and unlock benefits with Outly.' : 'اجمع نقاط وافتح مزايا جديدة ويا Outly.'),
                     MemberCard(points, wallet: true),
-                    const SizedBox(height: 18),
-                    Text(isEn ? 'How to Earn Points' : tr('شلون تجمع نقاط'), style: Txt.title3),
-                    SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(children: [
-                          for (final (what, n, icon) in [
-                            (tr('تقييم مكان'), Points.review, Icons.star_outline),
-                            (tr('صورة ويا التقييم'), Points.photo, Icons.photo_outlined),
-                            (tr('فيديو ويا التقييم'), Points.video, Icons.videocam_outlined),
-                            (tr('زيارة بكود عرض'), Points.visit, Icons.qr_code)
-                          ])
-                            Container(
-                                width: 92,
-                                margin: const EdgeInsetsDirectional.fromSTEB(0, 8, 6, 12),
-                                padding: const EdgeInsets.all(8),
-                                decoration: panel(),
-                                child: Column(children: [
-                                  Icon(icon),
-                                  Text(what,
-                                      style: Txt.caption,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis),
-                                  Container(
-                                      decoration: BoxDecoration(
-                                          color: AppColors.accentTint, borderRadius: BorderRadius.circular(15)),
-                                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                                      child: Text(plusPoints(n), style: Txt.caption.copyWith(color: AppColors.label)))
-                                ]))
-                        ])),
+                    _title(isEn ? 'How to Earn Points' : tr('شلون تجمع نقاط'),
+                        action: isEn ? 'Review a place →' : 'قيّم مكان ←', onTap: () => context.push('/review')),
+                    LayoutBuilder(builder: (context, box) {
+                      final w = ((box.maxWidth - 24) / 4).clamp(84.0, 150.0);
+                      return SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          child: IntrinsicHeight(
+                              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+                            for (final (what, n, icon) in [
+                              (tr('تقييم مكان'), Points.review, Icons.star_outline),
+                              (tr('صورة ويا التقييم'), Points.photo, Icons.photo_outlined),
+                              (tr('فيديو ويا التقييم'), Points.video, Icons.videocam_outlined),
+                              (tr('زيارة بكود عرض'), Points.visit, Icons.qr_code)
+                            ])
+                              Container(
+                                  width: w,
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+                                  decoration: glassBox(radius: 18, lifted: false),
+                                  child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                                    Icon(icon, size: 24),
+                                    Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 6),
+                                        child: Text(what,
+                                            style: Txt.caption.copyWith(color: AppColors.label),
+                                            textAlign: TextAlign.center,
+                                            maxLines: 3,
+                                            overflow: TextOverflow.ellipsis)),
+                                    Container(
+                                        decoration: BoxDecoration(
+                                            color: AppColors.accentTint, borderRadius: BorderRadius.circular(15)),
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                                        child: Text(plusPoints(n),
+                                            style: Txt.caption
+                                                .copyWith(color: AppColors.label, fontWeight: FontWeight.w700)))
+                                  ]))
+                          ])));
+                    }),
                     if (app.offers.isNotEmpty) ...[
-                      Text(isEn ? 'Member Offers' : 'عروض الأعضاء', style: Txt.title3),
+                      _title(isEn ? 'Member Offers' : 'عروض الأعضاء'),
                       SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
-                          child: Row(children: [
+                          clipBehavior: Clip.none,
+                          child: Row(spacing: 10, children: [
                             for (final o in app.offers)
                               if (app.placeById(o.placeId) case final p?)
-                                InkWell(
-                                    onTap: () => context.push('/place/${o.placeId}'),
-                                    child: Container(
-                                        width: 130,
-                                        height: 140,
-                                        margin: const EdgeInsetsDirectional.fromSTEB(0, 8, 8, 12),
-                                        clipBehavior: Clip.antiAlias,
-                                        decoration: panel(),
-                                        child: Stack(fit: StackFit.expand, children: [
-                                          PlaceImage(url: p.photos.firstOrNull, fallback: p.color),
-                                          Container(
-                                              padding: const EdgeInsets.all(9),
-                                              decoration: const BoxDecoration(
-                                                  gradient: LinearGradient(
-                                                      begin: Alignment.topCenter,
-                                                      end: Alignment.bottomCenter,
-                                                      colors: [Colors.transparent, Colors.black87])),
-                                              child: Column(
-                                                  mainAxisAlignment: MainAxisAlignment.end,
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(o.title,
-                                                        style: Txt.headline.copyWith(color: Colors.white),
-                                                        maxLines: 3,
-                                                        overflow: TextOverflow.ellipsis),
-                                                    Text('${o.minPoints} ${isEn ? "pts" : "نقطة"}',
-                                                        style: Txt.caption.copyWith(color: Colors.white))
-                                                  ]))
-                                        ])))
-                          ]))
+                                _PerkCard(
+                                    photo: PlaceImage(url: p.photos.firstOrNull, fallback: p.color),
+                                    title: o.title,
+                                    points: o.minPoints,
+                                    onTap: () => context.push('/place/${o.placeId}')),
+                          ])),
                     ],
-                    Text(isEn ? 'Membership Tiers' : 'مستويات العضوية', style: Txt.title3),
+                    _title(isEn ? 'What Your Points Unlock' : 'شنو تفتحلك النقاط',
+                        action: isEn ? 'All benefits →' : 'كل المزايا ←',
+                        onTap: () => context.push('/account/levels')),
                     SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
-                        child: Row(children: [
-                          for (final l in levels)
-                            InkWell(
+                        clipBehavior: Clip.none,
+                        child: Row(spacing: 10, children: [
+                          for (final (l, img) in [
+                            (levels[1], 'cafe'),
+                            (levels[2], 'table'),
+                            (levels[3], 'padel')
+                          ])
+                            _PerkCard(
+                                photo: Image.asset('assets/perks/$img.webp', fit: BoxFit.cover),
+                                title: l.perk,
+                                points: l.min,
+                                open: points >= l.min,
+                                onTap: () => context.push('/account/levels')),
+                        ])),
+                    _title(isEn ? 'Membership Tiers' : 'مستويات العضوية',
+                        action: isEn ? 'Compare →' : 'قارن ←', onTap: () => context.push('/account/levels')),
+                    SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        clipBehavior: Clip.none,
+                        child: IntrinsicHeight(
+                            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+                          for (final (l, icon) in [
+                            (levels[0], Icons.auto_awesome_outlined),
+                            (levels[1], Icons.workspace_premium_outlined),
+                            (levels[2], Icons.diamond_outlined),
+                            (levels[3], Icons.military_tech_outlined)
+                          ])
+                            Tappable(
+                                label: l.title,
+                                selected: l.min == levelFor(points).min,
                                 onTap: () => context.push('/account/levels'),
                                 child: Container(
-                                    width: 114,
-                                    margin: const EdgeInsetsDirectional.fromSTEB(0, 8, 8, 14),
-                                    padding: const EdgeInsets.all(10),
-                                    decoration: panel().copyWith(
-                                        border:
-                                            Border.all(color: l.min == levelFor(points).min ? lime : AppColors.separator)),
+                                    width: 128,
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: glassBox(radius: 20, lifted: false).copyWith(
+                                        border: l.min == levelFor(points).min
+                                            ? Border.all(color: lime, width: 2)
+                                            : null),
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      Icon(l.min == levelFor(points).min ? Icons.workspace_premium : Icons.star_outline),
-                                      Text(l.title, style: Txt.headline),
-                                      Text(l.perk, style: Txt.caption)
+                                      Row(children: [
+                                        Icon(icon, size: 24, color: AppColors.accentInk),
+                                        const SizedBox(width: 6),
+                                        if (l.min == levelFor(points).min)
+                                          Expanded(
+                                              child: Align(
+                                                  alignment: AlignmentDirectional.centerEnd,
+                                                  child: FittedBox(
+                                                      child: Container(
+                                                          padding: const EdgeInsets.symmetric(
+                                                              horizontal: 7, vertical: 2),
+                                                          decoration: BoxDecoration(
+                                                              color: AppColors.accentTint,
+                                                              borderRadius: BorderRadius.circular(10)),
+                                                          child: Text(isEn ? 'Current' : 'الحالي',
+                                                              style: Txt.caption.copyWith(
+                                                                  fontSize: 11, color: AppColors.label)))))),
+                                      ]),
+                                      const SizedBox(height: 6),
+                                      Text(l.title, style: Txt.title3.copyWith(fontSize: 17)),
+                                      const SizedBox(height: 2),
+                                      Text(l.perk, style: Txt.caption),
+                                      const Spacer(),
+                                      Divider(height: 16, color: AppColors.separator),
+                                      Text(l.min == 0 ? tr('البداية') : trf('من {0} نقطة', [formatCount(l.min)]),
+                                          style: Txt.caption.copyWith(color: AppColors.label)),
                                     ])))
-                        ]))
+                        ])))
                   ]))),
           FutureBuilder<List<PointsEntry>>(
             key: ValueKey(_viewer),
@@ -389,6 +428,76 @@ class _WalletScreenState extends State<WalletScreen> {
       ],
     );
   }
+}
+
+Widget _title(String text, {String? action, VoidCallback? onTap}) => Padding(
+    padding: const EdgeInsets.only(top: 20, bottom: 8),
+    child: Row(children: [
+      Expanded(child: Text(text, style: Txt.title3)),
+      if (action != null)
+        TextButton(
+            onPressed: onTap, child: Text(action, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+    ]));
+
+/// A benefit or a live offer on a photo, with the points it opens at.
+class _PerkCard extends StatelessWidget {
+  const _PerkCard({required this.photo, required this.title, required this.points, required this.onTap, this.open = false});
+  final Widget photo;
+  final String title;
+  final int points;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tappable(
+      label: title,
+      onTap: onTap,
+      child: Container(
+          width: 156,
+          height: 164,
+          clipBehavior: Clip.antiAlias,
+          decoration: glassBox(radius: 22),
+          child: Stack(fit: StackFit.expand, children: [
+            photo,
+            const DecoratedBox(
+                decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [.2, .95],
+                        colors: [Color(0x00000000), Color(0xE6000000)]))),
+            Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: Txt.title3.copyWith(color: Colors.white, fontSize: 16, height: 1.25),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 8),
+                      Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                              color: open ? const Color(0xFFE5F87A) : const Color(0xF2FCF4EC),
+                              borderRadius: BorderRadius.circular(14)),
+                          child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
+                            Icon(open ? Icons.check_circle : Icons.toll_outlined, size: 14, color: Colors.black),
+                            Flexible(
+                                child: Text(
+                                    open
+                                        ? (isEn ? 'Unlocked' : 'مفتوحة إلك')
+                                        : points == 0
+                                            ? tr('لكل الأعضاء')
+                                            : trf('من {0} نقطة', [formatCount(points)]),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.black))),
+                          ])),
+                    ])),
+          ])));
 }
 
 class LevelsScreen extends StatelessWidget {
@@ -624,7 +733,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                   _Row(
                     title: Text(tr('اكتب أول تقييم'),
                         style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w600)),
-                    onTap: () => context.go('/review'),
+                    onTap: () => context.push('/review'),
                   ),
                 ]);
               }
@@ -847,7 +956,8 @@ class SettingsScreen extends StatelessWidget {
     return InlinePage(
       title: tr('الإعدادات'),
       previousTitle: _back,
-      children: [if(app.signedIn)const SafetyListButton(),const SafetyLinks(),
+      children: [
+        if (app.signedIn) const SafetyListButton(),
         if (app.signedIn)
           _section(
             header: Text(tr('التنبيهات')),
@@ -873,6 +983,26 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+        _section(
+          header: Text(tr('اللغة')),
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: SizedBox(
+                width: double.infinity,
+                child: AppSegmented(
+                  labels: const ['العربية', 'English'],
+                  index: language.value.index,
+                  label: tr('اللغة'),
+                  onChanged: (i) {
+                    HapticFeedback.selectionClick();
+                    language.value = AppLanguage.values[i];
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
         _section(
           header: Text(tr('المظهر')),
           footer: Text(tr('«تلقائي» يمشي ويا وضع تلفونك.')),
@@ -912,6 +1042,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+        const SafetyLinks(),
       ],
     );
   }

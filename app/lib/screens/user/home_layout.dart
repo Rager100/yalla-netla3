@@ -1,6 +1,7 @@
 part of 'explore_screen.dart';
 
-String? _copy(Object? value) => value is String && value.trim().isNotEmpty ? value.trim() : null;
+/// Text saved in the dashboard, in English too when `en.dart` knows it.
+String? _copy(Object? value) => value is String && value.trim().isNotEmpty ? tr(value.trim()) : null;
 List<Map> _items(Object? value) => value is List ? value.whereType<Map>().toList() : [];
 
 class HomeLayout {

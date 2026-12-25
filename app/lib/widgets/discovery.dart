@@ -1,3 +1,4 @@
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +16,9 @@ enum VenueFilter {
   games('Games', 'ألعاب', AppIcons.gamecontroller),
   cinema('Cinema', 'سينما', Icons.movie_outlined),
   sports('Sports', 'رياضة', Icons.sports_tennis_outlined),
+
+  /// Salons and pharmacies: on the map and in search, without a tile of their own.
+  care('Health & beauty', 'صحة وجمال', Icons.spa_outlined),
   all('All', 'الكل', Icons.grid_view_rounded);
 
   const VenueFilter(this.english, this.arabic, this.icon);
@@ -29,6 +33,7 @@ enum VenueFilter {
   static VenueFilter of(Place p) {
     if (p.category == PlaceCategory.restaurant) return restaurant;
     if (p.category == PlaceCategory.cafe) return cafe;
+    if (p.category == PlaceCategory.health_beauty) return care;
     final text = [p.typeLabel, p.name, ...p.tags].join(' ').toLowerCase();
     if (_cinema.hasMatch(text)) return cinema;
     if (_sports.hasMatch(text)) return sports;
@@ -50,6 +55,7 @@ class VenueCategories extends StatelessWidget {
                 width: width,
                 child: Row(children: [
                   for (final f in VenueFilter.values)
+                    if (f != VenueFilter.care)
                     Expanded(
                         flex: f == VenueFilter.restaurant
                             ? 14
@@ -61,11 +67,13 @@ class VenueCategories extends StatelessWidget {
                             child: Semantics(
                                 selected: f == active,
                                 button: true,
-                                child: Material(
-                                    color: f == active ? AppColors.accent : AppColors.fill,
-                                    borderRadius: BorderRadius.circular(15),
-                                    clipBehavior: Clip.antiAlias,
+                                child: Container(
+                                    decoration: glassBox(
+                                        radius: 16, color: f == active ? AppColors.accent : AppColors.glassTile, lifted: false),
+                                    child: Material(
+                                    type: MaterialType.transparency,
                                     child: InkWell(
+                                        borderRadius: BorderRadius.circular(16),
                                         onTap: () {
                                           HapticFeedback.selectionClick();
                                           onSelected(f);
@@ -90,7 +98,7 @@ class VenueCategories extends StatelessWidget {
                                                                   color: f == active
                                                                       ? Colors.white
                                                                       : AppColors.label))))
-                                                ]))))))),
+                                                ])))))))),
                 ])));
       });
 }

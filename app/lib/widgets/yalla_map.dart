@@ -5,7 +5,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:yalla_netla3/models/models.dart';
-import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
@@ -81,7 +80,7 @@ class OsmAttribution extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.all(6),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(color: AppColors.bg.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(4)),
+          decoration: BoxDecoration(color: AppColors.bg.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(8)),
           child: Text(
             '© OpenStreetMap',
             textDirection: TextDirection.ltr,
@@ -193,4 +192,4 @@ class MiniMap extends StatelessWidget {
 }
 
 /// Icon used by the "open in Maps" affordances.
-const directionsIcon = AppIcons.arrow_turn_up_right;
+const directionsIcon = Icons.near_me_outlined;

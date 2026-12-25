@@ -42,6 +42,7 @@ Future<void> main() async {
   await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseKey);
   repoRecoveryListener();
   await loadAppearance();
+  await loadLanguage();
   final repo = Repository();
   runApp(
     MultiProvider(
@@ -106,14 +107,6 @@ final _router = GoRouter(
           CNTabBarRouteObserver()
         ], routes: [
           GoRoute(
-              path: '/review',
-              pageBuilder: (_, s) =>
-                  AppPage(key: s.pageKey, child: const ReadingPane(ReviewScreen(), limit: 740)))
-        ]),
-        StatefulShellBranch(observers: [
-          CNTabBarRouteObserver()
-        ], routes: [
-          GoRoute(
             path: '/account',
             pageBuilder: (_, s) =>
                 AppPage(key: s.pageKey, child: const ReadingPane(AccountScreen(), limit: 680)),
@@ -134,6 +127,10 @@ final _router = GoRouter(
         ]),
       ],
     ),
+    // Pushed over any screen, so back always returns to where the user was.
+    GoRoute(
+        path: '/review',
+        pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ReadingPane(ReviewScreen(), limit: 740))),
     GoRoute(
       path: '/place/:id',
       pageBuilder: (_, s) =>
@@ -162,14 +159,19 @@ final _router = GoRouter(
           AppPage(key: s.pageKey, fullscreenDialog: true, child: const ReadingPane(AuthScreen(), limit: 480)),
     ),
     GoRoute(
-        path: '/forgot', builder: (_, s) => RecoveryPage(email: s.extra is String ? s.extra as String : '')),
+        path: '/forgot',
+        pageBuilder: (_, s) => AppPage(
+            key: s.pageKey,
+            child: ReadingPane(RecoveryPage(email: s.extra is String ? s.extra as String : ''), limit: 480))),
     GoRoute(
         path: '/reset-password',
-        builder: (context, s) {
-          final verified =
-              _recoveryUser != null && context.watch<AppState>().repo.currentUser?.id == _recoveryUser;
-          return RecoveryPage(key: ValueKey(verified), verified: verified);
-        }),
+        pageBuilder: (_, s) => AppPage(
+            key: s.pageKey,
+            child: ReadingPane(Builder(builder: (context) {
+              final verified =
+                  _recoveryUser != null && context.watch<AppState>().repo.currentUser?.id == _recoveryUser;
+              return RecoveryPage(key: ValueKey(verified), verified: verified);
+            }), limit: 480))),
     GoRoute(
         path: '/owner',
         pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ReadingPane(WorkspaceGate(child:OwnerScreen()), limit: 820))),
@@ -198,6 +200,24 @@ final _router = GoRouter(
     ),
   ],
 );
+
+const _languageKey = 'language';
+
+/// Reads the saved app language before the first frame (Arabic until one is chosen).
+Future<void> loadLanguage() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getString(_languageKey) == AppLanguage.en.name) language.value = AppLanguage.en;
+  } catch (_) {
+    // first run or storage unavailable: Arabic
+  }
+  language.addListener(() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_languageKey, language.value.name);
+    } catch (_) {}
+  });
+}
 
 const _appearanceKey = 'appearance';
 
@@ -231,12 +251,14 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     appearance.addListener(_syncBrightness);
+    language.addListener(_syncLanguage);
     AppColors.isDark = _wantsDark();
   }
 
   @override
   void dispose() {
     appearance.removeListener(_syncBrightness);
+    language.removeListener(_syncLanguage);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -274,6 +296,15 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
     final dark = _wantsDark();
     if (dark == AppColors.isDark) return;
     setState(() => AppColors.isDark = dark);
+    _rebuildAll();
+  }
+
+  void _syncLanguage() {
+    setState(() {});
+    _rebuildAll();
+  }
+
+  void _rebuildAll() {
     void rebuild(Element e) {
       e.markNeedsBuild();
       e.visitChildren(rebuild);
@@ -291,8 +322,8 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
       // Light/dark switches in one frame: our own colours change at once too.
       themeAnimationDuration: Duration.zero,
       scrollBehavior: const _IosScrollBehavior(),
-      locale: const Locale('ar', 'IQ'),
-      supportedLocales: const [Locale('ar', 'IQ'), Locale('ar')],
+      locale: isEn ? const Locale('en') : const Locale('ar', 'IQ'),
+      supportedLocales: const [Locale('ar', 'IQ'), Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -333,7 +364,7 @@ class NavShell extends StatelessWidget {
       (1, Icons.map_outlined, isEn ? 'Map' : 'الخريطة'),
       (-1, Icons.auto_awesome, isEn ? 'Ask Outly' : 'اسأل Outly'),
       (2, Icons.favorite_border, isEn ? 'Saved' : 'المفضلة'),
-      (4, Icons.person_outline_rounded, isEn ? 'Account' : 'حسابي'),
+      (3, Icons.person_outline_rounded, isEn ? 'Account' : 'حسابي'),
     ];
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom > 0;

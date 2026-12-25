@@ -1,4 +1,3 @@
-import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'glass_surface.dart';
 import 'dart:ui' show ImageFilter;
 
@@ -58,16 +57,14 @@ Future<bool> requireSignIn(BuildContext context) async {
 (Color, Color) categoryColors(PlaceCategory c) => switch (c) {
       PlaceCategory.restaurant => (AppColors.catFood, AppColors.catFoodInk),
       PlaceCategory.cafe => (AppColors.catCafe, AppColors.catCafeInk),
-      PlaceCategory.entertainment => (AppColors.catFun, AppColors.catFunInk),
+      PlaceCategory.entertainment || PlaceCategory.health_beauty => (AppColors.catFun, AppColors.catFunInk),
     };
 
 /// iOS-style sheet: grabber, a title row with a close button, scrollable body.
 Future<T?> showAppSheet<T>(BuildContext context, {required String title, required WidgetBuilder builder}) {
-  return showModalBottomSheet<T>(
-    context: context,
-    sheetAnimationStyle: sheetMotion(context),
+  return showGlassSheet<T>(
+    context,
     isScrollControlled: true,
-    useSafeArea: true,
     builder: (ctx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -202,7 +199,8 @@ class CloseCircleButton extends StatelessWidget {
           child: Container(
             width: 30,
             height: 30,
-            decoration: BoxDecoration(color: AppColors.fill, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+                color: AppColors.glassTile, shape: BoxShape.circle, border: Border.all(color: AppColors.glassLine)),
             child: Icon(AppIcons.xmark, size: 15, color: AppColors.secondary),
           ),
         ),
@@ -266,7 +264,8 @@ class RoundIconButton extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.surface.withValues(alpha: .86),
+              border: Border.all(color: AppColors.glassLine),
               shape: BoxShape.circle,
               boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 2))],
             ),
@@ -290,8 +289,14 @@ class PlaceImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = ColoredBox(
-        color: Color.alphaBlend((fallback ?? AppColors.fill).withValues(alpha: 0.30), AppColors.fill));
+    // No photo yet: warm frosted paper with a breath of the venue's colour.
+    final base = Color.alphaBlend((fallback ?? AppColors.fill).withValues(alpha: 0.16), AppColors.fill);
+    final placeholder = DecoratedBox(
+        decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [
+      Color.lerp(base, Colors.white, AppColors.isDark ? .10 : .55)!,
+      base,
+    ])));
     final u = url;
     final Widget child = u == null
         ? placeholder
@@ -488,14 +493,14 @@ class HeartButton extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: const Color(0x6B0B1120),
               shape: BoxShape.circle,
-              boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 2))],
+              border: Border.all(color: const Color(0x8CFFFFFF)),
             ),
             child: Icon(
               fav ? AppIcons.heart_fill : AppIcons.heart,
               size: size * 0.52,
-              color: fav ? AppColors.heart : AppColors.label,
+              color: fav ? const Color(0xFFFF5A5F) : Colors.white,
             ),
           ),
         ),
@@ -616,7 +621,7 @@ class PlaceRow extends StatelessWidget {
     required this.place,
     this.rank,
     this.onTap,
-    this.padding = const EdgeInsets.symmetric(horizontal: Gap.pad, vertical: 8),
+    this.padding = const EdgeInsets.symmetric(horizontal: Gap.pad, vertical: 6),
   });
 
   final Place place;
@@ -636,8 +641,10 @@ class PlaceRow extends StatelessWidget {
         (place.area)
       ]),
       onTap: onTap ?? () => context.push('/place/${place.id}'),
-      child: Padding(
-        padding: padding,
+      child: Container(
+        margin: padding,
+        padding: const EdgeInsets.all(10),
+        decoration: glassBox(radius: Gap.card),
         child: Row(
           children: [
             if (r != null)
@@ -647,12 +654,15 @@ class PlaceRow extends StatelessWidget {
                     textAlign: TextAlign.center, style: Txt.title3.copyWith(color: AppColors.secondary)),
               ),
             if (r != null) const SizedBox(width: 6),
-            PlaceImage(
-                url: photos.isEmpty ? null : photos.first,
-                fallback: place.color,
-                width: 86,
-                height: 86,
-                radius: 12),
+            Stack(alignment: Alignment.center, children: [
+              PlaceImage(
+                  url: photos.isEmpty ? null : photos.first,
+                  fallback: place.color,
+                  width: 86,
+                  height: 86,
+                  radius: 14),
+              if (photos.isEmpty) Icon(place.category.icon, size: 28, color: AppColors.accentInk),
+            ]),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -724,7 +734,7 @@ class AmenityChips extends StatelessWidget {
         for (final a in order)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-            decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
+            decoration: glassBox(radius: 14, color: AppColors.glassTile, lifted: false),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -779,8 +789,8 @@ class SectionHeader extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   a,
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
+                  style: TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accentInk),
                 ),
               ),
             ),
@@ -854,7 +864,7 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
   @override
   Widget build(BuildContext context) {
     final refresh = widget.onRefresh;
-    final background = widget.background ?? AppColors.bg;
+    final background = AppColors.bg;
     final glass = nativeGlass;
     final top = MediaQuery.paddingOf(context).top;
     // CupertinoPageScaffold scrolls to the top when the status bar is tapped,
@@ -862,7 +872,7 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
     return PrimaryScrollController(
       controller: _scroll,
       child: CupertinoPageScaffold(
-        backgroundColor: background,
+        backgroundColor: Colors.transparent,
         child: Stack(
           children: [
             CustomScrollView(
@@ -875,7 +885,7 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
                   trailing: glass ? null : widget.trailing,
                   transitionBetweenRoutes: false,
                   backgroundColor:
-                      glass ? background.withValues(alpha: 0) : background.withValues(alpha: 0.94),
+                      background.withValues(alpha: glass ? 0 : 0.72),
                   border: glass ? null : Border(bottom: BorderSide(color: AppColors.barLine, width: 0.0)),
                 ),
                 if (refresh != null) CupertinoSliverRefreshControl(onRefresh: refresh),
@@ -959,7 +969,7 @@ class _InlinePageState extends State<InlinePage> {
   @override
   Widget build(BuildContext context) {
     final refresh = widget.onRefresh;
-    final background = widget.background ?? AppColors.grouped;
+    final background = AppColors.bg;
     final glass = nativeGlass;
     final top = MediaQuery.paddingOf(context).top;
     final canPop = ModalRoute.of(context)?.canPop ?? false;
@@ -967,7 +977,7 @@ class _InlinePageState extends State<InlinePage> {
     return PrimaryScrollController(
       controller: _scroll,
       child: CupertinoPageScaffold(
-        backgroundColor: background,
+        backgroundColor: Colors.transparent,
         child: Stack(
           children: [
             CustomScrollView(
@@ -995,7 +1005,7 @@ class _InlinePageState extends State<InlinePage> {
                     filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: background.withValues(alpha: 0.85),
+                        color: background.withValues(alpha: 0.62),
                         border: Border(bottom: BorderSide(color: AppColors.barLine, width: 0.0)),
                       ),
                     ),
@@ -1010,7 +1020,7 @@ class _InlinePageState extends State<InlinePage> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: NavigationToolbar(
-                  leading: canPop ? GlassBackButton(to: widget.previousTitle) : null,
+                  leading: canPop ? Center(widthFactor: 1, child: GlassBackButton(to: widget.previousTitle)) : null,
                   middle: Semantics(
                     header: true,
                     child: Text(
@@ -1043,7 +1053,7 @@ class PillChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = active ? AppColors.onLabel : AppColors.label;
+    final fg = active ? AppColors.onAccent : AppColors.label;
     final i = icon;
     return Tappable(
       selected: active,
@@ -1057,11 +1067,7 @@ class PillChip extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: active ? AppColors.label : AppColors.bg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: active ? AppColors.label : AppColors.border),
-          ),
+          decoration: glassBox(radius: 20, color: active ? AppColors.accent : null, lifted: false),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1238,7 +1244,7 @@ class StatusPill extends StatelessWidget {
     final (bg, fg) = switch (status) {
       BookingStatus.pending => (AppColors.amberTint, AppColors.amberInk),
       BookingStatus.confirmed => (AppColors.accentTint, AppColors.accentInk),
-      BookingStatus.cancelled => (AppColors.fill, AppColors.secondary),
+      BookingStatus.cancelled => (AppColors.glassTile, AppColors.secondary),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

@@ -236,7 +236,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                             onPressed: () => setState(() => _choice = cat),
                                             style: OutlinedButton.styleFrom(
                                                 backgroundColor:
-                                                    _choice == cat ? AppColors.accent : AppColors.surface,
+                                                    _choice == cat ? AppColors.accent : AppColors.glass,
                                                 foregroundColor:
                                                     _choice == cat ? Colors.white : AppColors.label,
                                                 side: BorderSide(
@@ -413,8 +413,10 @@ class _Photo extends StatelessWidget {
   final Place p;
   @override
   Widget build(BuildContext context) => p.photos.isEmpty
-      ? ColoredBox(
-          color: p.color, child: Center(child: Icon(p.category.icon, size: 35, color: Colors.white70)))
+      ? Stack(fit: StackFit.expand, children: [
+          PlaceImage(url: null, fallback: p.color),
+          Center(child: Icon(p.category.icon, size: 35, color: AppColors.accentInk))
+        ])
       : PlaceImage(url: p.photos.first, fallback: p.color);
 }
 

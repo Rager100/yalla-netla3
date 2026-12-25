@@ -1,4 +1,4 @@
-import 'package:yalla_netla3/widgets/app_motion.dart';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import '../../widgets/glass_surface.dart';
 import '../../utils/logic.dart';
@@ -84,6 +84,20 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   LatLng? _me;
   double _min = .2, _mid = .46, _max = .94;
   bool _fitted = false;
+  final _headKey = GlobalKey();
+  double _head = 0;
+
+  /// The glass header floats over the map; its real height sets the visible part.
+  void _measure() {
+    final h = _headKey.currentContext?.size?.height ?? 0;
+    if ((h - _head).abs() < .5) return;
+    setState(() => _head = h);
+    if (_fitted && _selectedId == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fit(_visible(context.read<AppState>()));
+      });
+    }
+  }
   final _chips = ScrollController();
 
   @override
@@ -226,11 +240,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _options(String title, List<String> items, String? active, ValueChanged<String?> set) async {
-    final result = await showModalBottomSheet<int>(
-        context: context,
-        sheetAnimationStyle: sheetMotion(context),
-        showDragHandle: true,
-        useSafeArea: true,
+    final result = await showGlassSheet<int>(context,
         builder: (ctx) => SafeArea(
                 child: ListView(shrinkWrap: true, children: [
               Padding(padding: const EdgeInsets.all(16), child: Text(title, style: Txt.title2)),
@@ -244,6 +254,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   }
 
   void _category(VenueFilter f, {bool saved = false}) {
+    // Tapping the active tile again goes back to everything.
+    if (!saved && f == _filter && f != VenueFilter.all) f = VenueFilter.all;
     _change(() {
       _filter = f;
       _savedOnly = saved;
@@ -264,13 +276,6 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         .toSet()
         .toList()
       ..sort();
-    final areas = app.places
-        .where((p) => p.hasLocation)
-        .map((p) => p.area)
-        .where((s) => s.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
     final cuisine =
         _filter == VenueFilter.restaurant ? (isEn ? 'Cuisines' : 'نوع المطبخ') : (isEn ? 'Type' : 'النوع');
     final price = isEn ? 'Price' : 'السعر';
@@ -282,9 +287,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
         child: Row(children: [
           if (active) ...[
-            _chip(
-                _savedOnly ? (isEn ? 'Saved' : 'المحفوظات') : _filter.label, () => _category(VenueFilter.all),
-                selected: true, close: true),
+            if (_savedOnly)
+              _chip(isEn ? 'Saved' : 'المحفوظات', () => _category(VenueFilter.all), selected: true, close: true),
             _chip(isEn ? 'Open now' : 'مفتوح الآن', () => _change(() => _open = !_open),
                 selected: _open, icon: Icons.schedule),
             if (!_savedOnly && types.isNotEmpty)
@@ -299,45 +303,114 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                 selected: _price != null,
                 menu: true),
           ] else ...[
-            _chip(isEn ? 'Discover' : 'اكتشف', () => _change(_reset, fit: true), selected: true),
+            _chip(isEn ? 'Discover' : 'اكتشف', () => _change(_reset, fit: true),
+                selected: !_open && !_rated && _area == null && _search.text.isEmpty),
             _chip(isEn ? 'Saved' : 'المحفوظات', () => _category(VenueFilter.all, saved: true),
                 icon: Icons.favorite_border),
-            for (final f in VenueFilter.values.where((f) => f != VenueFilter.all))
-              _chip(f.label, () => _category(f), icon: f.icon),
+            _chip(isEn ? 'Open now' : 'مفتوح الآن', () => _change(() => _open = !_open),
+                selected: _open, icon: Icons.schedule),
+            _chip(isEn ? '4+ stars' : '٤ نجوم وأكثر', () => _change(() => _rated = !_rated),
+                selected: _rated, icon: Icons.star_outline),
           ],
-          _chip(
-              _area ?? (isEn ? 'Area' : 'المنطقة'),
-              () => _options(isEn ? 'Area' : 'المنطقة', areas, _area, (v) {
-                    _area = v;
-                    _bounds = null;
-                  }),
-              selected: _area != null,
-              menu: true),
         ]));
+  }
+
+  Future<void> _pickArea(AppState app) {
+    final areas = app.places
+        .where((p) => p.hasLocation)
+        .map((p) => p.area)
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    return _options(isEn ? 'Area' : 'المنطقة', areas, _area, (v) {
+      _area = v;
+      _bounds = null;
+    });
+  }
+
+  /// Logo, title, search with the area, and the category tiles, frosted over the map.
+  Widget _header(AppState app, {required bool full, required bool tiles, required double top}) {
+    final hint = _search.text.isEmpty ? (isEn ? 'Search venues, cuisine…' : 'دوّر مكان أو مطبخ…') : _search.text;
+    final bar = Container(
+        height: 50,
+        decoration: glassBox(radius: 25),
+        child: Row(children: [
+          Expanded(
+              child: Tooltip(
+                  message: isEn ? 'Search map' : 'بحث بالخريطة',
+                  child: InkWell(
+                      borderRadius: BorderRadius.circular(25),
+                      onTap: _searchPlaces,
+                      child: Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+                          child: Row(children: [
+                            const Icon(Icons.search, size: 21),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                child: Text(hint,
+                                    style: Txt.footnote.copyWith(
+                                        fontSize: 15,
+                                        color: _search.text.isEmpty ? AppColors.secondary : AppColors.label),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis)),
+                          ]))))),
+          Container(width: 1, height: 24, color: AppColors.chevron),
+          InkWell(
+              borderRadius: BorderRadius.circular(25),
+              onTap: () => _pickArea(app),
+              child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  child: Row(children: [
+                    Icon(Icons.location_on, size: 18, color: AppColors.accentInk),
+                    const SizedBox(width: 4),
+                    ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 96),
+                        child: Text(_area ?? (isEn ? 'Baghdad' : 'بغداد'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.accentInk))),
+                    Icon(Icons.expand_more, size: 18, color: AppColors.accentInk),
+                  ]))),
+        ]));
+    return _Frost(
+        child: Padding(
+            padding: EdgeInsets.only(top: top + 2, bottom: 10),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (full)
+                Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const OutlyHeader(),
+                      OutlyTitle(
+                          isEn ? 'Map Discovery' : 'اكتشف الخريطة',
+                          isEn
+                              ? 'Restaurants, cafés, games and sports in Baghdad.'
+                              : 'مطاعم وكافيهات وألعاب ورياضة ببغداد.'),
+                    ])),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: bar),
+              if (tiles) ...[
+                const SizedBox(height: 10),
+                Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: VenueCategories(active: _filter, onSelected: _category)),
+              ],
+            ])));
   }
 
   Widget _chip(String label, VoidCallback action,
       {IconData? icon, bool selected = false, bool close = false, bool menu = false}) {
-    final dark = AppColors.isDark;
-    final fg = selected ? AppColors.onLabel : AppColors.label;
+    final fg = selected ? AppColors.onAccent : AppColors.label;
     return Padding(
         padding: const EdgeInsetsDirectional.only(end: 8),
         child: Semantics(
             selected: selected,
             button: true,
-            child: Material(
-                shape: StadiumBorder(
-                    side: BorderSide(
-                        color: selected
-                            ? AppColors.label
-                            : dark
-                                ? const Color(0xff577368)
-                                : const Color(0xffb1c9bf))),
-                color: selected
-                    ? AppColors.label
-                    : dark
-                        ? const Color(0xff062f20)
-                        : const Color(0xffeaf5ef),
+            child: Container(
+                decoration: glassBox(radius: 20, color: selected ? AppColors.accent : null, lifted: false),
+                child: Material(
+                type: MaterialType.transparency,
                 child: InkWell(
                     customBorder: const StadiumBorder(),
                     onTap: action,
@@ -356,7 +429,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                                 const SizedBox(width: 6),
                                 Icon(close ? Icons.close : Icons.expand_more, size: 17, color: fg)
                               ]
-                            ])))))));
+                            ]))))))));
   }
 
   Widget _feed(AppState app, List<Place> places, ScrollController scroll, double bottom, double width) {
@@ -370,6 +443,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           PlaceCategory.restaurant => isEn ? 'Top restaurants' : 'مطاعم تستاهل التجربة',
           PlaceCategory.cafe => isEn ? 'Coffee stops' : 'كافيهات نقترحها إلك',
           PlaceCategory.entertainment => isEn ? 'Things to do' : 'طلعات ونشاطات',
+          PlaceCategory.health_beauty => isEn ? 'Health & beauty' : 'صحة وجمال',
         };
         (groups[title] ??= []).add(p);
       }
@@ -381,8 +455,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           PinnedHeaderSliver(
-              child: ColoredBox(
-                  color: AppColors.bg,
+              child: ClipRect(child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     GestureDetector(
                         key: const ValueKey('venueHandle'),
@@ -409,7 +483,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                                             borderRadius: BorderRadius.circular(9))))))),
                     _filters(app),
                     const SizedBox(height: 12)
-                  ]))),
+                  ])))),
           if (_bounds != null || _search.text.isNotEmpty)
             SliverToBoxAdapter(
                 child: Padding(
@@ -452,7 +526,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                       child: Text(group.key, style: Txt.title3))),
               SliverToBoxAdapter(
                   child: SizedBox(
-                      height: w * 1.15 + 112 * scale.clamp(1, 3),
+                      height: w * .82 + 122 * scale.clamp(1, 3),
                       child: ListView.separated(
                           key: PageStorageKey(group.key),
                           scrollDirection: Axis.horizontal,
@@ -460,7 +534,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                           itemCount: group.value.length,
                           separatorBuilder: (_, __) => const SizedBox(width: 14),
                           itemBuilder: (_, i) =>
-                              SizedBox(width: w, child: _listing(group.value[i], w * 1.15)))))
+                              SizedBox(width: w, child: _listing(group.value[i], w * .82)))))
             ]
           else ...[
             SliverToBoxAdapter(
@@ -483,41 +557,49 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             SliverList.builder(
                 itemCount: places.length,
                 itemBuilder: (_, i) => Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 22),
-                    child: _listing(places[i], width * .49)))
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                    child: _listing(places[i], width * .42)))
           ],
           SliverToBoxAdapter(child: SizedBox(height: bottom + 22))
         ]);
   }
 
   Widget _listing(Place p, double height) {
-    return InkWell(
+    return Container(
+        decoration: glassBox(),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
         onTap: () => context.push('/place/${p.id}'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
               height: height,
               child: ClipRRect(
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
                   child: Stack(fit: StackFit.expand, children: [
                     PlaceImage(url: p.photos.firstOrNull, fallback: p.color),
                     if (p.photos.isEmpty)
                       Center(child: Icon(VenueFilter.of(p).icon, size: 38, color: AppColors.accentInk)),
                     PositionedDirectional(top: 7, end: 7, child: HeartButton(place: p, size: 40))
                   ]))),
-          const SizedBox(height: 8),
-          Text(p.name, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text(
-              [
-                if (p.reviewCount > 0) '★ ${p.rating.toStringAsFixed(1)} (${p.reviewCount})',
-                venueDistance(p, _me)
-              ].join('  ·  '),
-              style: Txt.footnote,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
-          Text([p.price, p.typeLabel].where((e) => e.isNotEmpty).join('  ·  '),
-              style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
-          _openingLabel(p),
-        ]));
+          Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(p.name, style: Txt.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                    [
+                      if (p.reviewCount > 0) '★ ${p.rating.toStringAsFixed(1)} (${p.reviewCount})',
+                      venueDistance(p, _me)
+                    ].join('  ·  '),
+                    style: Txt.footnote,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                Text([p.price, p.typeLabel].where((e) => e.isNotEmpty).join('  ·  '),
+                    style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
+                _openingLabel(p),
+              ])),
+        ]))));
   }
 
   void _fit(List<Place> places) {
@@ -547,7 +629,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        if (mounted) toast(context, tr('اسمح لـ«وين نطلع» يوصل لموقعك من الإعدادات'));
+        if (mounted) toast(context, tr('اسمح لـOutly يوصل لموقعك من الإعدادات'));
         return;
       }
       final pos = await Geolocator.getCurrentPosition(
@@ -598,18 +680,24 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       }
       _max = ((height - safe.top - 5) / height).clamp(.55, .995);
       _min = ((safe.bottom + 83) / height).clamp(.12, _max - .12);
-      _mid = (wide ? 0.78 : .46).clamp(_min + .06, _max - .04);
+      _mid = (wide ? 0.78 : .4).clamp(_min + .06, _max - .04);
+      final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+      final full = height >= 700 && scale < 1.4;
+      final tiles = height >= 480;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _measure();
+      });
       final compact = height - safe.vertical < 400 || MediaQuery.textScalerOf(context).scale(16) > 24;
-      final cardHeight = compact ? 96.0 : (height * .37).clamp(200.0, 348.0);
-      _top = safe.top + 10;
+      final cardHeight = compact ? 96.0 : 176.0;
+      _top = _head > 0 ? _head : safe.top + (full ? 262 : tiles ? 140 : 66);
       _bottom = wide
           ? safe.bottom + 8
           : selected != null
-              ? safe.bottom + cardHeight + 10
+              ? safe.bottom + cardHeight + 18
               : height * _mid;
       if (!_fitted && places.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _ready && !_fitted) {
+          if (mounted && _ready && !_fitted && _head > 0) {
             _fit(places);
             _fitted = true;
           }
@@ -635,7 +723,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                 },
                 onMapReady: () {
                   _ready = true;
-                  if (!_fitted && places.isNotEmpty) {
+                  if (!_fitted && places.isNotEmpty && _head > 0) {
                     _fit(places);
                     _fitted = true;
                   }
@@ -656,26 +744,14 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               _DiscoveryPins(places: places, selected: selected, onSelect: _select)
             ]),
         Positioned(
-            top: _top,
-            right: 12 + (_side > 0 ? _side : safe.right),
-            child: Column(children: [
-              _MapButton(
-                  label: isEn ? 'My location' : 'موقعي',
-                  icon: Icons.near_me_outlined,
-                  onTap: _locate,
-                  busy: _locating),
-              const SizedBox(height: 8),
-              _MapButton(
-                  label: isEn ? 'Fit results' : 'اعرض النتائج',
-                  icon: Icons.layers_outlined,
-                  onTap: () => _fit(places))
-            ])),
-        if (selected == null)
-          Positioned(
-              top: _top,
-              left: safe.left + 12,
-              child: _MapButton(
-                  label: isEn ? 'Search map' : 'بحث بالخريطة', icon: Icons.search, onTap: _searchPlaces)),
+            top: 0,
+            left: 0,
+            right: _side,
+            child: KeyedSubtree(
+                key: _headKey,
+                child: Padding(
+                    padding: EdgeInsets.only(left: safe.left, right: wide ? 0 : safe.right),
+                    child: _header(app, full: full, tiles: tiles, top: safe.top)))),
         AnimatedBuilder(
             animation: Listenable.merge([_sheet, _moved]),
             builder: (_, child) {
@@ -687,10 +763,26 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                           ? _sheet.pixels
                           : height * _mid;
               return Stack(children: [
-                if (height - bottom > safe.top + 28)
+                if (height - bottom > _top + 28)
                   Positioned(left: safe.left + 4, bottom: bottom, child: const OsmAttribution()),
+                if (height - bottom > _top + 112)
+                  Positioned(
+                      right: 12 + (_side > 0 ? _side : safe.right),
+                      bottom: bottom + 12,
+                      child: Column(children: [
+                        _MapButton(
+                            label: isEn ? 'My location' : 'موقعي',
+                            icon: Icons.near_me_outlined,
+                            onTap: _locate,
+                            busy: _locating),
+                        const SizedBox(height: 8),
+                        _MapButton(
+                            label: isEn ? 'Fit results' : 'اعرض النتائج',
+                            icon: Icons.layers_outlined,
+                            onTap: () => _fit(places))
+                      ])),
                 if (selected == null &&
-                    height - bottom > safe.top + 100 &&
+                    height - bottom > _top + 74 &&
                     (_moved.value || bottom <= height * _min + 5))
                   Positioned(
                       bottom: bottom + 24,
@@ -721,12 +813,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                     snapSizes: [_mid],
                     snapAnimationDuration: Duration(milliseconds: reduced ? 1 : 230),
                     shouldCloseOnMinExtent: false,
-                    builder: (ctx, scroll) => Material(
-                        color: AppColors.bg,
-                        elevation: 10,
-                        shadowColor: Colors.black38,
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                        clipBehavior: Clip.antiAlias,
+                    builder: (ctx, scroll) => _Frost(
+                        radius: 28,
                         child: ScrollConfiguration(
                             behavior: ScrollConfiguration.of(ctx).copyWith(dragDevices: {
                               ...ScrollConfiguration.of(ctx).dragDevices,
@@ -755,14 +843,44 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                         }
                       },
                       child: GlassSurface(
-                          radius: 21,
+                          radius: 28,
                           dense: true,
                           child: Padding(
-                              padding: const EdgeInsets.only(top: 7),
+                              padding: const EdgeInsets.all(4),
                               child:
                                   _MapCard(place: selected, me: _me, compact: compact, onClose: _close))))))
       ]);
     }));
+  }
+}
+
+/// Frosted panel over the live map: the header and the results sheet.
+class _Frost extends StatelessWidget {
+  const _Frost({required this.child, this.radius = 0});
+  final Widget child;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final opaque = MediaQuery.highContrastOf(context);
+    final corners = radius > 0
+        ? BorderRadius.vertical(top: Radius.circular(radius))
+        : const BorderRadius.vertical(bottom: Radius.circular(28));
+    final body = DecoratedBox(
+        decoration: BoxDecoration(
+            color: opaque ? AppColors.bg : AppColors.glassSheet,
+            borderRadius: corners,
+            border: Border.all(color: AppColors.glassLine)),
+        child: Material(type: MaterialType.transparency, child: child));
+    return DecoratedBox(
+        decoration: BoxDecoration(
+            borderRadius: corners,
+            boxShadow: const [BoxShadow(color: Color(0x26071332), blurRadius: 18)]),
+        child: ClipRRect(
+            borderRadius: corners,
+            child: opaque
+                ? body
+                : BackdropFilter(filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22), child: body)));
   }
 }
 
@@ -778,11 +896,7 @@ class _MapButton extends StatelessWidget {
           label: label,
           fallback: icon,
           onPressed: onTap,
-          symbol: icon == Icons.search
-              ? 'magnifyingglass'
-              : icon == Icons.near_me_outlined
-                  ? 'location'
-                  : 'square.3.layers.3d')
+          symbol: icon == Icons.near_me_outlined ? 'location' : 'square.3.layers.3d')
       : GlassSurface(
           dense: true,
           child: IconButton(
@@ -806,10 +920,7 @@ class _DiscoveryPins extends StatelessWidget {
       onSelect(group.first);
       return;
     }
-    final place = await showModalBottomSheet<Place>(
-        context: context,
-        sheetAnimationStyle: sheetMotion(context),
-        showDragHandle: true,
+    final place = await showGlassSheet<Place>(context,
         builder: (sheet) => SafeArea(
                 child: ListView(shrinkWrap: true, children: [
               for (final p in group)
@@ -902,8 +1013,8 @@ class _VenuePin extends StatelessWidget {
                           topLeft: Radius.circular(side),
                           topRight: Radius.circular(side),
                           bottomLeft: Radius.circular(side),
-                          bottomRight: Radius.circular(selected ? 3 : side)),
-                      border: Border.all(color: selected ? highlight : const Color(0xff142947), width: 1.6),
+                          bottomRight: const Radius.circular(4)),
+                      border: Border.all(color: selected ? highlight : Colors.white, width: 1.6),
                       boxShadow: const [
                         BoxShadow(color: Color(0x440f0802), offset: Offset(4, 4), blurRadius: 8)
                       ]),
@@ -939,7 +1050,7 @@ class _VenuePin extends StatelessWidget {
             child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                    color: selected ? highlight : const Color(0xff006d53),
+                    color: selected ? highlight : AppColors.accent,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.surface)),
                 child: Text(place.rating.toStringAsFixed(1),
@@ -983,28 +1094,26 @@ class _MapCardState extends State<_MapCard> {
     final photos = p.photos;
     final i = _photo < photos.length ? _photo : 0;
     final meta = [p.price, p.typeLabel, venueDistance(p, widget.me)].where((v) => v.isNotEmpty).join('  ·  ');
-    final close = IconButton.filled(
+    final close = IconButton(
         tooltip: isEn ? 'Close preview' : 'غلق البطاقة',
-        style: IconButton.styleFrom(backgroundColor: AppColors.surface, foregroundColor: AppColors.label),
+        style: IconButton.styleFrom(
+            minimumSize: const Size.square(36),
+            padding: EdgeInsets.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            backgroundColor: AppColors.glassTile,
+            side: BorderSide(color: AppColors.glassLine)),
         onPressed: widget.onClose,
-        icon: const Icon(Icons.close, size: 19));
+        icon: const Icon(Icons.close, size: 18));
     final name = Text(p.name,
         style: Txt.headline.copyWith(fontWeight: FontWeight.w800),
         maxLines: 1,
         overflow: TextOverflow.ellipsis);
-    final rating = Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.star_rounded, color: AppColors.star, size: 18),
-      Text(p.reviewCount == 0 ? (isEn ? 'New' : 'جديد') : '${p.rating.toStringAsFixed(1)} (${p.reviewCount})',
-          style: Txt.footnote),
-      const SizedBox(width: 9),
-      Flexible(child: Text(meta, style: Txt.footnote, overflow: TextOverflow.ellipsis, maxLines: 1))
-    ]);
     return Material(
         color: Colors.transparent,
         child: InkWell(
             onTap: () => context.push('/place/${p.id}'),
             child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                padding: const EdgeInsets.all(8),
                 child: widget.compact
                     ? Row(children: [
                         Expanded(
@@ -1016,48 +1125,82 @@ class _MapCardState extends State<_MapCard> {
                                     children: [name, Text(meta, style: Txt.caption)]))),
                         close
                       ])
-                    : Column(children: [
+                    : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Expanded(
+                            flex: 42,
                             child: ClipRRect(
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(20),
                                 child: Stack(fit: StackFit.expand, children: [
-                                  PlaceImage(url: photos.isEmpty ? null : photos[i], fallback: p.color),
+                                  GestureDetector(
+                                      onTap: photos.length > 1
+                                          ? () => setState(() => _photo = (i + 1) % photos.length)
+                                          : () => context.push('/place/${p.id}'),
+                                      child: PlaceImage(url: photos.isEmpty ? null : photos[i], fallback: p.color)),
                                   if (photos.isEmpty)
-                                    Center(
-                                        child: Icon(VenueFilter.of(p).icon,
-                                            size: 32, color: AppColors.accentInk)),
-                                  PositionedDirectional(
-                                      end: 2,
-                                      top: 0,
-                                      child: Row(children: [HeartButton(place: p, size: 38), close])),
+                                    IgnorePointer(
+                                        child: Center(
+                                            child: Icon(VenueFilter.of(p).icon,
+                                                size: 32, color: AppColors.accentInk))),
+                                  PositionedDirectional(end: 0, top: 0, child: HeartButton(place: p, size: 36)),
                                   if (photos.length > 1)
                                     PositionedDirectional(
-                                        start: 5,
-                                        bottom: 4,
-                                        child: TextButton.icon(
-                                            onPressed: () => setState(() => _photo = (i + 1) % photos.length),
-                                            style: TextButton.styleFrom(
-                                                backgroundColor: Colors.black54,
-                                                foregroundColor: Colors.white,
-                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                                            icon: const Icon(Icons.collections_outlined, size: 15),
-                                            label: Text('${i + 1}/${photos.length}',
-                                                textDirection: TextDirection.ltr)))
+                                        start: 8,
+                                        bottom: 8,
+                                        child: IgnorePointer(
+                                            child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                                decoration: BoxDecoration(
+                                                    color: const Color(0x99000000),
+                                                    borderRadius: BorderRadius.circular(12)),
+                                                child: Text('${i + 1}/${photos.length}',
+                                                    textDirection: TextDirection.ltr,
+                                                    style: const TextStyle(color: Colors.white, fontSize: 11)))))
                                 ]))),
-                        const SizedBox(height: 5),
-                        Row(children: [
-                          const SizedBox(width: 6),
-                          Expanded(
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [name, rating, _openingLabel(p, size: 12)])),
-                          IconButton.filled(
-                              tooltip: isEn ? 'Directions' : 'الاتجاهات',
-                              style: IconButton.styleFrom(
-                                  backgroundColor: AppColors.accent, foregroundColor: Colors.white),
-                              onPressed: () => openDirections(context, p),
-                              icon: const Icon(Icons.near_me_outlined))
-                        ])
+                        const SizedBox(width: 12),
+                        Expanded(
+                            flex: 58,
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Row(children: [Expanded(child: name), close]),
+                              const SizedBox(height: 2),
+                              Row(children: [
+                                Icon(Icons.star_rounded, color: AppColors.star, size: 18),
+                                Text(
+                                    p.reviewCount == 0
+                                        ? (isEn ? 'New' : 'جديد')
+                                        : ' ${p.rating.toStringAsFixed(1)} (${formatCount(p.reviewCount)})',
+                                    style: Txt.footnote),
+                                Container(
+                                    width: 1,
+                                    height: 13,
+                                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                                    color: AppColors.chevron),
+                                Icon(Icons.location_on, size: 15, color: AppColors.accentInk),
+                                const SizedBox(width: 2),
+                                Expanded(
+                                    child: Text(venueDistance(p, widget.me),
+                                        style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                              ]),
+                              Text([p.price, p.typeLabel].where((v) => v.isNotEmpty).join('  ·  '),
+                                  style: Txt.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              _openingLabel(p, size: 12),
+                              const Spacer(),
+                              Row(children: [
+                                Expanded(
+                                    child: FilledButton.icon(
+                                        style: FilledButton.styleFrom(
+                                            minimumSize: const Size(0, 44),
+                                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                                            textStyle:
+                                                const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                                        onPressed: () => openDirections(context, p),
+                                        icon: const Icon(Icons.near_me_outlined, size: 18),
+                                        label: FittedBox(child: Text(tr('الاتجاهات'))))),
+                                const SizedBox(width: 8),
+                                Container(
+                                    decoration: glassBox(radius: 16, lifted: false),
+                                    child: VenueSave(p, bookmark: true)),
+                              ]),
+                            ])),
                       ]))));
   }
 }

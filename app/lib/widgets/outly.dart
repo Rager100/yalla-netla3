@@ -1,18 +1,14 @@
-import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../state/app_state.dart';
 import '../theme/yalla_theme.dart';
 import '../l10n/tr.dart';
+import 'glass_surface.dart';
 import 'yalla_widgets.dart';
 
 const lime = Color(0xffd3ef00);
-BoxDecoration panel({Color? color, double radius = 16}) => BoxDecoration(
-    color: color ?? AppColors.surface,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: AppColors.separator, width: .7),
-    boxShadow: [BoxShadow(color: Color(0x140E0800), blurRadius: 9, offset: Offset(0, 3))]);
+BoxDecoration panel({Color? color, double radius = Gap.card}) => glassBox(color: color, radius: radius);
 
 class OutlyHeader extends StatelessWidget {
   const OutlyHeader(
@@ -35,7 +31,7 @@ class OutlyHeader extends StatelessWidget {
                 fontFamily: 'Outly',
                 fontSize: 34,
                 fontStyle: FontStyle.italic,
-                color: AppColors.isDark ? Colors.white : const Color(0xff071653))),
+                color: AppColors.isDark ? Colors.white : AppColors.accent)),
         Padding(
             padding: const EdgeInsets.only(bottom: 25),
             child: Icon(Icons.auto_awesome, size: 16, color: AppColors.accentInk)),
@@ -48,11 +44,10 @@ class OutlyHeader extends StatelessWidget {
                 child: FittedBox(fit: BoxFit.scaleDown, child: beforeBell!))),
       IconButton(
           tooltip: isEn ? 'Updates' : 'المستجدات',
-          style: IconButton.styleFrom(backgroundColor: AppColors.surface),
+          style: IconButton.styleFrom(
+              backgroundColor: AppColors.glass, side: BorderSide(color: AppColors.glassLine)),
           icon: const Icon(Icons.notifications_none_rounded),
-          onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              sheetAnimationStyle: sheetMotion(context),
+          onPressed: () => showGlassSheet<void>(context,
               builder: (ctx) => SafeArea(
                       child: ListView(shrinkWrap: true, children: [
                     ListTile(

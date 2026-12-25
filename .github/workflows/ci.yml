@@ -33,7 +33,7 @@ jobs:
           # release builds need network access; "my location" on the map needs location
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <application|' android/app/src/main/AndroidManifest.xml
           # the name under the icon
-          sed -i 's|android:label="[^"]*"|android:label="وين نطلع"|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|android:label="[^"]*"|android:label="Outly"|' android/app/src/main/AndroidManifest.xml
           # brand icons, drawn by tool/make_icons.py
           cp -r tool/icons/android/. android/app/src/main/res/
           cp -r tool/icons/web/. web/

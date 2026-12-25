@@ -50,7 +50,7 @@ List<Level> get levels => [
   Level(0, tr('عضو'), tr('تجمع نقاط من كل تقييم وصورة وفيديو')),
   Level(250, tr('مستكشف'), tr('خصم 10% بأماكن مختارة')),
   Level(500, tr('خبير طلعات'), tr('خصم 15% وحجز أولوية')),
-  Level(1000, tr('سفير وين نطلع'), tr('دعوات لافتتاحات الأماكن الجديدة')),
+  Level(1000, tr('سفير Outly'), tr('دعوات لافتتاحات الأماكن الجديدة')),
 ];
 
 Level levelFor(int points) => levels.lastWhere((l) => points >= l.min);
@@ -186,7 +186,7 @@ String formatTime12(String hhmm) {
   final m = parts[1].padLeft(2, '0').substring(0, 2);
   if (h == null) return hhmm;
   final h12 = h % 12 == 0 ? 12 : h % 12;
-  return '$h12:$m ${h < 12 ? 'ص' : 'م'}';
+  return '$h12:$m ${h < 12 ? (isEn ? 'AM' : 'ص') : (isEn ? 'PM' : 'م')}';
 }
 
 /// 1-based rank of [p] among the reviewed places of its category, best rated
@@ -236,6 +236,7 @@ String clockWords(String hhmm) {
   final h = total ~/ 60;
   final m = total % 60;
   final h12 = h % 12 == 0 ? 12 : h % 12;
+  if (isEn) return '$h12${m == 0 ? '' : ':${m.toString().padLeft(2, '0')}'} ${h < 12 ? 'AM' : 'PM'}';
   final part = switch (h) {
     0 || 1 || 2 => tr('بالليل'),
     3 || 4 => tr('الفجر'),
@@ -448,6 +449,44 @@ List<Place> textMatches(List<Place> all, String text) {
   }
   scored.sort((a, b) => a.$2 != b.$2 ? b.$2.compareTo(a.$2) : b.$1.rating.compareTo(a.$1.rating));
   return [for (final s in scored) s.$1];
+}
+
+/// The same kind of place, in the words people use for it.
+const _kinds = [
+  ['سينما', 'cinema', 'movie', 'movies'],
+  ['بادل', 'padel'],
+  ['مول', 'مولات', 'mall', 'malls'],
+  ['جيم', 'رياضي', 'gym', 'fitness'],
+  ['مندي', 'mandi'],
+  ['شاورما', 'shawarma'],
+  ['مشويات', 'كباب', 'grill', 'kebab'],
+  ['بيتزا', 'pizza'],
+  ['برگر', 'برجر', 'burger', 'burgers'],
+  ['فلافل', 'falafel'],
+  ['ستيك', 'steak'],
+  ['صيدلية', 'pharmacy'],
+  ['حلاقة', 'صالون', 'حلاق', 'barber', 'salon'],
+];
+
+Set<String> _words(String s) => {
+      for (final w in normalizeArabic(s).split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)))
+        if (w.isNotEmpty) ...[
+          w,
+          for (final pre in ['بال', 'لل', 'ال', 'ب'])
+            if (w.startsWith(pre) && w.length > pre.length + 2) w.substring(pre.length),
+        ],
+    };
+
+/// Places of the exact kind [text] names («سينما», "padel"), or none when it
+/// names no kind we list. A cinema question must not end in a gym.
+List<Place> kindMatches(List<Place> all, String text) {
+  final asked = _words(text);
+  final wanted = {
+    for (final kind in _kinds)
+      if (kind.map(normalizeArabic).any(asked.contains)) ...kind.map(normalizeArabic),
+  };
+  if (wanted.isEmpty) return [];
+  return all.where((p) => _words([p.name, p.typeLabel, ...p.tags].join(' ')).any(wanted.contains)).toList();
 }
 
 /// A sensible suggestion when a question names nothing we understand:

@@ -70,7 +70,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final profile = app.profile;
     final content = ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
+        padding: EdgeInsets.fromLTRB(16, 6, 16, 28 + MediaQuery.paddingOf(context).bottom),
         children: [
           OutlyHeader(
               trailing: IconButton(
@@ -143,7 +143,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           subtitle:app.memberships.map((m) => m.placeName).join('، ')),
                     _row(Icons.bookmark_border, isEn ? 'Saved places & trips' : 'المحفوظات والطلعات',
                         () => context.go('/trips')),
-                    _row(Icons.rate_review_outlined, isEn ? 'Review a place' : 'قيّم مكان', () => context.go('/review')),
+                    _row(Icons.rate_review_outlined, isEn ? 'Review a place' : 'قيّم مكان', () => context.push('/review')),
                     _row(Icons.play_circle_outline, isEn ? 'Venue videos' : 'فيديوهات الأماكن', () => context.push('/videos')),
                     if (!app.signedIn) _row(Icons.toll, isEn ? 'Rewards' : 'محفظة النقاط', () => _open('/account/wallet')),
                     _row(Icons.workspace_premium_outlined, isEn ? 'Levels & benefits' : 'المستويات والمزايا',
@@ -157,6 +157,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ]);
     return Scaffold(
         body: SafeArea(
+            bottom: false,
             child: !app.signedIn
                 ? content
                 : RefreshIndicator.adaptive(

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 import 'package:yalla_netla3/widgets/app_motion.dart';
 import 'dart:async';
 
@@ -62,7 +64,7 @@ class DayStrip extends StatelessWidget {
               final day = DateTime(today.year, today.month, today.day + i);
               final active = day == sel;
               final top = i == 0 ? tr('اليوم') : (i == 1 ? tr('باچر') : weekdayName(day));
-              final fg = active ? AppColors.onLabel : AppColors.label;
+              final fg = active ? AppColors.onAccent : AppColors.label;
               return Tappable(
                 label: formatDate(day),
                 selected: active,
@@ -73,15 +75,11 @@ class DayStrip extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
                   width: 66,
-                  decoration: BoxDecoration(
-                    color: active ? AppColors.label : AppColors.bg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: active ? AppColors.label : AppColors.border),
-                  ),
+                  decoration: glassBox(radius: 16, color: active ? AppColors.accent : null, lifted: false),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(top, style: TextStyle(fontSize: 12, color: active ? AppColors.onLabel : AppColors.secondary)),
+                      Text(top, style: TextStyle(fontSize: 12, color: active ? AppColors.onAccent : AppColors.secondary)),
                       const SizedBox(height: 2),
                       Text('${day.day}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: fg)),
                     ],
@@ -492,7 +490,7 @@ class TagChoice extends StatelessWidget {
       runSpacing: 8,
       children: [
         for (final t in options)
-          PillChip(label: t, active: selected.contains(t), onTap: () => onToggle(t)),
+          PillChip(label: tr(t), active: selected.contains(t), onTap: () => onToggle(t)),
       ],
     );
   }
@@ -524,11 +522,8 @@ class _MediaTile extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         height: 84,
-        decoration: BoxDecoration(
-          color: picked ? AppColors.accentTint : AppColors.fill,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: picked ? AppColors.accentInk : Colors.transparent, width: 1.2),
-        ),
+        decoration: glassBox(radius: 18, color: picked ? AppColors.accentTint : null, lifted: false)
+            .copyWith(border: Border.all(color: picked ? AppColors.accentInk : AppColors.glassLine, width: 1.2)),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -596,8 +591,9 @@ class _BookingLocked extends StatelessWidget {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: () {
+            final router = GoRouter.of(context);
             Navigator.pop(context);
-            context.go('/review');
+            router.push('/review');
           },
           child: Text(tr('اكتب تقييم واجمع نقاط')),
         ),
@@ -748,17 +744,13 @@ class _BookingFormState extends State<_BookingForm> {
                       width: 86,
                       height: 44,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: active ? AppColors.label : AppColors.bg,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: active ? AppColors.label : AppColors.border),
-                      ),
+                      decoration: glassBox(radius: 14, color: active ? AppColors.accent : null, lifted: false),
                       child: Text(
                         formatTime12(s),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: active ? AppColors.onLabel : AppColors.label,
+                          color: active ? AppColors.onAccent : AppColors.label,
                           decoration: past ? TextDecoration.lineThrough : null,
                         ),
                       ),
@@ -978,7 +970,7 @@ class _CodeView extends StatelessWidget {
           const SizedBox(height: 10),
           OutlinedButton(onPressed: onRenew, child: Text(tr('كود جديد'))),
         ] else
-          Text(trf('صالح {0}:{1} دقيقة · ورّيه للكاشير، يمسحه من تطبيق وين نطلع أو يكتب الكود', [mm, ss]), style: Txt.footnote, textAlign: TextAlign.center),
+          Text(trf('صالح {0}:{1} دقيقة · ورّيه للكاشير، يمسحه من تطبيق Outly أو يكتب الكود', [mm, ss]), style: Txt.footnote, textAlign: TextAlign.center),
       ],
     );
   }
@@ -1067,15 +1059,23 @@ class OfferCard extends StatelessWidget {
 
 Future<void> showMenuSheet(BuildContext context, Place place, List<MenuItem> items) {
   repoOf(context).logEvent(place.id, 'menu');
-  return showModalBottomSheet<void>(
-    context: context,
-    sheetAnimationStyle: sheetMotion(context),
+  return showGlassSheet<void>(
+    context,
     isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppColors.bg,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
     builder: (_) => _VenueMenu(place: place, items: items.where((i) => i.available).toList()),
   );
+}
+
+/// A pinned bar inside a glass sheet: rows blur as they pass beneath it.
+class _FrostedBar extends StatelessWidget {
+  const _FrostedBar({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+      child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: ColoredBox(color: AppColors.bg.withValues(alpha: .55), child: child)));
 }
 
 class _VenueMenu extends StatefulWidget {
@@ -1146,8 +1146,7 @@ class _VenueMenuState extends State<_VenueMenu> {
                 )
               else ...[
                 PinnedHeaderSliver(
-                  child: ColoredBox(
-                    color: AppColors.bg,
+                  child: _FrostedBar(
                     child: Column(
                       children: [
                         Padding(

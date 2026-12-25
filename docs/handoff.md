@@ -14,6 +14,33 @@ Template:
 
 ---
 
+## 2026-12-25 · Claude · The owner's five screens and glass everywhere
+- Done (approved by the owner: "طبق الصور ع تيست فلايت", glass on every screen,
+  field and card):
+  - Place details, map, Ask Outly, reviews and rewards follow the owner's five
+    reference images. Do not redesign or simplify them.
+  - Glass comes from one place: `glassBox()`, `GlassBackdrop` and
+    `showGlassSheet()` in `app/lib/widgets/glass_surface.dart`, colours in
+    `AppColors.glass*`. Use them for every new card, field and sheet.
+  - Language switch in Settings (Arabic / English, saved as `language`). Every
+    new text needs both: `tr('...')` plus a line in `lib/l10n/en.dart`, or
+    `isEn ? '...' : '...'`.
+  - `/review` is a pushed page with a back button, no longer a tab branch.
+  - `health_beauty` is its own category (salons, pharmacies), no longer counted
+    as restaurants. Unknown categories fall back to `entertainment`.
+  - Ask Outly on the device answers with the exact kind asked for
+    (`kindMatches` in `logic.dart`), thumbs up saves, thumbs down asks again.
+- Database changes: none.
+- Not done / next:
+  - Google Maps instead of OpenStreetMap still waits for the owner's API key
+    (GitHub Secrets, restricted to the bundle id). Never ask for it in chat.
+  - Venue names, types, areas and tags are stored in Arabic only, so they stay
+    Arabic in the English app.
+  - No live offers yet: the rewards page shows the level benefits until some exist.
+- Watch out:
+  - Points are never spent: write "من 500 نقطة", not a price in points.
+  - Reference photos for the benefits are in `app/assets/perks/`.
+
 ## 2026-12-25 · Claude · Layout proposal (NOT approved yet), Zayouna visit list
 - Done:
   - Layout proposal v1 (name plaques, brown tiles) was REJECTED by the owner:
@@ -28,13 +55,13 @@ Template:
     screens as drawn; do not simplify or redesign them.
 - Database changes: none. App code: none.
 - Not done / next:
-  - Do NOT apply v1, v2 or v3, and do not start on the reference screens until the owner approves it. Never replace sections or
+  - Do NOT apply v1, v2 or v3 (the reference screens were approved later, see above). Never replace sections or
     elements the owner already fixed.
   - The owner wants Google Maps or Mapbox instead of OpenStreetMap
     (`app/lib/widgets/yalla_map.dart`). Recommended: Google Maps. Needs an API
     key from the owner, restricted to the bundle id and kept in GitHub Secrets.
 - Watch out:
-  - Search bug: a venue with category `health_beauty` is counted as a
+  - (Fixed above) Search bug: a venue with category `health_beauty` is counted as a
     restaurant, because `PlaceCategory.parse` falls back to `restaurant`.
 
 ## 2026-12-21 · Claude · Prime Padel data, TestFlight 22, this file

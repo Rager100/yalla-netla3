@@ -10,6 +10,7 @@ import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
+import 'package:yalla_netla3/widgets/glass_surface.dart';
 
 /// An administrator assigns or removes a venue role without changing the account type.
 class AdminScreen extends StatefulWidget {
@@ -134,7 +135,9 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Widget _section({Widget? header, Widget? footer, required List<Widget> children}) =>
       CupertinoListSection.insetGrouped(
-        backgroundColor: AppColors.grouped,
+        backgroundColor: Colors.transparent,
+        separatorColor: AppColors.separator,
+        decoration: glassBox(),
         header: header,
         footer: footer,
         children: children,
@@ -186,7 +189,7 @@ class _AdminScreenState extends State<AdminScreen> {
                       onSubmitted: (_) => _find(),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                       decoration:
-                          BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
+                          glassBox(radius: 14, color: AppColors.glassTile, lifted: false),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -222,6 +225,8 @@ class _AdminScreenState extends State<AdminScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: CupertinoSearchTextField(
+                  padding: const EdgeInsetsDirectional.fromSTEB(6, 13, 6, 13),
+                  decoration: glassBox(radius: Gap.field, lifted: false),
                     controller: _query, placeholder: tr('دوّر على المكان بالاسم أو المنطقة')),
               ),
               for (final p in matches)

@@ -576,7 +576,6 @@ void main() {
               ('/', const ExploreScreen()),
               ('/map', const MapScreen()),
               ('/trips', const SizedBox()),
-              ('/review', const SizedBox()),
               ('/account', const AccountScreen())
             ])
               StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, __) => page)])
@@ -782,7 +781,7 @@ void main() {
       await show(const WalletScreen());
       expect(find.byType(MemberCard), findsOneWidget);
       expect(tester.getTopLeft(find.text('350')).dy,
-          lessThan(tester.getTopLeft(find.textContaining(isEn ? 'Level ·' : 'المستوى ·')).dy));
+          lessThan(tester.getTopLeft(find.textContaining(isEn ? 'Progress to' : 'التقدم لمستوى')).dy));
       showMenuSheet(tester.element(find.byType(MemberCard)), app.places.first, const [
         MenuItem(id: 'm1', placeId: '1', name: 'Espresso', section: 'Drinks', price: 3000),
         MenuItem(id: 'm2', placeId: '1', name: 'Brownie', section: 'Desserts', popular: true, price: 4500)
