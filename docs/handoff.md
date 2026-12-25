@@ -14,6 +14,19 @@ Template:
 
 ---
 
+## 2026-12-25 · Claude · Rewards page drawn exactly from the owner's image
+- Done (owner: "اريد نفس التصميم مال صورة بالضبط يعني بدون تغيير"):
+  - `app/lib/screens/user/rewards_screen.dart`: same order, sizes, colours and
+    icons as the image, on plain cream. Do not restyle it.
+  - Shared header (navy logo, sharp star, bell), lime pen stroke under titles and
+    the tab bar icons follow the images too. The tab bar stays glass, with Ask Outly.
+  - Points history moved to `/rewards/history` (tap the balance).
+- Database changes: none.
+- Not done / next: the image also shows points for bookings and invites, "1 Free
+  Padel Hour" and an "Add Place" button. The app has none of these yet, so the page
+  lists only what really gives points and what each level really opens.
+- Watch out: points are not spent; a reward opens at a points level.
+
 ## 2026-12-25 · Claude · Rewards tab instead of Saved
 - Done (owner: "اريد واجهة الريورد بدال المفضله"):
   - Tab bar: Home, Map, Ask Outly, Rewards (`/rewards`), Account. The page is

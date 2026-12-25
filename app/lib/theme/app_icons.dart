@@ -21,6 +21,29 @@ class AppIcons {
   static const IconData right_chevron = CupertinoIcons.right_chevron;
   static const IconData left_chevron = CupertinoIcons.left_chevron;
 
+  // the owner's reference images: tab bar, header and rewards
+  static const IconData home = IconData(0xe2c2, fontFamily: _regular);
+  static const IconData home_fill = IconData(0xe2c2, fontFamily: _fill);
+  static const IconData pin = IconData(0xe316, fontFamily: _regular);
+  static const IconData pin_fill = IconData(0xe316, fontFamily: _fill);
+  static const IconData rewards = IconData(0xe0ea, fontFamily: _regular);
+  static const IconData rewards_fill = IconData(0xe0ea, fontFamily: _fill);
+  static const IconData user = IconData(0xe4c2, fontFamily: _regular);
+  static const IconData user_fill = IconData(0xe4c2, fontFamily: _fill);
+  static const IconData bell_line = IconData(0xe0ce, fontFamily: _regular);
+  static const IconData star_four = IconData(0xe6a4, fontFamily: _regular);
+  static const IconData star_four_fill = IconData(0xe6a4, fontFamily: _fill);
+  static const IconData fork_knife = IconData(0xe262, fontFamily: _regular);
+  static const IconData star_line = IconData(0xe46a, fontFamily: _regular);
+  static const IconData image_line = IconData(0xe2ca, fontFamily: _regular);
+  static const IconData video_line = IconData(0xe4da, fontFamily: _regular);
+  static const IconData coins = IconData(0xe1de, fontFamily: _regular);
+  static const IconData ticket_line = IconData(0xe490, fontFamily: _regular);
+  static const IconData racquet = IconData(0xee02, fontFamily: _regular);
+  static const IconData calendar_check = IconData(0xe712, fontFamily: _regular);
+  static const IconData check_circle = IconData(0xe184, fontFamily: _regular);
+  static const IconData arrow_right = IconData(0xe06c, fontFamily: _regular, matchTextDirection: true);
+
   static const IconData arrow_turn_up_right = IconData(0xe026, fontFamily: _bold);
   static const IconData arrow_up = IconData(0xe08e, fontFamily: _bold);
   static const IconData battery_charging = IconData(0xe0ba, fontFamily: _regular);

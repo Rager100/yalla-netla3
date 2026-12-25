@@ -192,7 +192,26 @@ ThemeData buildTheme() {
     ),
   );
 
-  final text = base.textTheme.apply(bodyColor: AppColors.label, displayColor: AppColors.label);
+  // Material spaces letters out; the brand's sans is set tight, and Arabic must stay joined.
+  TextStyle? tight(TextStyle? style) => style?.copyWith(letterSpacing: 0);
+  final type = base.textTheme;
+  final text = TextTheme(
+    displayLarge: tight(type.displayLarge),
+    displayMedium: tight(type.displayMedium),
+    displaySmall: tight(type.displaySmall),
+    headlineLarge: tight(type.headlineLarge),
+    headlineMedium: tight(type.headlineMedium),
+    headlineSmall: tight(type.headlineSmall),
+    titleLarge: tight(type.titleLarge),
+    titleMedium: tight(type.titleMedium),
+    titleSmall: tight(type.titleSmall),
+    bodyLarge: tight(type.bodyLarge),
+    bodyMedium: tight(type.bodyMedium),
+    bodySmall: tight(type.bodySmall),
+    labelLarge: tight(type.labelLarge),
+    labelMedium: tight(type.labelMedium),
+    labelSmall: tight(type.labelSmall),
+  ).apply(bodyColor: AppColors.label, displayColor: AppColors.label);
 
   return base.copyWith(
     textTheme: text,

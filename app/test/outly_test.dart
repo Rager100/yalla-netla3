@@ -8,6 +8,7 @@ import 'package:yalla_netla3/screens/owner/owner_screen.dart';
 import 'package:yalla_netla3/screens/admin/dashboard.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yalla_netla3/main.dart' show NavShell;
+import 'package:yalla_netla3/screens/user/rewards_screen.dart';
 import 'package:yalla_netla3/screens/user/account_screen.dart';
 import 'package:yalla_netla3/screens/user/explore_screen.dart';
 import 'package:yalla_netla3/widgets/member_card.dart';
@@ -793,10 +794,10 @@ void main() {
       expect(find.byType(MemberCard), findsOneWidget);
       await show(const AskScreen());
       await show(const RewardsScreen());
-      expect(find.byType(MemberCard), findsOneWidget);
+      expect(find.byType(PointsSummary), findsOneWidget);
       expect(tester.getTopLeft(find.text('350')).dy,
           lessThan(tester.getTopLeft(find.textContaining(isEn ? 'Progress to' : 'التقدم لمستوى')).dy));
-      showMenuSheet(tester.element(find.byType(MemberCard)), app.places.first, const [
+      showMenuSheet(tester.element(find.byType(PointsSummary)), app.places.first, const [
         MenuItem(id: 'm1', placeId: '1', name: 'Espresso', section: 'Drinks', price: 3000),
         MenuItem(id: 'm2', placeId: '1', name: 'Brownie', section: 'Desserts', popular: true, price: 4500)
       ]);

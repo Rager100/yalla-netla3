@@ -9,14 +9,12 @@ import 'outly.dart';
 import 'yalla_widgets.dart';
 
 class MemberCard extends StatelessWidget {
-  const MemberCard(this.points, {super.key, this.wallet = false});
+  const MemberCard(this.points, {super.key});
   final int points;
-  final bool wallet;
   @override
   Widget build(BuildContext context) {
     final next = nextLevel(points);
     final current = levelFor(points);
-    if (wallet) return _Wallet(points: points, current: current, next: next);
     return Material(
         type: MaterialType.transparency,
         child: Ink(
@@ -67,110 +65,6 @@ class MemberCard extends StatelessWidget {
                         style: Txt.footnote.copyWith(color: Colors.white)),
                   ]))
             ])))));
-  }
-}
-
-/// The rewards page header: points beside the membership, then the way to the next level.
-class _Wallet extends StatelessWidget {
-  const _Wallet({required this.points, required this.current, required this.next});
-  final int points;
-  final Level current;
-  final Level? next;
-
-  @override
-  Widget build(BuildContext context) {
-    final big = MediaQuery.textScalerOf(context).scale(10) > 14;
-    final balance = Container(
-        constraints: const BoxConstraints(minHeight: 126),
-        clipBehavior: Clip.antiAlias,
-        decoration: glassBox(radius: 24, color: AppColors.accent),
-        child: Stack(children: [
-          const PositionedDirectional(
-              end: -16, top: -10, child: Icon(Icons.auto_awesome, size: 92, color: Color(0x1fffffff))),
-          Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(isEn ? 'YOUR POINTS' : 'رصيد النقاط', style: Txt.caption.copyWith(color: Colors.white)),
-                FittedBox(
-                    child: Text(formatCount(points),
-                        style: Txt.largeTitle.copyWith(color: Colors.white, fontSize: 38))),
-                Row(children: [
-                  const Icon(Icons.toll_outlined, color: lime, size: 17),
-                  const SizedBox(width: 6),
-                  Expanded(
-                      child: Text(isEn ? 'Earned so far' : 'مجموع اللي جمعته',
-                          style: Txt.caption.copyWith(color: Colors.white),
-                          maxLines: 2))
-                ]),
-              ])),
-        ]));
-    final membership = Tappable(
-        label: isEn ? 'Levels & benefits' : 'المستويات والمزايا',
-        onTap: () => context.push('/rewards/levels'),
-        child: Container(
-            constraints: const BoxConstraints(minHeight: 126),
-            padding: const EdgeInsets.all(16),
-            decoration: glassBox(radius: 24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Text(isEn ? 'YOUR MEMBERSHIP' : 'عضويتك', style: Txt.caption)),
-                Icon(Icons.workspace_premium_outlined, size: 26, color: AppColors.accentInk),
-              ]),
-              FittedBox(child: Text(current.title, style: Txt.title1.copyWith(fontSize: 24))),
-              const SizedBox(height: 6),
-              Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(color: AppColors.accentTint, borderRadius: BorderRadius.circular(12)),
-                  child: Text(isEn ? 'Current Tier' : 'مستواك الحالي',
-                      style: Txt.caption.copyWith(color: AppColors.label))),
-            ])));
-    final n = next;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (big) ...[
-        balance,
-        const SizedBox(height: 10),
-        membership
-      ] else
-        IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: balance),
-          const SizedBox(width: 10),
-          Expanded(child: membership),
-        ])),
-      const SizedBox(height: 10),
-      Container(
-          padding: const EdgeInsets.all(16),
-          decoration: glassBox(radius: 24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-                n == null
-                    ? (isEn ? 'Progress complete' : 'التقدم كامل')
-                    : (isEn ? 'Progress to ${n.title}' : 'التقدم لمستوى ${n.title}'),
-                style: Txt.title3),
-            const SizedBox(height: 4),
-            Row(children: [
-              Expanded(
-                  child: Text(
-                      n == null
-                          ? (isEn ? 'Highest level reached' : 'وصلت لأعلى مستوى')
-                          : (isEn
-                              ? 'Earn ${formatCount(n.min - points)} more points to reach it.'
-                              : 'باقيلك ${formatCount(n.min - points)} نقطة وتوصله.'),
-                      style: Txt.footnote)),
-              if (n != null)
-                Text('${formatCount(points)} / ${formatCount(n.min)}',
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.label)),
-            ]),
-            const SizedBox(height: 10),
-            LinearProgressIndicator(
-                value: n == null ? 1 : (points / n.min).clamp(0, 1),
-                backgroundColor: AppColors.fillStrong,
-                color: AppColors.accentInk,
-                minHeight: 9,
-                borderRadius: BorderRadius.circular(6)),
-          ])),
-    ]);
   }
 }
 

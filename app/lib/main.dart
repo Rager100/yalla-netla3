@@ -33,6 +33,8 @@ import 'package:yalla_netla3/screens/user/trips_screen.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 
+import 'package:yalla_netla3/screens/user/rewards_screen.dart';
+import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 
 import 'package:yalla_netla3/l10n/tr.dart';
@@ -103,7 +105,10 @@ final _router = GoRouter(
               pageBuilder: (_, s) =>
                   AppPage(key: s.pageKey, child: const ReadingPane(RewardsScreen(), limit: 740)),
               // Also here, so a page opened from Rewards goes back to Rewards.
-              routes: [_tabPage('levels', const LevelsScreen(fromRewards: true))])
+              routes: [
+                _tabPage('levels', const LevelsScreen(fromRewards: true)),
+                _tabPage('history', const PointsHistoryScreen()),
+              ])
         ]),
         StatefulShellBranch(observers: [
           CNTabBarRouteObserver()
@@ -365,11 +370,11 @@ class NavShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      (0, Icons.home_outlined, isEn ? 'Home' : 'الرئيسية'),
-      (1, Icons.map_outlined, isEn ? 'Map' : 'الخريطة'),
-      (-1, Icons.auto_awesome, isEn ? 'Ask Outly' : 'اسأل Outly'),
-      (2, Icons.card_giftcard_outlined, isEn ? 'Rewards' : 'المكافآت'),
-      (3, Icons.person_outline_rounded, isEn ? 'Account' : 'حسابي'),
+      (0, AppIcons.home, AppIcons.home_fill, isEn ? 'Home' : 'الرئيسية'),
+      (1, AppIcons.pin, AppIcons.pin_fill, isEn ? 'Map' : 'الخريطة'),
+      (-1, AppIcons.star_four_fill, AppIcons.star_four_fill, isEn ? 'Ask Outly' : 'اسأل Outly'),
+      (2, AppIcons.rewards, AppIcons.rewards_fill, isEn ? 'Rewards' : 'المكافآت'),
+      (3, AppIcons.user, AppIcons.user_fill, isEn ? 'Profile' : 'حسابي'),
     ];
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom > 0;
@@ -379,7 +384,7 @@ class NavShell extends StatelessWidget {
     final tabHeight = short ? 44.0 : 53.0;
     final bottom = inset + (native ? 68 : tabHeight + 14);
     final active = items.indexWhere((item) => item.$1 == shell.currentIndex);
-    const symbols = ['house', 'map', 'sparkles', 'gift', 'person.crop.circle'];
+    const symbols = ['house', 'mappin.circle', 'sparkles', 'bookmark', 'person'];
     final margin = mq.size.width < 360 ? 8.0 : 16.0;
     void navigate(int index) {
       HapticFeedback.selectionClick();
@@ -413,7 +418,7 @@ class NavShell extends StatelessWidget {
                             items: [
                               for (final (i, item) in items.indexed)
                                 CNTabBarItem(
-                                    label: item.$3,
+                                    label: item.$4,
                                     icon: CNSymbol(symbols[i]),
                                     activeIcon: i == 2 ? null : CNSymbol('${symbols[i]}.fill'),
                                     onPressed: item.$1 < 0 ? () => navigate(-1) : null)
@@ -461,8 +466,8 @@ class NavShell extends StatelessWidget {
                                                       BoxShadow(color: Color(0x10000000), blurRadius: 8)
                                                     ]))))),
                                   Row(children: [
-                                    for (final (index, icon, label) in items)
-                                      _tab(context, index, icon, label, tabHeight, () => navigate(index))
+                                    for (final (index, icon, filled, label) in items)
+                                      _tab(context, index, shell.currentIndex == index ? filled : icon, label, tabHeight, () => navigate(index))
                                   ])
                                 ]))))))
         ]));

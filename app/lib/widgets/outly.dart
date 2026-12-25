@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../state/app_state.dart';
+import '../theme/app_icons.dart';
 import '../theme/yalla_theme.dart';
 import '../l10n/tr.dart';
 import 'glass_surface.dart';
@@ -29,12 +30,12 @@ class OutlyHeader extends StatelessWidget {
             textScaler: TextScaler.noScaling,
             style: TextStyle(
                 fontFamily: 'Outly',
-                fontSize: 34,
+                fontSize: 31,
                 fontStyle: FontStyle.italic,
-                color: AppColors.isDark ? Colors.white : AppColors.accent)),
+                color: AppColors.isDark ? Colors.white : const Color(0xff0a1a5c))),
         Padding(
             padding: const EdgeInsets.only(bottom: 25),
-            child: Icon(Icons.auto_awesome, size: 16, color: AppColors.accentInk)),
+            child: Spark(size: 15, color: AppColors.accentInk)),
         if (beforeBell == null) const Spacer()
       ],
       if (beforeBell != null)
@@ -45,8 +46,16 @@ class OutlyHeader extends StatelessWidget {
       IconButton(
           tooltip: isEn ? 'Updates' : 'المستجدات',
           style: IconButton.styleFrom(
+              fixedSize: const Size.square(38),
+              minimumSize: const Size.square(38),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.padded,
               backgroundColor: AppColors.glass, side: BorderSide(color: AppColors.glassLine)),
-          icon: const Icon(Icons.notifications_none_rounded),
+          icon: Badge(
+              isLabelVisible: app.offers.isNotEmpty || app.events.isNotEmpty,
+              smallSize: 8,
+              backgroundColor: AppColors.accentInk,
+              child: const Icon(AppIcons.bell_line, size: 22)),
           onPressed: () => showGlassSheet<void>(context,
               builder: (ctx) => SafeArea(
                       child: ListView(shrinkWrap: true, children: [
@@ -79,18 +88,67 @@ class OutlyHeader extends StatelessWidget {
 }
 
 class OutlyTitle extends StatelessWidget {
-  const OutlyTitle(this.title, this.subtitle, {super.key});
+  const OutlyTitle(this.title, this.subtitle, {super.key, this.size = 34});
   final String title, subtitle;
+  final double size;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Stack(children: [
           PositionedDirectional(
-              bottom: 3,
-              end: 5,
-              child: Transform.rotate(angle: -.05, child: Container(width: 76, height: 4, color: lime))),
-          Text(title, style: isEn ? Txt.largeTitle.copyWith(letterSpacing: -.5) : Txt.largeTitle)
+              bottom: 0,
+              end: 6,
+              child: CustomPaint(size: Size(size * 2.1, 8), painter: const _Arc())),
+          Text(title, style: Txt.largeTitle.copyWith(fontSize: size, letterSpacing: isEn ? -.5 : null))
         ]),
-        Text(subtitle, style: Txt.footnote),
+        Text(subtitle, style: size < 34 ? Txt.footnote.copyWith(fontSize: 12) : Txt.footnote),
         const SizedBox(height: 12)
       ]);
+}
+
+/// Outly's sharp four-point star.
+class Spark extends StatelessWidget {
+  const Spark({super.key, required this.size, required this.color});
+  final double size;
+  final Color color;
+
+  static Path path(Offset c, double w, double h) {
+    final x = w / 2, y = h / 2, k = x * .16, l = y * .16;
+    return Path()
+      ..moveTo(c.dx, c.dy - y)
+      ..quadraticBezierTo(c.dx + k, c.dy - l, c.dx + x, c.dy)
+      ..quadraticBezierTo(c.dx + k, c.dy + l, c.dx, c.dy + y)
+      ..quadraticBezierTo(c.dx - k, c.dy + l, c.dx - x, c.dy)
+      ..quadraticBezierTo(c.dx - k, c.dy - l, c.dx, c.dy - y)
+      ..close();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size(size * .92, size), painter: _SparkPainter(color));
+}
+
+class _SparkPainter extends CustomPainter {
+  const _SparkPainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) =>
+      canvas.drawPath(Spark.path(size.center(Offset.zero), size.width, size.height), Paint()..color = color);
+  @override
+  bool shouldRepaint(_SparkPainter old) => old.color != color;
+}
+
+/// The lime pen stroke under a page title.
+class _Arc extends CustomPainter {
+  const _Arc();
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+      Path()
+        ..moveTo(0, size.height - 2)
+        ..quadraticBezierTo(size.width * .5, -1, size.width, size.height - 3),
+      Paint()
+        ..color = lime
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 2.6);
+  @override
+  bool shouldRepaint(_Arc old) => false;
 }

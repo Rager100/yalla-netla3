@@ -218,304 +218,60 @@ class _Pill extends StatelessWidget {
 
 // ─────────────────────────────────────────────────────────────── points
 
-/// The Rewards tab. Guests see how points work; only the balance and history need an account.
-class RewardsScreen extends StatefulWidget {
-  const RewardsScreen({super.key});
+/// Every points movement, opened from the balance on the Rewards tab.
+class PointsHistoryScreen extends StatefulWidget {
+  const PointsHistoryScreen({super.key});
 
   @override
-  State<RewardsScreen> createState() => _RewardsScreenState();
+  State<PointsHistoryScreen> createState() => _PointsHistoryScreenState();
 }
 
-class _RewardsScreenState extends State<RewardsScreen> {
+class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
   Future<List<PointsEntry>>? _history;
-  String? _viewer;
-  int? _points;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final app = context.watch<AppState>();
-    final viewer = app.viewerId;
-    // The tab stays open in the background: new points mean new history.
-    if (_viewer != viewer || _points != app.profile?.points) {
-      _viewer = viewer;
-      _points = app.profile?.points;
-      _history = viewer != null ? repoOf(context).pointsHistory() : null;
-    }
+    _history ??= context.read<AppState>().signedIn ? repoOf(context).pointsHistory() : null;
+  }
+
+  Future<void> _reload() async {
+    final f = repoOf(context).pointsHistory();
+    setState(() => _history = f);
+    await f;
   }
 
   @override
-  Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final points = app.profile?.points ?? 0;
-    final now = DateTime.now();
-    final member = app.profile != null;
-    final page = ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(top: 6, bottom: 28 + MediaQuery.paddingOf(context).bottom),
+  Widget build(BuildContext context) => InlinePage(
+        title: tr('آخر الحركات'),
+        previousTitle: isEn ? 'Rewards' : 'المكافآت',
+        onRefresh: _history == null ? null : _reload,
         children: [
-          Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const OutlyHeader(),
-                OutlyTitle(isEn ? 'Rewards & Membership' : 'المكافآت والعضوية',
-                    isEn ? 'Earn points and unlock benefits with Outly.' : 'اجمع نقاط وافتح مزايا جديدة ويا Outly.'),
-                if (member) MemberCard(points, wallet: true),
-              ])),
-          if (!app.signedIn)
-            SignInPrompt(
-                title: isEn ? 'Start collecting points' : 'ابدي اجمع نقاط',
-                message: isEn
-                    ? 'Create an account and every review, photo and visit earns you points.'
-                    : 'سوّي حساب، وكل تقييم وصورة وزيارة تنطيك نقاط.')
-          else if (!member)
-            app.profileError == null
-                ? const _Loading()
-                : ErrorRetry(message: app.profileError!, onRetry: app.refreshProfile),
-              Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    _title(isEn ? 'How to Earn Points' : tr('شلون تجمع نقاط'),
-                        action: isEn ? 'Review a place →' : 'قيّم مكان ←', onTap: () => context.push('/review')),
-                    LayoutBuilder(builder: (context, box) {
-                      final w = ((box.maxWidth - 24) / 4).clamp(84.0, 150.0);
-                      return SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          clipBehavior: Clip.none,
-                          child: IntrinsicHeight(
-                              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-                            for (final (what, n, icon) in [
-                              (tr('تقييم مكان'), Points.review, Icons.star_outline),
-                              (tr('صورة ويا التقييم'), Points.photo, Icons.photo_outlined),
-                              (tr('فيديو ويا التقييم'), Points.video, Icons.videocam_outlined),
-                              (tr('زيارة بكود عرض'), Points.visit, Icons.qr_code)
-                            ])
-                              Container(
-                                  width: w,
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-                                  decoration: glassBox(radius: 18, lifted: false),
-                                  child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                                    Icon(icon, size: 24),
-                                    Padding(
-                                        padding: const EdgeInsets.symmetric(vertical: 6),
-                                        child: Text(what,
-                                            style: Txt.caption.copyWith(color: AppColors.label),
-                                            textAlign: TextAlign.center,
-                                            maxLines: 3,
-                                            overflow: TextOverflow.ellipsis)),
-                                    Container(
-                                        decoration: BoxDecoration(
-                                            color: AppColors.accentTint, borderRadius: BorderRadius.circular(15)),
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                                        child: Text(plusPoints(n),
-                                            style: Txt.caption
-                                                .copyWith(color: AppColors.label, fontWeight: FontWeight.w700)))
-                                  ]))
-                          ])));
-                    }),
-                    if (app.offers.isNotEmpty) ...[
-                      _title(isEn ? 'Member Offers' : 'عروض الأعضاء'),
-                      SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          clipBehavior: Clip.none,
-                          child: Row(spacing: 10, children: [
-                            for (final o in app.offers)
-                              if (app.placeById(o.placeId) case final p?)
-                                _PerkCard(
-                                    photo: PlaceImage(url: p.photos.firstOrNull, fallback: p.color),
-                                    title: o.title,
-                                    points: o.minPoints,
-                                    onTap: () => context.push('/place/${o.placeId}')),
-                          ])),
-                    ],
-                    _title(isEn ? 'What Your Points Unlock' : 'شنو تفتحلك النقاط',
-                        action: isEn ? 'All benefits →' : 'كل المزايا ←',
-                        onTap: () => context.push('/rewards/levels')),
-                    SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        clipBehavior: Clip.none,
-                        child: Row(spacing: 10, children: [
-                          for (final (l, img) in [
-                            (levels[1], 'cafe'),
-                            (levels[2], 'table'),
-                            (levels[3], 'padel')
-                          ])
-                            _PerkCard(
-                                photo: Image.asset('assets/perks/$img.webp', fit: BoxFit.cover),
-                                title: l.perk,
-                                points: l.min,
-                                open: member && points >= l.min,
-                                onTap: () => context.push('/rewards/levels')),
-                        ])),
-                    _title(isEn ? 'Membership Tiers' : 'مستويات العضوية',
-                        action: isEn ? 'Compare →' : 'قارن ←', onTap: () => context.push('/rewards/levels')),
-                    SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        clipBehavior: Clip.none,
-                        child: IntrinsicHeight(
-                            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-                          for (final (l, icon) in [
-                            (levels[0], Icons.auto_awesome_outlined),
-                            (levels[1], Icons.workspace_premium_outlined),
-                            (levels[2], Icons.diamond_outlined),
-                            (levels[3], Icons.military_tech_outlined)
-                          ])
-                            Tappable(
-                                label: l.title,
-                                selected: member && l.min == levelFor(points).min,
-                                onTap: () => context.push('/rewards/levels'),
-                                child: Container(
-                                    width: 128,
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: glassBox(radius: 20, lifted: false).copyWith(
-                                        border: member && l.min == levelFor(points).min
-                                            ? Border.all(color: lime, width: 2)
-                                            : null),
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      Row(children: [
-                                        Icon(icon, size: 24, color: AppColors.accentInk),
-                                        const SizedBox(width: 6),
-                                        if (member && l.min == levelFor(points).min)
-                                          Expanded(
-                                              child: Align(
-                                                  alignment: AlignmentDirectional.centerEnd,
-                                                  child: FittedBox(
-                                                      child: Container(
-                                                          padding: const EdgeInsets.symmetric(
-                                                              horizontal: 7, vertical: 2),
-                                                          decoration: BoxDecoration(
-                                                              color: AppColors.accentTint,
-                                                              borderRadius: BorderRadius.circular(10)),
-                                                          child: Text(isEn ? 'Current' : 'الحالي',
-                                                              style: Txt.caption.copyWith(
-                                                                  fontSize: 11, color: AppColors.label)))))),
-                                      ]),
-                                      const SizedBox(height: 6),
-                                      Text(l.title, style: Txt.title3.copyWith(fontSize: 17)),
-                                      const SizedBox(height: 2),
-                                      Text(l.perk, style: Txt.caption),
-                                      const Spacer(),
-                                      Divider(height: 16, color: AppColors.separator),
-                                      Text(l.min == 0 ? tr('البداية') : trf('من {0} نقطة', [formatCount(l.min)]),
-                                          style: Txt.caption.copyWith(color: AppColors.label)),
-                                    ])))
-                        ])))
-                  ])),
-          if (app.signedIn) FutureBuilder<List<PointsEntry>>(
-            key: ValueKey(_viewer),
-            future: _history,
-            builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) return const _Loading();
-              if (snap.hasError) {
-                return ErrorRetry(
-                  message: friendlyError(snap.error!),
-                  onRetry: () => setState(() => _history = repoOf(context).pointsHistory()),
-                );
-              }
-              final list = snap.data ?? const <PointsEntry>[];
-              return _section(
-                header: Text(tr('آخر الحركات'), style: Txt.title3),
-                children: [
+          if (_history == null)
+            const _NeedsAccount()
+          else
+            FutureBuilder<List<PointsEntry>>(
+              future: _history,
+              builder: (context, snap) {
+                if (snap.connectionState == ConnectionState.waiting) return const _Loading();
+                if (snap.hasError) return ErrorRetry(message: friendlyError(snap.error!), onRetry: _reload);
+                final list = snap.data ?? const <PointsEntry>[];
+                return _section(children: [
                   if (list.isEmpty)
                     EmptyNote(tr('ماكو حركات بعد. اكتب أول تقييم وخذ 20 نقطة!'), icon: AppIcons.star)
                   else
                     for (final e in list)
                       CupertinoListTile(
                         title: Text(pointsReasonLabel(e.reason)),
-                        subtitle: Text(relativeDay(e.createdAt, now)),
-                        trailing: Text(
-                          plusPoints(e.amount),
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.accentInk),
-                        ),
+                        subtitle: Text(relativeDay(e.createdAt, DateTime.now())),
+                        trailing: Text(plusPoints(e.amount),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
                       ),
-                ],
-              );
-            },
-          ),
-        ]);
-    return Scaffold(
-        body: SafeArea(
-            bottom: false,
-            child: !app.signedIn
-                ? page
-                : RefreshIndicator.adaptive(
-                    onRefresh: () async {
-                      final f = repoOf(context).pointsHistory();
-                      setState(() => _history = f);
-                      await Future.wait([app.refreshProfile(), f]);
-                    },
-                    child: page)));
-  }
-}
-
-Widget _title(String text, {String? action, VoidCallback? onTap}) => Padding(
-    padding: const EdgeInsets.only(top: 20, bottom: 8),
-    child: Row(children: [
-      Expanded(child: Text(text, style: Txt.title3)),
-      if (action != null)
-        TextButton(
-            onPressed: onTap, child: Text(action, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
-    ]));
-
-/// A benefit or a live offer on a photo, with the points it opens at.
-class _PerkCard extends StatelessWidget {
-  const _PerkCard({required this.photo, required this.title, required this.points, required this.onTap, this.open = false});
-  final Widget photo;
-  final String title;
-  final int points;
-  final bool open;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tappable(
-      label: title,
-      onTap: onTap,
-      child: Container(
-          width: 156,
-          height: 164,
-          clipBehavior: Clip.antiAlias,
-          decoration: glassBox(radius: 22),
-          child: Stack(fit: StackFit.expand, children: [
-            photo,
-            const DecoratedBox(
-                decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: [.2, .95],
-                        colors: [Color(0x00000000), Color(0xE6000000)]))),
-            Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title,
-                          style: Txt.title3.copyWith(color: Colors.white, fontSize: 16, height: 1.25),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis),
-                      const SizedBox(height: 8),
-                      Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                              color: open ? const Color(0xFFE5F87A) : const Color(0xF2FCF4EC),
-                              borderRadius: BorderRadius.circular(14)),
-                          child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-                            Icon(open ? Icons.check_circle : Icons.toll_outlined, size: 14, color: Colors.black),
-                            Flexible(
-                                child: Text(
-                                    open
-                                        ? (isEn ? 'Unlocked' : 'مفتوحة إلك')
-                                        : points == 0
-                                            ? tr('لكل الأعضاء')
-                                            : trf('من {0} نقطة', [formatCount(points)]),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.black))),
-                          ])),
-                    ])),
-          ])));
+                ]);
+              },
+            ),
+        ],
+      );
 }
 
 class LevelsScreen extends StatelessWidget {
