@@ -23,9 +23,13 @@ Template:
     sections) and only align edges, card widths and gaps. Beige tiles for
     venues without photos, navy from the reference images.
   - `marketing/leads/zayouna.md`: venues to visit, one group per day.
+  - Layout proposal v3, waiting for approval, replaces v2: the owner's five
+    reference screens in Arabic, simplified for a first-time user. One filled
+    button per screen, prices in dinars instead of `$$`, words instead of star
+    counts, one points number, «call and book» below 250 points.
 - Database changes: none. App code: none.
 - Not done / next:
-  - Do NOT apply v2 until the owner approves it. Never replace sections or
+  - Do NOT apply v3 until the owner approves it. Never replace sections or
     elements the owner already fixed.
   - The owner wants Google Maps or Mapbox instead of OpenStreetMap
     (`app/lib/widgets/yalla_map.dart`). Recommended: Google Maps. Needs an API
