@@ -8,6 +8,8 @@ class Points {
   static const photo = 10;
   static const video = 30;
   static const visit = 20; // an offer code redeemed at the cashier
+  static const booking = 20; // the venue marked the guest as arrived
+  static const invite = 20; // a friend joined with my code and earned points
 
   /// Booking a table needs the «مستكشف» level (enforced by the database too).
   static const bookingMin = 250;
@@ -135,6 +137,8 @@ String formatMonthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
 String pointsReasonLabel(String reason) => switch (reason) {
       'review' => tr('تقييم'),
       'visit' => tr('زيارة بكود عرض'),
+      'booking' => isEn ? 'Booking attended' : 'حجز وحضور',
+      'invite' => isEn ? 'Friend invited' : 'دعوة صديق',
       _ => reason,
     };
 

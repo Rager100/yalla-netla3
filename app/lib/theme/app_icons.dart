@@ -22,6 +22,7 @@ class AppIcons {
   static const IconData left_chevron = CupertinoIcons.left_chevron;
 
   // the owner's reference images: tab bar, header and rewards
+  static const IconData user_plus = IconData(0xe4d0, fontFamily: _regular);
   static const IconData home = IconData(0xe2c2, fontFamily: _regular);
   static const IconData home_fill = IconData(0xe2c2, fontFamily: _fill);
   static const IconData pin = IconData(0xe316, fontFamily: _regular);

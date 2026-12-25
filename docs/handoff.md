@@ -14,6 +14,16 @@ Template:
 
 ---
 
+## 2026-12-25 · Claude · Points for bookings and invites (unfinished, paused)
+- Written, not finished: `supabase/migrations/20261225120000_booking_and_invite_points.sql`
+  and the app's model/service calls (`bookingAttended`, `inviteStatus`, `useInvite`).
+- Database changes: **the migration is NOT applied**. It passed a rolled-back trial only.
+  Do not call the new functions from a screen before it is applied.
+- Not done / next, only when the owner says to go on: apply the migration, let
+  `booking_guest_names` include yesterday, the "guest arrived" button for venues, the
+  invite sheet, and the four earn cards as in the image.
+- Owner's decision: no "Add Place" button. The tab bar stays as it is.
+
 ## 2026-12-25 · Claude · Rewards page drawn exactly from the owner's image
 - Done (owner: "اريد نفس التصميم مال صورة بالضبط يعني بدون تغيير"):
   - `app/lib/screens/user/rewards_screen.dart`: same order, sizes, colours and

@@ -367,6 +367,7 @@ class Booking {
     required this.status,
     this.placeName,
     this.note,
+    this.attended = false,
   });
 
   final String id;
@@ -381,6 +382,9 @@ class Booking {
   final BookingStatus status;
   final String? note;
 
+  /// The venue marked the guest as arrived, which gives the guest points.
+  final bool attended;
+
   factory Booking.fromJson(Map<String, dynamic> j) {
     final place = j['places'] as Map<String, dynamic>?;
     final t = j['booking_time'] as String;
@@ -394,6 +398,7 @@ class Booking {
       people: (j['people'] as num).toInt(),
       status: BookingStatus.parse(j['status'] as String),
       note: j['note'] as String?,
+      attended: j['attended_at'] != null,
     );
   }
 }

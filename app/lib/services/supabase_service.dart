@@ -294,6 +294,22 @@ class Repository {
     await write.select('id').single();
   }
 
+  /// The venue marks a confirmed guest as arrived. Returns the points the guest got.
+  Future<int> bookingAttended(String id) async =>
+      ((await _db.rpc('booking_attended', params: {'p_id': id})) as num).toInt();
+
+  // ---------------------------------------------------------------- invites
+  Future<({int joined, int rewarded, bool canEnter})> inviteStatus() async {
+    final j = Map<String, dynamic>.from(await _db.rpc('invite_status') as Map);
+    return (
+      joined: (j['joined'] as num).toInt(),
+      rewarded: (j['rewarded'] as num).toInt(),
+      canEnter: j['can_enter'] == true
+    );
+  }
+
+  Future<void> useInvite(String code) => _db.rpc('use_invite', params: {'p_code': code.trim().toUpperCase()});
+
   // ---------------------------------------------------------------- venue owners
   // ---------------------------------------------------------------- admin
   Future<Map<String,dynamic>> managementSummary() async=> Map<String,dynamic>.from(await _db.rpc('management_summary'));
@@ -348,16 +364,21 @@ class Repository {
     return rows.map(Membership.fromJson).toList();
   }
 
-  /// Upcoming bookings for a venue, with each guest's display name.
+  /// Upcoming bookings for a venue, with each guest's display name. Last night's
+  /// confirmed ones stay until marked, since late tables arrive after midnight.
   Future<List<(Booking, String)>> venueBookings(String placeId) async {
     final rows = await _db
         .from('bookings')
         .select('*, places(name)')
         .eq('place_id', placeId)
-        .gte('booking_date', isoDate(baghdadNow()))
+        .gte('booking_date', isoDate(baghdadNow().subtract(const Duration(days: 1))))
         .order('booking_date')
         .order('booking_time');
-    final bookings = rows.map(Booking.fromJson).toList();
+    final today = dateOnly(baghdadNow());
+    final bookings = rows
+        .map(Booking.fromJson)
+        .where((b) => !b.date.isBefore(today) || (b.status == BookingStatus.confirmed && !b.attended))
+        .toList();
     final names = <String, String>{};
     if (bookings.isNotEmpty) {
       final profiles = await _db.rpc('booking_guest_names', params: {'p_place': placeId}) as List;
