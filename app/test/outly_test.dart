@@ -218,6 +218,16 @@ void main() {
       venue('first', position: 1)
     ]..sort(homeVenueOrder);
     expect(places.map((p) => p.id), ['first', 'next', 'featured', 'high', 'regular']);
+    final pharmacy = Place.fromJson(const {
+      'id': 'a-pharmacy',
+      'name': 'Pharmacy',
+      'area': 'Baghdad',
+      'type_label': 'Pharmacy',
+      'category': 'health_beauty',
+      'rating': 1
+    });
+    expect(goingOut(pharmacy), isFalse);
+    expect(homeVenueOrder(pharmacy, venue('regular')), greaterThan(0));
   });
 
   test('Home preserves order and hides disabled and duplicate sections', () {

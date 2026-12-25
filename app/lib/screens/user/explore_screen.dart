@@ -29,12 +29,17 @@ const _shade = DecoratedBox(
             colors: [Colors.transparent, Color(0x20010922), Color(0xee010922)],
             stops: [0, .36, 1])));
 
+/// A stop worth planning an evening around, unlike a pharmacy or a salon.
+bool goingOut(Place p) => p.category != PlaceCategory.health_beauty;
+
 int _byRating(Place a, Place b) {
   final r = b.rating.compareTo(a.rating);
   if (r != 0) return r;
   final reviews = b.reviewCount.compareTo(a.reviewCount);
   if (reviews != 0) return reviews;
   if (a.featured != b.featured) return a.featured ? -1 : 1;
+  // Places to go out come before pharmacies and salons.
+  if (goingOut(a) != goingOut(b)) return goingOut(a) ? -1 : 1;
   return a.id.compareTo(b.id);
 }
 
@@ -263,14 +268,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             else
                               ...switch (row.id) {
                                 'plans' => <Widget>[
-                                    if (nearby.isNotEmpty)
+                                    if (nearby.any(goingOut))
                                       SectionReveal(
                                           key: ValueKey((_choice, _area, me)),
                                           child: _Plans(
                                               key: ValueKey((_choice, _area, me)),
                                               label: row.title,
-                                              options: nearby,
-                                              local: local,
+                                              options: nearby.where(goingOut).toList(),
+                                              local: local.where(goingOut).toList(),
                                               choice: _choice)),
                                   ],
                                 'nearby' => <Widget>[
