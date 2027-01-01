@@ -14,6 +14,16 @@ Template:
 
 ---
 
+## 2027-01-01 · Claude · TestFlight #31 uploaded, builds no longer use up certificates
+- Done: #30 failed because automatic signing made a new development certificate on every run
+  and the Apple account reached its limit. `testflight.yml` now archives without Apple signing,
+  signs only at export, checks that Sign in with Apple is in the signed app, then uploads.
+  No certificate was revoked. #31 (`6709f65`) uploaded without errors.
+- Database changes: none.
+- Not done / next: Apple requires the iOS 27 SDK (Xcode 27) for uploads from April 2027.
+  Change `runs-on` in `testflight.yml` before then.
+- Watch out: do not bring back `CODE_SIGN_STYLE=Automatic` in the archive step.
+
 ## 2027-01-01 · Claude · Edit mode for the app's owner, four tabs, Ask in the search bars
 - Done (owner: "لوحة الادارة اريد كلشي يتعدل بيها ... كانما زبون لكن اقدر اعدل كلشي"):
   - Edit mode (`app/lib/screens/admin/edit_mode.dart`, `AppState.touring/editing`): the admin
