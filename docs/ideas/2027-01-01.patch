@@ -1,0 +1,355 @@
+diff -ruN a/app/lib/main.dart b/app/lib/main.dart
+--- a/app/lib/main.dart	2027-01-01 13:51:06.063940472 +0000
++++ b/app/lib/main.dart	2027-01-01 13:51:06.066034402 +0000
+@@ -1,3 +1,4 @@
++import 'vote_demo.dart';
+ import 'dart:async';
+ import 'widgets/app_motion.dart';
+ import 'widgets/glass_surface.dart';
+@@ -96,6 +97,7 @@
+         StatefulShellBranch(observers: [
+           CNTabBarRouteObserver()
+         ], routes: [
++          GoRoute(path: '/vote-demo', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const VoteDemo())),
+           GoRoute(path: '/map', pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const MapScreen()))
+         ]),
+         StatefulShellBranch(observers: [
+diff -ruN a/app/lib/screens/user/explore_screen.dart b/app/lib/screens/user/explore_screen.dart
+--- a/app/lib/screens/user/explore_screen.dart	2027-01-01 13:51:06.063436232 +0000
++++ b/app/lib/screens/user/explore_screen.dart	2027-01-01 13:51:06.065725646 +0000
+@@ -158,9 +158,14 @@
+     final layout = HomeLayout(app.homeSettings, all: editing);
+     // A choice, a neighbourhood or a location takes over from the cards fixed in "nearby".
+     final filtered = !editing && (_choice != null || _area != null || me != null);
++    if (filtered) {
++      // What was asked for comes straight under the buttons.
++      final i = layout.rows.indexWhere((r) => r.id == 'nearby');
++      if (i > 0) layout.rows.insert(0, layout.rows.removeAt(i));
++    }
+     final areaTitle = _area ?? (isEn ? 'Baghdad' : 'بغداد');
+     final nearTitle =
+-        me != null ? (isEn ? 'Near you' : 'قريب عليك') : (isEn ? 'In $areaTitle' : 'أماكن بـ$areaTitle');
++        '${switch (_choice) { PlaceCategory.cafe => isEn ? 'Coffee' : 'قهوة', PlaceCategory.restaurant => isEn ? 'Dinner' : 'عشاء', PlaceCategory.entertainment => isEn ? 'Play' : 'لعب', _ => isEn ? 'Places' : 'أماكن' }} ${me != null ? (isEn ? 'near you' : 'قريب عليك') : (isEn ? 'in $areaTitle' : 'بـ$areaTitle')}';
+     final choices = <(PlaceCategory?, IconData, String)>[
+       (null, Icons.nightlight_outlined, isEn ? 'Tonight' : 'سهرة'),
+       (PlaceCategory.cafe, Icons.local_cafe_outlined, isEn ? 'Coffee' : 'قهوة'),
+@@ -449,10 +454,7 @@
+   final Place p;
+   @override
+   Widget build(BuildContext context) => p.photos.isEmpty
+-      ? Stack(fit: StackFit.expand, children: [
+-          PlaceImage(url: null, fallback: p.color),
+-          Center(child: Icon(p.category.icon, size: 35, color: AppColors.accentInk))
+-        ])
++      ? PlaceCover(p, size: 38)
+       : PlaceImage(url: p.photos.first, fallback: p.color);
+ }
+ 
+diff -ruN a/app/lib/screens/user/map_screen.dart b/app/lib/screens/user/map_screen.dart
+--- a/app/lib/screens/user/map_screen.dart	2027-01-01 13:51:06.063336648 +0000
++++ b/app/lib/screens/user/map_screen.dart	2027-01-01 13:51:06.065634446 +0000
+@@ -552,9 +552,7 @@
+                           borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
+                           child: Stack(fit: StackFit.expand, children: [
+                             PlaceImage(url: p.photos.firstOrNull, fallback: p.color),
+-                            if (p.photos.isEmpty)
+-                              Center(
+-                                  child: Icon(VenueFilter.of(p).icon, size: 38, color: AppColors.accentInk)),
++                            if (p.photos.isEmpty) PlaceCover(p, size: 38),
+                             PositionedDirectional(top: 7, end: 7, child: HeartButton(place: p, size: 40))
+                           ]))),
+                   Padding(
+diff -ruN a/app/lib/screens/user/place_screen.dart b/app/lib/screens/user/place_screen.dart
+--- a/app/lib/screens/user/place_screen.dart	2027-01-01 13:51:06.063263612 +0000
++++ b/app/lib/screens/user/place_screen.dart	2027-01-01 13:51:06.065530688 +0000
+@@ -182,7 +182,7 @@
+                         AnimatedContainer(
+                             duration: reduced ? Duration.zero : const Duration(milliseconds: 280),
+                             curve: Curves.easeOutCubic,
+-                            height: (width * (_tab == 1 ? .36 : .52))
++                            height: (width * (_tab == 1 || place.photos.isEmpty ? .36 : .52))
+                                 .clamp(130.0, (MediaQuery.sizeOf(context).height * .5).clamp(140.0, 340.0)),
+                             clipBehavior: Clip.antiAlias,
+                             decoration: BoxDecoration(
+@@ -249,7 +249,7 @@
+                                   : '(${trf('{0} تقييم', [formatCount(place.reviewCount)])})',
+                               style: Txt.footnote)
+                         ])),
+-                    if (place.typeLabel.isNotEmpty) _Meta(place.category.icon, place.typeLabel),
++                    if (place.typeLabel.isNotEmpty) _Meta(venueIcon(place), place.typeLabel),
+                     if (place.area.isNotEmpty) _Meta(Icons.location_on, place.area, accent: true),
+                   ]),
+                   const SizedBox(height: 10),
+@@ -280,7 +280,7 @@
+                   const SizedBox(height: 16),
+                   Row(children: [
+                     for (final (i, a) in [
+-                      _Action(
++                      if (place.acceptsBookings || (phone ?? '').isNotEmpty) _Action(
+                           icon: directionsIcon,
+                           primary: true,
+                           label: tr('الاتجاهات'),
+@@ -288,7 +288,7 @@
+                             repoOf(context).logEvent(place.id, 'directions');
+                             openDirections(context, place);
+                           }),
+-                      _Action(
++                      if ((phone ?? '').isNotEmpty && place.acceptsBookings) _Action(
+                           icon: Icons.phone_outlined,
+                           label: tr('اتصال'),
+                           onTap: phone == null || phone.isEmpty
+@@ -320,16 +320,18 @@
+                     ]
+                   ]),
+                   const SizedBox(height: 14),
+-                  Container(
++                  FutureBuilder<List<MenuItem>>(future: _menu, builder: (_, snap) {
++                    final hasMenu = (snap.data ?? const []).any((m) => m.available);
++                    return Container(
+                       decoration: glassBox(radius: 26),
+                       padding: const EdgeInsets.all(4),
+                       child: Row(children: [
+                         // The menu is the second tab on screen; its index stays last.
+                         for (final (index, t) in [
+                           (0, isEn ? 'Overview' : 'نبذة'),
+-                          (3, tr('المنيو')),
++                          if (editing || hasMenu) (3, tr('المنيو')),
+                           (1, isEn ? 'Reviews' : 'التقييمات'),
+-                          (2, isEn ? 'Photos' : 'الصور')
++                          if (editing || place.photos.isNotEmpty) (2, isEn ? 'Photos' : 'الصور')
+                         ])
+                           Expanded(
+                               child: Semantics(
+@@ -355,7 +357,8 @@
+                                                       fontSize: 14.5,
+                                                       fontWeight: FontWeight.w600,
+                                                       color: index == _tab ? Colors.white : AppColors.label)))))))
+-                      ])),
++                      ]));
++                  }),
+                 ],
+                 if (_tab == 2) ...[
+                   if (place.photos.isEmpty)
+@@ -899,16 +902,14 @@
+       fit: StackFit.expand,
+       children: [
+         if (photos.isEmpty)
+-          Stack(fit: StackFit.expand, children: [
+-            PlaceImage(url: null, fallback: widget.place.color),
+-            Center(child: Icon(widget.place.category.icon, size: 58, color: AppColors.accentInk))
+-          ])
++          PlaceCover(widget.place, size: 54)
+         else
+           PageView.builder(
+             itemCount: photos.length,
+             onPageChanged: (i) => setState(() => _page = i),
+             itemBuilder: (_, i) => PlaceImage(url: photos[i], fallback: widget.place.color),
+           ),
++        if (photos.isNotEmpty)
+         // Keeps the status bar and the round buttons readable on any photo.
+         const IgnorePointer(
+           child: DecoratedBox(
+diff -ruN a/app/lib/vote_demo.dart b/app/lib/vote_demo.dart
+--- a/app/lib/vote_demo.dart	1970-01-01 00:00:00.000000000 +0000
++++ b/app/lib/vote_demo.dart	2027-01-01 13:51:06.065334643 +0000
+@@ -0,0 +1,125 @@
++import 'package:flutter/material.dart';
++import 'package:provider/provider.dart';
++import 'models/models.dart';
++import 'state/app_state.dart';
++import 'theme/yalla_theme.dart';
++import 'widgets/glass_surface.dart';
++import 'widgets/outly.dart';
++import 'widgets/yalla_widgets.dart';
++
++const _lime = Color(0xFFE2F56B);
++
++/// Preview only: friends vote on where to go.
++class VoteDemo extends StatefulWidget {
++  const VoteDemo({super.key});
++  @override
++  State<VoteDemo> createState() => _VoteDemoState();
++}
++
++class _VoteDemoState extends State<VoteDemo> {
++  int mine = 0;
++  @override
++  Widget build(BuildContext context) {
++    final app = context.watch<AppState>();
++    final options = [
++      for (final (id, who) in [
++        ('a8dd268f-dee5-4b49-a264-fbfe691499f7', ['ع', 'ز']),
++        ('mulino-yarmouk', ['ن']),
++        ('0186a490-25e8-4171-af43-d35f7e431f86', <String>[])
++      ])
++        if (app.placeById(id) case final Place p) (p, who)
++    ];
++    final counts = [for (final (i, o) in options.indexed) o.$2.length + (i == mine ? 1 : 0)];
++    final total = counts.fold(0, (a, b) => a + b);
++    final best = counts.isEmpty ? 0 : counts.reduce((a, b) => a > b ? a : b);
++    return Scaffold(
++        body: SafeArea(
++            bottom: false,
++            child: ListView(padding: const EdgeInsets.fromLTRB(16, 2, 16, 24), children: [
++              const OutlyHeader(),
++              const SizedBox(height: 10),
++              Text('وين نطلع الخميس؟', style: Txt.largeTitle),
++              const SizedBox(height: 4),
++              Text('ربعك يصوّتون، والأكثر أصوات يصير الطلعة.', style: Txt.secondary),
++              const SizedBox(height: 14),
++              Wrap(spacing: 8, children: [
++                for (final (i, t) in [
++                  (Icons.calendar_month_outlined, 'الخميس · 8:00 م'),
++                  (Icons.group_outlined, '$total من 5 صوّتوا')
++                ])
++                  Container(
++                      decoration: glassBox(radius: 20, lifted: false),
++                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
++                      child: Row(mainAxisSize: MainAxisSize.min, children: [
++                        Icon(i, size: 18, color: AppColors.accentInk),
++                        const SizedBox(width: 6),
++                        Text(t, style: Txt.footnote.copyWith(color: AppColors.label))
++                      ])),
++              ]),
++              const SizedBox(height: 16),
++              for (final (i, (p, who)) in options.indexed)
++                Padding(
++                    padding: const EdgeInsets.only(bottom: 12),
++                    child: InkWell(
++                        borderRadius: BorderRadius.circular(22),
++                        onTap: () => setState(() => mine = i),
++                        child: Container(
++                            decoration: glassBox(radius: 22).copyWith(
++                                border: i == mine ? Border.all(color: AppColors.accent, width: 2) : null),
++                            padding: const EdgeInsets.all(12),
++                            child: Column(children: [
++                              Row(children: [
++                                ClipRRect(
++                                    borderRadius: BorderRadius.circular(14),
++                                    child: SizedBox(
++                                        width: 64,
++                                        height: 64,
++                                        child: p.photos.isEmpty
++                                            ? PlaceCover(p, size: 26)
++                                            : PlaceImage(url: p.photos.first, fallback: p.color))),
++                                const SizedBox(width: 12),
++                                Expanded(
++                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
++                                  Text(p.name, style: Txt.name, maxLines: 1, overflow: TextOverflow.ellipsis),
++                                  const SizedBox(height: 3),
++                                  Text('${p.typeLabel} · ${p.area}', style: Txt.footnote)
++                                ])),
++                                Icon(i == mine ? Icons.check_circle : Icons.circle_outlined,
++                                    color: i == mine ? AppColors.accentInk : AppColors.chevron, size: 26)
++                              ]),
++                              const SizedBox(height: 12),
++                              Row(children: [
++                                Expanded(
++                                    child: ClipRRect(
++                                        borderRadius: BorderRadius.circular(6),
++                                        child: LinearProgressIndicator(
++                                            value: total == 0 ? 0 : counts[i] / total,
++                                            minHeight: 9,
++                                            color: counts[i] == best ? AppColors.accent : const Color(0xFF8FA8E8),
++                                            backgroundColor: AppColors.fillStrong))),
++                                const SizedBox(width: 10),
++                                for (final w in [...who, if (i == mine) 'إنت'])
++                                  Container(
++                                      margin: const EdgeInsetsDirectional.only(end: 3),
++                                      width: 28,
++                                      height: 28,
++                                      alignment: Alignment.center,
++                                      decoration: BoxDecoration(
++                                          shape: BoxShape.circle,
++                                          color: w == 'إنت' ? _lime : const Color(0xFFD6E4FF)),
++                                      child: Text(w,
++                                          style: TextStyle(
++                                              fontSize: w == 'إنت' ? 10 : 13,
++                                              fontWeight: FontWeight.w700,
++                                              color: const Color(0xFF06278F)))),
++                                if (counts[i] == 0) Text('ماكو أصوات بعد', style: Txt.caption),
++                              ])
++                            ])))),
++              const SizedBox(height: 4),
++              FilledButton.icon(
++                  onPressed: () {}, icon: const Icon(Icons.ios_share), label: const Text('دزّ التصويت لربعك')),
++              const SizedBox(height: 10),
++              OutlinedButton(onPressed: () {}, child: const Text('ثبّت الطلعة على الأكثر أصوات')),
++            ])));
++  }
++}
+diff -ruN a/app/lib/widgets/yalla_widgets.dart b/app/lib/widgets/yalla_widgets.dart
+--- a/app/lib/widgets/yalla_widgets.dart	2027-01-01 13:51:06.063206502 +0000
++++ b/app/lib/widgets/yalla_widgets.dart	2027-01-01 13:51:06.065485964 +0000
+@@ -665,13 +665,12 @@
+               ),
+             if (r != null) const SizedBox(width: 6),
+             Stack(alignment: Alignment.center, children: [
+-              PlaceImage(
+-                  url: photos.isEmpty ? null : photos.first,
+-                  fallback: place.color,
+-                  width: 86,
+-                  height: 86,
+-                  radius: 14),
+-              if (photos.isEmpty) Icon(place.category.icon, size: 28, color: AppColors.accentInk),
++              if (photos.isEmpty)
++                ClipRRect(
++                    borderRadius: BorderRadius.circular(14),
++                    child: SizedBox(width: 86, height: 86, child: PlaceCover(place, size: 30)))
++              else
++                PlaceImage(url: photos.first, fallback: place.color, width: 86, height: 86, radius: 14),
+             ]),
+             const SizedBox(width: 14),
+             Expanded(
+@@ -1387,3 +1386,51 @@
+   @override
+   bool shouldRepaint(_PatternPainter old) => old.color != color || old.opacity != opacity || old.flip != flip;
+ }
++
++
++/// The icon that says what a venue really is: a gym is not a game.
++IconData venueIcon(Place p) {
++  final t = [p.typeLabel, p.name].join(' ').toLowerCase();
++  bool has(String r) => RegExp(r).hasMatch(t);
++  if (has('صيدلي|pharmac')) return Icons.local_pharmacy_outlined;
++  if (has('حلاق|صالون|barber|salon')) return Icons.content_cut_rounded;
++  if (has('بادل|تنس|padel|tennis')) return Icons.sports_tennis_rounded;
++  if (has('نادي رياضي|جيم|gym|fitness')) return Icons.fitness_center_rounded;
++  if (has('سينما|cinema')) return Icons.movie_outlined;
++  if (has('بيتزا|pizza')) return Icons.local_pizza_outlined;
++  return p.category.icon;
++}
++
++/// Stands in for a venue's first photo, in the app's own colours.
++class PlaceCover extends StatelessWidget {
++  const PlaceCover(this.place, {super.key, this.size = 35});
++  final Place place;
++  final double size;
++  @override
++  Widget build(BuildContext context) {
++    final dark = AppColors.isDark;
++    final (a, b, ink) = switch (place.category) {
++      PlaceCategory.entertainment => (const Color(0xFF1B47C9), const Color(0xFF06278F), const Color(0xFFE2F56B)),
++      PlaceCategory.health_beauty => dark
++          ? (const Color(0xFF3A4420), const Color(0xFF232B12), const Color(0xFFE2F56B))
++          : (const Color(0xFFF4FBC4), const Color(0xFFDDEF7E), const Color(0xFF06278F)),
++      _ => dark
++          ? (const Color(0xFF1E356F), const Color(0xFF14234F), const Color(0xFFBFD6FF))
++          : (const Color(0xFFE3EEFF), const Color(0xFFBBD5FF), const Color(0xFF06278F)),
++    };
++    return LayoutBuilder(builder: (_, c) {
++      final h = c.maxHeight.isFinite ? c.maxHeight : 120.0;
++      return DecoratedBox(
++          decoration: BoxDecoration(
++              gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [a, b])),
++          child: ClipRect(
++              child: Stack(fit: StackFit.expand, children: [
++            PositionedDirectional(
++                end: -h * .18,
++                bottom: -h * .22,
++                child: Icon(venueIcon(place), size: h * .95, color: ink.withValues(alpha: .10))),
++            Center(child: Icon(venueIcon(place), size: size, color: ink)),
++          ])));
++    });
++  }
++}

@@ -14,12 +14,18 @@ Template:
 
 ---
 
+## 2027-01-01 · Claude · Four ideas shown, none applied
+- Done: `docs/ideas.md` lists every idea shown to the owner and its status. The drawings are in
+  `docs/ideas/2027-01-01.patch`. A daily task (13:26 Baghdad) adds new ones.
+- Not done / next: apply only the numbers the owner approves, then finish them (English, tests).
+- Watch out: do not apply the patch as it is. `vote_demo.dart` is a drawing with example names.
+
 ## 2027-01-01 · Claude · Home page grouped by kind
 - Done (arrangement A, approved by the owner): Prime Padel on top, then «أكل وقهوة», «رياضة ولعب»
   and «صحة وعناية». Each venue shows once. The order itself is settings only.
 - Fixed in the app: with fixed cards in "nearby", the choice buttons (coffee, dinner, play) and the
   area did nothing. They now take over that row (`explore_screen.dart`, test added). 97 tests pass.
-- Not done / next: that fix is not on TestFlight; #33 has the new order without working buttons.
+- TestFlight #34 (`57737b5`) has that fix. Uploaded without errors, not tried on an iPhone here.
 - Database changes: `20270101190000_home_by_kind.sql`, applied live. The old layout is in
   `private.backup_20270101_home_layout`.
 - Watch out: these rows hold chosen cards, so a new venue must be added to its row in edit mode.
