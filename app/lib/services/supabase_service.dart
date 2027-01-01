@@ -113,6 +113,25 @@ class Repository {
     return Map<String, dynamic>.from(row['data'] as Map);
   }
 
+  /// Admin only: replaces the saved settings.
+  Future<void> saveSettings(Map<String, dynamic> data) => _db.rpc('admin_save_settings', params: {'p': data});
+
+  /// Admin only: the venues that are hidden from the app.
+  Future<List<Place>> hiddenPlaces() async {
+    final rows = await _db.rpc('admin_places') as List;
+    return [
+      for (final r in rows.cast<Map<String, dynamic>>())
+        if (r['is_active'] == false && r['is_demo'] != true) Place.fromJson(r)
+    ];
+  }
+
+  /// Admin only: takes a review down, with its open reports.
+  Future<void> adminDeleteReview(String id) => _db.rpc('admin_delete_review', params: {'p_id': id});
+
+  /// A picture for the home page. Returns its public address.
+  Future<String> uploadPicture(Uint8List png) async =>
+      mediaUrl(await _upload(MediaUpload(bytes: png, fileName: 'home.png', contentType: 'image/png')));
+
   Future<List<Place>> places() async {
     final rows = await _readVenue((columns) => _db.from('places').select(columns)
         .eq('is_active', true).order('featured', ascending: false).order('rating', ascending: false));
@@ -479,6 +498,17 @@ class Repository {
         'position': DateTime.now().millisecondsSinceEpoch ~/ 1000 % 30000,
       });
 
+  Future<void> updateMenuItem(String id, {required String section, required String name, int? price, String? description, bool popular = false}) =>
+      _db.from('menu_items').update({
+        'section': section.trim().isEmpty ? 'المنيو' : section.trim(),
+        'name': name.trim(),
+        'price': price,
+        'description': _orNull(description),
+        'popular': popular,
+      }).eq('id', id).select('id').single();
+
+  static String? _orNull(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+
   Future<void> deleteMenuItem(String id) async {
     await _db.from('menu_items').delete().eq('id', id).select('id').single();
   }
@@ -500,6 +530,15 @@ class Repository {
         'min_points': minPoints,
         'ends_at': DateTime.now().add(Duration(days: days)).toUtc().toIso8601String(),
       });
+
+  /// [days] from now; left out, the offer keeps its end date.
+  Future<void> updateOffer(String id, {required String title, String? details, int minPoints = 0, int? days}) =>
+      _db.from('offers').update({
+        'title': title.trim(),
+        'details': _orNull(details),
+        'min_points': minPoints,
+        if (days != null) 'ends_at': DateTime.now().add(Duration(days: days)).toUtc().toIso8601String(),
+      }).eq('id', id).select('id').single();
 
   Future<void> endOffer(String id) async {
     await _db.from('offers').update({'active': false}).eq('id', id).select('id').single();
@@ -542,6 +581,14 @@ class Repository {
         if (details != null && details.trim().isNotEmpty) 'details': details.trim(),
         'starts_at': startsAt.toUtc().toIso8601String(),
       });
+
+  Future<void> updateEvent(String id, {required EventKind kind, required String title, String? details, required DateTime startsAt}) =>
+      _db.from('events').update({
+        'kind': kind.name,
+        'title': title.trim(),
+        'details': _orNull(details),
+        'starts_at': startsAt.toUtc().toIso8601String(),
+      }).eq('id', id).select('id').single();
 
   Future<void> deleteEvent(String id) async {
     await _db.from('events').delete().eq('id', id).select('id').single();

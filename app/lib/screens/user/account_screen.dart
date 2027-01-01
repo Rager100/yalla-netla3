@@ -136,6 +136,14 @@ class _AccountScreenState extends State<AccountScreen> {
                       _row(Icons.admin_panel_settings_outlined, isEn?'Outly administration':'إدارة تطبيق أوتلي',
                           () => _open('/account/management'),
                           subtitle:isEn?'Directory, access and reports':'الأماكن والحسابات والبلاغات'),
+                    if (profile?.isAdmin == true)
+                      _row(Icons.edit_outlined, isEn ? 'Edit the app in place' : 'عدّل التطبيق من داخله', () {
+                        app.setTour(on: true);
+                        context.go('/');
+                      },
+                          subtitle: isEn
+                              ? 'Walk through it as a guest, with edit buttons'
+                              : 'تمشي بيه مثل الزبون، وأزرار التعديل گدامك'),
                     if (app.memberships.isNotEmpty)
                       _row(Icons.storefront, app.memberships.any((m)=>m.role=='owner')
                           ? (isEn?'My business':'إدارة مشروعي') : (isEn?'Staff desk':'لوحة الموظف'),

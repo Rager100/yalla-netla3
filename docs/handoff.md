@@ -14,6 +14,29 @@ Template:
 
 ---
 
+## 2027-01-01 · Claude · Edit mode for the app's owner, four tabs, Ask in the search bars
+- Done (owner: "لوحة الادارة اريد كلشي يتعدل بيها ... كانما زبون لكن اقدر اعدل كلشي"):
+  - Edit mode (`app/lib/screens/admin/edit_mode.dart`, `AppState.touring/editing`): the admin
+    walks through the app as a guest, with lime edit buttons in place. It starts from
+    the account page or the administration page. Guests never see it.
+  - Home (`screens/user/home_edit.dart`): move, hide, rename, fill and add rows; headline
+    and search hint; hidden places. Place page: info, offers, events, menu, replies, delete a
+    review. Any venue's dashboard: `/owner?venue=ID`.
+  - Page texts live in `lib/l10n/copy.dart`; the owner's own are in
+    `app_settings.data.texts[key] = {ar, en}`. New text on Map, Ask, Rewards or the levels
+    goes there, not in `tr()`. Rows and cards also take `title_en`, `subtitle_en`, `action_en`.
+  - Venue owners can now edit an offer, event or menu item, not only add and delete.
+  - Tab bar is Home, Map, Rewards, Profile (owner: "اسال اوتلي خلي بداله المكافأت"). Ask is a
+    button inside the Home and Map search bars. This replaces the older tab bar notes.
+  - The seven approved suggestions: staff desk, arrival confirmation, copy invite code, court
+    booking title, honest "Top rated" title and the open pill in dark mode.
+- Database changes: `20270101120000_admin_full_edit.sql`, **applied**.
+- Not done / next: not tried on a real iPhone.
+- Watch out: every settings form calls `freshSettings()` first and `saveSettings()` changes the
+  newest copy. Keep both, or an edit can wipe cards saved elsewhere. Not editable on purpose:
+  point amounts and the booking level (the database enforces them), guests' review words,
+  the four categories.
+
 ## 2026-12-25 · Claude · Review points once per place
 - Done (owner: "سد ثغرة التقييم"): a review written again for the same place gives no
   new points; only a photo or video that was missing before still counts. The app

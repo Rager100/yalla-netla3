@@ -543,6 +543,10 @@ class _MediaTile extends StatelessWidget {
 
 // ─────────────────────────────────────────────────────────────── booking
 
+/// People book a court at a padel club and a table anywhere else.
+String bookingTitle(Place place) =>
+    place.typeLabel.contains('بادل') ? (isEn ? 'Book a court' : 'احجز ملعب') : tr('احجز طاولة');
+
 /// Table booking form. Returns true when a booking was created.
 Future<bool?> showBookingSheet(BuildContext context, Place place, {DateTime? day, String? note}) async {
   if (!place.acceptsBookings) return null;
@@ -554,7 +558,7 @@ Future<bool?> showBookingSheet(BuildContext context, Place place, {DateTime? day
   }
   return showAppSheet<bool>(
     context,
-    title: tr('احجز طاولة'),
+    title: bookingTitle(place),
     builder: (_) => _BookingForm(place: place, day: day, note: note),
   );
 }
@@ -1221,7 +1225,8 @@ class _VenueMenuState extends State<_VenueMenu> {
 }
 
 class MenuRow extends StatelessWidget {
-  const MenuRow({super.key, required this.item, this.onDelete});
+  const MenuRow({super.key, required this.item, this.onEdit, this.onDelete});
+  final VoidCallback? onEdit;
   final MenuItem item;
   final VoidCallback? onDelete;
   @override
@@ -1268,6 +1273,11 @@ class MenuRow extends StatelessWidget {
               ],
             ),
           ),
+          if (onEdit != null)
+            IconButton(
+                tooltip: isEn ? 'Edit ${item.name}' : 'عدّل ${item.name}',
+                icon: Icon(AppIcons.pencil, size: 19, color: AppColors.accentInk),
+                onPressed: onEdit),
           if (onDelete != null)
             Tappable(
               label: trf('احذف {0}', [item.name]),

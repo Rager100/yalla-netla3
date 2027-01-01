@@ -23,7 +23,10 @@ import 'package:yalla_netla3/l10n/tr.dart';
 /// Venue dashboard for restaurant/cafe staff (rows in `place_members`):
 /// the month in numbers, guests' codes, replies, bookings, offers, events, menu.
 class OwnerScreen extends StatefulWidget {
-  const OwnerScreen({super.key});
+  const OwnerScreen({super.key, this.venueId});
+
+  /// Outly's own admin opens any venue here with an owner's tools.
+  final String? venueId;
 
   @override
   State<OwnerScreen> createState() => _OwnerScreenState();
@@ -60,11 +63,17 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
     });
   }
 
+  List<Membership> _venues(AppState app) {
+    final id = widget.venueId;
+    if (id == null || app.profile?.isAdmin != true) return app.memberships;
+    return [Membership(placeId: id, placeName: app.placeById(id)?.name ?? id, role: 'owner')];
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final app=context.watch<AppState>();
-    final memberships = app.memberships;
+    final memberships = _venues(app);
     final current = memberships.where((m) => m.placeId == _placeId).firstOrNull ?? memberships.firstOrNull;
     if (_viewer != app.viewerId || _placeId != current?.placeId || _role != current?.role) {
       _viewer = app.viewerId;
@@ -133,7 +142,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final memberships = app.memberships;
+    final memberships = _venues(app);
     final staff = _role=='staff';
     final id = _placeId;
     final place = id == null ? null : app.placeById(id);
@@ -170,7 +179,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                           if (place != null)
                             IconButton(
                                 tooltip: isEn ? 'Preview venue' : 'عرض المكان',
-                                icon: Icon(Icons.visibility_outlined, color: AppColors.accentInk),
+                                icon: Icon(AppIcons.eye, color: AppColors.accentInk),
                                 onPressed: () => context.push('/place/${place.id}'))
                         ])),
                     if (memberships.isEmpty)
@@ -201,7 +210,7 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                               await context.push('/redeem/$code', extra: place.id);
                               if (mounted) _load();
                             },
-                            onOffer: () => _newOffer(place),
+                            onOffer: () => editOffer(context, place),
                             onBookings: staff ? _load : () => setState(() => _tab = 1),
                             onEdit: () => editVenue(context,place))
                       else if (app.placesLoading)
@@ -260,15 +269,6 @@ class _OwnerScreenState extends State<OwnerScreen> with RefreshReviews<OwnerScre
                   ],
                   const SliverToBoxAdapter(child: SizedBox(height: 32))
                 ]))));
-  }
-
-  Future<void> _newOffer(Place place) async {
-    final ok =
-        await showAppSheet<bool>(context, title: tr('عرض جديد'), builder: (_) => _OfferForm(place: place));
-    if (ok == true && mounted) {
-      await context.read<AppState>().refreshPlaces();
-      if (mounted) toast(context, tr('نزل العرض'));
-    }
   }
 
 }
@@ -379,6 +379,31 @@ class _OwnerHero extends StatelessWidget {
             builder: (context, snap) {
               final pending =
                   (snap.data ?? const []).where((e) => e.$1.status == BookingStatus.pending).length;
+              if (staff) {
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.accent,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(0, 56)),
+                      onPressed: onScan,
+                      icon: const Icon(AppIcons.qrcode_viewfinder, size: 24),
+                      label: Text(isEn ? 'Scan offer code' : 'امسح كود العرض')),
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    Expanded(child: Text(isEn ? 'Bookings' : 'الحجوزات', style: Txt.title2)),
+                    if (pending > 0)
+                      Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                              color: AppColors.amberTint, borderRadius: BorderRadius.circular(20)),
+                          child: Text(isEn ? '$pending to answer' : '$pending ينتظر ردك',
+                              style: TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.amberInk))),
+                  ]),
+                  const SizedBox(height: 10),
+                ]);
+              }
               return Row(
                 children: [
                   Expanded(
@@ -703,12 +728,7 @@ class _ReplyCard extends StatelessWidget {
           Tappable(
             label: trf('رد على {0}', [(review.authorName)]),
             onTap: () async {
-              final ok = await showAppSheet<bool>(context,
-                  title: tr('ردك'), builder: (_) => _ReplyForm(review: review));
-              if (ok == true) {
-                onReplied();
-                if (context.mounted) toast(context, tr('انشر ردك'));
-              }
+              if (await replyTo(context, review)) onReplied();
             },
             child: Container(
               height: 36,
@@ -803,7 +823,12 @@ class _BookingsTab extends StatelessWidget {
               padding: EdgeInsets.all(40), child: Center(child: CupertinoActivityIndicator()));
         }
         if (snap.hasError) return ErrorRetry(message: friendlyError(snap.error!), onRetry: onRetry);
-        final list = snap.data ?? const [];
+        final all = snap.data ?? const <(Booking, String)>[];
+        final list = [
+          ...all.where((e) => e.$1.status == BookingStatus.pending),
+          ...all.where((e) => e.$1.status != BookingStatus.pending && !e.$1.attended),
+          ...all.where((e) => e.$1.attended),
+        ];
         if (list.isEmpty) return EmptyNote(tr('ماكو حجوزات جاية.'), icon: AppIcons.calendar);
         return Column(
           children: [
@@ -816,6 +841,18 @@ class _BookingsTab extends StatelessWidget {
     );
   }
 }
+
+String _dayLabel(DateTime d) {
+  final days = d.difference(dateOnly(baghdadNow())).inDays;
+  if (days == 0) return isEn ? 'Today' : 'اليوم';
+  if (days == 1) return isEn ? 'Tomorrow' : 'باچر';
+  if (days == -1) return isEn ? 'Yesterday' : 'البارحة';
+  return formatDate(d);
+}
+
+String _guests(int n) => isEn
+    ? (n == 1 ? '1 person' : '$n people')
+    : switch (n) { 1 => 'شخص واحد', 2 => 'شخصين', <= 10 => '$n أشخاص', _ => '$n شخص' };
 
 class _BookingCard extends StatelessWidget {
   const _BookingCard(
@@ -846,14 +883,20 @@ class _BookingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(guest, style: Txt.headline),
-                    Text(
-                        trf('{0} · {1} · {2} أشخاص',
-                            [(formatDate(b.date)), (formatTime12(b.time)), (b.people)]),
-                        style: Txt.footnote),
+                    Text('${_dayLabel(b.date)} ${formatTime12(b.time)} · ${_guests(b.people)}',
+                        style: Txt.subhead),
                   ],
                 ),
               ),
-              StatusPill(status: b.status, attended: b.attended),
+              if (b.attended)
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(AppIcons.checkmark_circle_fill, size: 18, color: AppColors.accentInk),
+                  const SizedBox(width: 4),
+                  Text(isEn ? 'Arrived' : 'وصل',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accentInk)),
+                ])
+              else
+                StatusPill(status: b.status),
             ],
           ),
           if (note != null && note.trim().isNotEmpty) ...[
@@ -874,7 +917,14 @@ class _BookingCard extends StatelessWidget {
                     backgroundColor: AppColors.accent,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(0, 44)),
-                onPressed: onArrived,
+                onPressed: () => _ask(
+                    context,
+                    isEn ? 'Did $guest arrive?' : '$guest وصل؟',
+                    isEn
+                        ? 'The guest gets 20 points. This cannot be undone.'
+                        : 'ياخذ 20 نقطة، وما يصير ترجعها بعدين.',
+                    isEn ? 'Yes, arrived' : 'إي، وصل',
+                    onArrived),
                 icon: const Icon(AppIcons.check_circle, size: 20),
                 label: Text(isEn ? 'Guest arrived' : 'الزبون وصل')),
           ],
@@ -900,7 +950,12 @@ class _BookingCard extends StatelessWidget {
                       foregroundColor: AppColors.danger,
                       side: BorderSide(color: AppColors.danger),
                     ),
-                    onPressed: () => onStatus(BookingStatus.cancelled),
+                    onPressed: () => _ask(
+                        context,
+                        isEn ? 'Decline this booking?' : 'تعتذر من حجز $guest؟',
+                        isEn ? 'The guest will see it as cancelled.' : 'الحجز ينلغي ويطلع للزبون ملغي.',
+                        isEn ? 'Decline' : 'إي، اعتذر',
+                        () => onStatus(BookingStatus.cancelled)),
                     child: Text(tr('اعتذر')),
                   ),
                 ),
@@ -927,7 +982,7 @@ class _OffersTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(tr('العروض'), action: tr('عرض جديد'), onAction: () => _newOffer(context)),
+        SectionHeader(tr('العروض'), action: tr('عرض جديد'), onAction: () => editOffer(context, place)),
         const SizedBox(height: 8),
         if (offers.isEmpty) EmptyNote(tr('ماكو عروض. العرض يجيب زباين، وكل كود ينمسح ينحسب بأرقامك.')),
         for (final o in offers)
@@ -939,20 +994,11 @@ class _OffersTab extends StatelessWidget {
               if (o.endsAt != null) trf('لحد {0}', [(formatDate(o.endsAt!, withDay: false))]),
             ].join(' · '),
             action: tr('وقّف العرض'),
-            onAction: () async {
-              if (!await confirmDestructive(context,
-                  title: trf('توقّف «{0}»؟', [(o.title)]), action: tr('وقّف العرض'))) return;
-              if (!context.mounted) return;
-              try {
-                await repoOf(context).endOffer(o.id);
-                if (context.mounted) await context.read<AppState>().refreshPlaces();
-              } catch (e) {
-                if (context.mounted) toastError(context, e);
-              }
-            },
+            onEdit: () => editOffer(context, place, o),
+            onAction: () => stopOffer(context, o),
           ),
         const SizedBox(height: 18),
-        SectionHeader(tr('الفعاليات'), action: tr('فعالية جديدة'), onAction: () => _newEvent(context)),
+        SectionHeader(tr('الفعاليات'), action: tr('فعالية جديدة'), onAction: () => editEvent(context, place)),
         const SizedBox(height: 8),
         if (events.isEmpty) EmptyNote(tr('مباراة على الشاشة؟ ليلة موسيقى؟ ضيفها حتى تطلع بالرئيسية.')),
         for (final e in events)
@@ -960,44 +1006,95 @@ class _OffersTab extends StatelessWidget {
             title: e.title,
             subtitle: '${e.kind.label} · ${eventWhen(e.startsAt)}',
             action: tr('احذف'),
-            onAction: () async {
-              if (!await confirmDestructive(context,
-                  title: trf('تحذف «{0}»؟', [(e.title)]), action: tr('احذف الفعالية'))) return;
-              if (!context.mounted) return;
-              try {
-                await repoOf(context).deleteEvent(e.id);
-                if (context.mounted) await context.read<AppState>().refreshPlaces();
-              } catch (err) {
-                if (context.mounted) toastError(context, err);
-              }
-            },
+            onEdit: () => editEvent(context, place, e),
+            onAction: () => removeEvent(context, e),
           ),
       ],
     );
   }
+}
 
-  Future<void> _newOffer(BuildContext context) async {
-    final ok =
-        await showAppSheet<bool>(context, title: tr('عرض جديد'), builder: (_) => _OfferForm(place: place));
-    if (ok == true && context.mounted) {
-      await context.read<AppState>().refreshPlaces();
-      if (context.mounted) toast(context, tr('نزل العرض'));
-    }
-  }
+// The venue's forms, shared by this dashboard and the admin's edit mode.
 
-  Future<void> _newEvent(BuildContext context) async {
-    final ok = await showAppSheet<bool>(context,
-        title: tr('فعالية جديدة'), builder: (_) => _EventForm(place: place));
-    if (ok == true && context.mounted) {
-      await context.read<AppState>().refreshPlaces();
-      if (context.mounted) toast(context, tr('انضافت الفعالية'));
-    }
+Future<void> editOffer(BuildContext context, Place place, [Offer? offer]) async {
+  final ok = await showAppSheet<bool>(context,
+      title: offer == null ? tr('عرض جديد') : (isEn ? 'Edit offer' : 'عدّل العرض'),
+      builder: (_) => _OfferForm(place: place, offer: offer));
+  if (ok != true || !context.mounted) return;
+  await context.read<AppState>().refreshPlaces();
+  if (context.mounted) toast(context, offer == null ? tr('نزل العرض') : tr('انحفظت المعلومات'));
+}
+
+Future<void> stopOffer(BuildContext context, Offer offer) async {
+  if (!await confirmDestructive(context,
+      title: trf('توقّف «{0}»؟', [(offer.title)]), action: tr('وقّف العرض'))) return;
+  if (!context.mounted) return;
+  try {
+    await repoOf(context).endOffer(offer.id);
+    if (context.mounted) await context.read<AppState>().refreshPlaces();
+  } catch (e) {
+    if (context.mounted) toastError(context, e);
   }
+}
+
+Future<void> editEvent(BuildContext context, Place place, [CityEvent? event]) async {
+  final ok = await showAppSheet<bool>(context,
+      title: event == null ? tr('فعالية جديدة') : (isEn ? 'Edit event' : 'عدّل الفعالية'),
+      builder: (_) => _EventForm(place: place, event: event));
+  if (ok != true || !context.mounted) return;
+  await context.read<AppState>().refreshPlaces();
+  if (context.mounted) toast(context, event == null ? tr('انضافت الفعالية') : tr('انحفظت المعلومات'));
+}
+
+Future<void> removeEvent(BuildContext context, CityEvent event) async {
+  if (!await confirmDestructive(context,
+      title: trf('تحذف «{0}»؟', [(event.title)]), action: tr('احذف الفعالية'))) return;
+  if (!context.mounted) return;
+  try {
+    await repoOf(context).deleteEvent(event.id);
+    if (context.mounted) await context.read<AppState>().refreshPlaces();
+  } catch (e) {
+    if (context.mounted) toastError(context, e);
+  }
+}
+
+/// True when something was saved.
+Future<bool> editMenuItem(BuildContext context, Place place, List<MenuItem> menu, [MenuItem? item]) async =>
+    await showAppSheet<bool>(context,
+        title: item == null ? tr('أكلة جديدة') : (isEn ? 'Edit item' : 'عدّل الأكلة'),
+        builder: (_) => _MenuItemForm(
+            place: place, sections: menu.map((i) => i.section).toSet().toList(), item: item)) ==
+    true;
+
+Future<bool> removeMenuItem(BuildContext context, MenuItem item) async {
+  if (!await confirmDestructive(context, title: trf('تحذف «{0}»؟', [(item.name)]), action: tr('احذف'))) {
+    return false;
+  }
+  if (!context.mounted) return false;
+  try {
+    await repoOf(context).deleteMenuItem(item.id);
+    return true;
+  } catch (e) {
+    if (context.mounted) toastError(context, e);
+    return false;
+  }
+}
+
+Future<bool> replyTo(BuildContext context, Review review) async {
+  final ok =
+      await showAppSheet<bool>(context, title: tr('ردك'), builder: (_) => _ReplyForm(review: review));
+  if (ok == true && context.mounted) toast(context, tr('انشر ردك'));
+  return ok == true;
 }
 
 class _ItemCard extends StatelessWidget {
   const _ItemCard(
-      {required this.title, required this.subtitle, required this.action, required this.onAction});
+      {required this.title,
+      required this.subtitle,
+      required this.action,
+      required this.onEdit,
+      required this.onAction});
+  final VoidCallback onEdit;
   final String title;
   final String subtitle;
   final String action;
@@ -1017,6 +1114,10 @@ class _ItemCard extends StatelessWidget {
               children: [Text(title, style: Txt.headline), Text(subtitle, style: Txt.footnote)],
             ),
           ),
+          IconButton(
+              tooltip: isEn ? 'Edit $title' : 'عدّل $title',
+              icon: Icon(AppIcons.pencil, size: 19, color: AppColors.accentInk),
+              onPressed: onEdit),
           Tappable(
             label: action,
             onTap: onAction,
@@ -1033,17 +1134,21 @@ class _ItemCard extends StatelessWidget {
 }
 
 class _OfferForm extends StatefulWidget {
-  const _OfferForm({required this.place});
+  const _OfferForm({required this.place, this.offer});
   final Place place;
+  final Offer? offer;
 
   @override
   State<_OfferForm> createState() => _OfferFormState();
 }
 
 class _OfferFormState extends State<_OfferForm> {
-  final _title = TextEditingController();
-  final _details = TextEditingController();
-  int _minPoints = 0;
+  late final _title = TextEditingController(text: widget.offer?.title);
+  late final _details = TextEditingController(text: widget.offer?.details);
+  late int _minPoints = widget.offer?.minPoints ?? 0;
+
+  /// From now. Null keeps the end date of the offer being edited.
+  late int? _days = widget.offer == null ? 30 : null;
   bool _busy = false;
 
   @override
@@ -1084,7 +1189,22 @@ class _OfferFormState extends State<_OfferForm> {
           ),
         ),
         const SizedBox(height: 8),
-        Text(tr('العرض يبقى 30 يوم. كل زبون ياخذه مرة باليوم بكود يمسحه الكاشير.'), style: Txt.footnote),
+        FieldLabel(isEn ? 'How long?' : 'شكد يبقى؟', top: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (days, label) in [
+            if (widget.offer != null) (null, isEn ? 'No change' : 'مثل ما هو'),
+            (7, isEn ? 'A week' : 'أسبوع'),
+            (30, isEn ? '30 days' : '30 يوم'),
+            (90, isEn ? '90 days' : '90 يوم'),
+          ])
+            PillChip(label: label, active: _days == days, onTap: () => setState(() => _days = days)),
+        ]),
+        const SizedBox(height: 10),
+        Text(
+            isEn
+                ? 'Each guest can use it once a day with a code the cashier scans.'
+                : 'كل زبون ياخذه مرة باليوم بكود يمسحه الكاشير.',
+            style: Txt.footnote),
         const SizedBox(height: 16),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
@@ -1093,8 +1213,12 @@ class _OfferFormState extends State<_OfferForm> {
               : () async {
                   setState(() => _busy = true);
                   try {
-                    await repoOf(context).addOffer(widget.place.id,
-                        title: _title.text, details: _details.text, minPoints: _minPoints);
+                    final old = widget.offer;
+                    old == null
+                        ? await repoOf(context).addOffer(widget.place.id,
+                            title: _title.text, details: _details.text, minPoints: _minPoints, days: _days ?? 30)
+                        : await repoOf(context).updateOffer(old.id,
+                            title: _title.text, details: _details.text, minPoints: _minPoints, days: _days);
                     if (context.mounted) Navigator.of(context).pop(true);
                   } catch (e) {
                     if (context.mounted) {
@@ -1103,7 +1227,7 @@ class _OfferFormState extends State<_OfferForm> {
                     }
                   }
                 },
-          child: Text(tr('نزّل العرض')),
+          child: Text(widget.offer == null ? tr('نزّل العرض') : tr('احفظ')),
         ),
       ],
     );
@@ -1113,19 +1237,24 @@ class _OfferFormState extends State<_OfferForm> {
 const _eventTimes = ['17:00', '18:00', '19:00', '20:00', '21:00', '21:30', '22:00', '23:00'];
 
 class _EventForm extends StatefulWidget {
-  const _EventForm({required this.place});
+  const _EventForm({required this.place, this.event});
   final Place place;
+  final CityEvent? event;
 
   @override
   State<_EventForm> createState() => _EventFormState();
 }
 
 class _EventFormState extends State<_EventForm> {
-  final _title = TextEditingController();
-  final _details = TextEditingController();
-  EventKind _kind = EventKind.match;
-  DateTime _day = dateOnly(DateTime.now());
-  String _time = '21:00';
+  late final _title = TextEditingController(text: widget.event?.title);
+  late final _details = TextEditingController(text: widget.event?.details);
+  late EventKind _kind = widget.event?.kind ?? EventKind.match;
+  late DateTime _day = dateOnly(widget.event?.startsAt ?? DateTime.now());
+  late String _time = switch (widget.event?.startsAt) {
+    final t? => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}',
+    _ => '21:00'
+  };
+  late final _times = {..._eventTimes, _time}.toList()..sort();
   bool _busy = false;
 
   @override
@@ -1166,7 +1295,7 @@ class _EventFormState extends State<_EventForm> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final t in _eventTimes)
+            for (final t in _times)
               PillChip(label: formatTime12(t), active: _time == t, onTap: () => setState(() => _time = t)),
           ],
         ),
@@ -1178,13 +1307,19 @@ class _EventFormState extends State<_EventForm> {
         const SizedBox(height: 12),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
-          onPressed: _busy || _title.text.trim().length < 3 || startsAt.isBefore(DateTime.now())
+          onPressed: _busy || _title.text.trim().length < 3 ||
+                  // One that already started can still have its words corrected.
+                  (startsAt.isBefore(DateTime.now()) && startsAt != widget.event?.startsAt)
               ? null
               : () async {
                   setState(() => _busy = true);
                   try {
-                    await repoOf(context).addEvent(widget.place.id,
-                        kind: _kind, title: _title.text, details: _details.text, startsAt: startsAt);
+                    final old = widget.event;
+                    old == null
+                        ? await repoOf(context).addEvent(widget.place.id,
+                            kind: _kind, title: _title.text, details: _details.text, startsAt: startsAt)
+                        : await repoOf(context).updateEvent(old.id,
+                            kind: _kind, title: _title.text, details: _details.text, startsAt: startsAt);
                     if (context.mounted) Navigator.of(context).pop(true);
                   } catch (e) {
                     if (context.mounted) {
@@ -1193,7 +1328,7 @@ class _EventFormState extends State<_EventForm> {
                     }
                   }
                 },
-          child: Text(tr('ضيف الفعالية')),
+          child: Text(widget.event == null ? tr('ضيف الفعالية') : tr('احفظ')),
         ),
       ],
     );
@@ -1219,13 +1354,7 @@ class _MenuTab extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeader(tr('المنيو'), action: tr('أكلة جديدة'), onAction: () async {
-              final ok = await showAppSheet<bool>(
-                context,
-                title: tr('أكلة جديدة'),
-                builder: (_) =>
-                    _MenuItemForm(place: place, sections: items.map((i) => i.section).toSet().toList()),
-              );
-              if (ok == true) onChanged();
+              if (await editMenuItem(context, place, items)) onChanged();
             }),
             const SizedBox(height: 8),
             if (!snap.hasData && snap.connectionState == ConnectionState.waiting)
@@ -1242,16 +1371,11 @@ class _MenuTab extends StatelessWidget {
                     for (final i in items)
                       MenuRow(
                         item: i,
+                        onEdit: () async {
+                          if (await editMenuItem(context, place, items, i)) onChanged();
+                        },
                         onDelete: () async {
-                          if (!await confirmDestructive(context,
-                              title: trf('تحذف «{0}»؟', [(i.name)]), action: tr('احذف'))) return;
-                          if (!context.mounted) return;
-                          try {
-                            await repoOf(context).deleteMenuItem(i.id);
-                            onChanged();
-                          } catch (e) {
-                            if (context.mounted) toastError(context, e);
-                          }
+                          if (await removeMenuItem(context, i)) onChanged();
                         },
                       ),
                   ],
@@ -1265,7 +1389,8 @@ class _MenuTab extends StatelessWidget {
 }
 
 class _MenuItemForm extends StatefulWidget {
-  const _MenuItemForm({required this.place, required this.sections});
+  const _MenuItemForm({required this.place, required this.sections, this.item});
+  final MenuItem? item;
   final Place place;
   final List<String> sections;
 
@@ -1275,11 +1400,11 @@ class _MenuItemForm extends StatefulWidget {
 
 class _MenuItemFormState extends State<_MenuItemForm> {
   late final _section =
-      TextEditingController(text: widget.sections.isEmpty ? tr('المنيو') : widget.sections.first);
-  final _name = TextEditingController();
-  final _price = TextEditingController();
-  final _desc = TextEditingController();
-  bool _popular = false;
+      TextEditingController(text: widget.item?.section ?? widget.sections.firstOrNull ?? tr('المنيو'));
+  late final _name = TextEditingController(text: widget.item?.name);
+  late final _price = TextEditingController(text: widget.item?.price?.toString());
+  late final _desc = TextEditingController(text: widget.item?.description);
+  late bool _popular = widget.item?.popular ?? false;
   bool _busy = false;
 
   @override
@@ -1349,12 +1474,20 @@ class _MenuItemFormState extends State<_MenuItemForm> {
               : () async {
                   setState(() => _busy = true);
                   try {
-                    await repoOf(context).addMenuItem(widget.place.id,
-                        section: _section.text,
-                        name: _name.text,
-                        price: price,
-                        description: _desc.text,
-                        popular: _popular);
+                    final old = widget.item;
+                    old == null
+                        ? await repoOf(context).addMenuItem(widget.place.id,
+                            section: _section.text,
+                            name: _name.text,
+                            price: price,
+                            description: _desc.text,
+                            popular: _popular)
+                        : await repoOf(context).updateMenuItem(old.id,
+                            section: _section.text,
+                            name: _name.text,
+                            price: price,
+                            description: _desc.text,
+                            popular: _popular);
                     if (context.mounted) Navigator.of(context).pop(true);
                   } catch (e) {
                     if (context.mounted) {
@@ -1363,9 +1496,21 @@ class _MenuItemFormState extends State<_MenuItemForm> {
                     }
                   }
                 },
-          child: Text(price == null ? tr('ضيف') : trf('ضيف · {0}', [(formatIqd(price))])),
+          child: Text(widget.item != null ? tr('احفظ') : price == null ? tr('ضيف') : trf('ضيف · {0}', [(formatIqd(price))])),
         ),
       ],
     );
   }
+}
+
+Future<void> _ask(BuildContext context, String title, String body, String yes, VoidCallback go) async {
+  final ok = await showCupertinoDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (c) => CupertinoAlertDialog(title: Text(title), content: Text(body), actions: [
+            CupertinoDialogAction(onPressed: () => Navigator.pop(c, false), child: Text(isEn ? 'Back' : 'رجوع')),
+            CupertinoDialogAction(
+                isDefaultAction: true, onPressed: () => Navigator.pop(c, true), child: Text(yes)),
+          ]));
+  if (ok == true) go();
 }

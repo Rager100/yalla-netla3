@@ -8,6 +8,8 @@ import 'dart:convert';
 import 'package:yalla_netla3/screens/owner/owner_screen.dart';
 import 'package:yalla_netla3/screens/admin/dashboard.dart';
 import 'package:go_router/go_router.dart';
+import 'package:yalla_netla3/l10n/copy.dart';
+import 'package:yalla_netla3/screens/admin/edit_mode.dart';
 import 'package:yalla_netla3/main.dart' show NavShell;
 import 'package:yalla_netla3/screens/user/rewards_screen.dart';
 import 'package:yalla_netla3/screens/user/account_screen.dart';
@@ -59,6 +61,10 @@ class _Repo extends Fake implements Repository {
 }
 
 class _State extends ChangeNotifier implements AppState {
+  @override
+  bool touring = false;
+  @override
+  bool editing = false;
   @override
   Map<String, dynamic> homeSettings = {};
   @override
@@ -163,6 +169,29 @@ class _WorkspaceState extends _State {
   @override
   List<Membership> get memberships =>
       [if (role != null) Membership(placeId: '1', placeName: 'The Grill', role: role!)];
+  void edit(bool on) {
+    touring = editing = on;
+    notifyListeners();
+  }
+
+  @override
+  void setTour({bool? on, bool? edit}) {
+    touring = on ?? touring;
+    editing = touring && (edit ?? true);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> reloadSettings() async {}
+  @override
+  Future<void> saveSettings(void Function(Map<String, dynamic>) change) async {
+    final next = jsonDecode(jsonEncode(homeSettings)) as Map<String, dynamic>;
+    change(next);
+    homeSettings = next;
+    copyOverrides = next['texts'] as Map? ?? const {};
+    notifyListeners();
+  }
+
   void change({bool isAdmin = false, String? venueRole}) {
     admin = isAdmin;
     role = venueRole;
@@ -334,6 +363,9 @@ void main() {
       await tester.ensureVisible(find.text('Guest arrived'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Guest arrived'));
+      await tester.pumpAndSettle();
+      expect(repo.arrived, isEmpty); // asks first: the points cannot be taken back
+      await tester.tap(find.text('Yes, arrived'));
       await tester.pumpAndSettle();
       expect(repo.arrived, ['today']);
       await tester.pump(const Duration(seconds: 6));
@@ -528,10 +560,10 @@ void main() {
     testWidgets('Venue routes require assignments and drop privileges on role change', (tester) async {
       app.change(isAdmin: true);
       await show(tester, const WorkspaceGate(child: OwnerScreen()));
-      expect(find.text('Scan code'), findsNothing);
+      expect(find.textContaining(RegExp('Scan (offer )?code')), findsNothing);
       app.change(venueRole: 'staff');
       await tester.pumpAndSettle();
-      expect(find.text('Scan code'), findsOneWidget);
+      expect(find.text('Scan offer code'), findsOneWidget);
       expect(find.text('Insights'), findsNothing);
       expect(repo.insights, 0);
       app.change(venueRole: 'owner');
@@ -541,9 +573,133 @@ void main() {
       expect(find.text('Owners and staff'), findsNothing);
       app.change();
       await tester.pumpAndSettle();
-      expect(find.text('Scan code'), findsNothing);
+      expect(find.textContaining(RegExp('Scan (offer )?code')), findsNothing);
       expect(find.text('Insights'), findsNothing);
       expect(find.text('Refresh access'), findsOneWidget);
+    });
+  });
+
+  group('Edit mode', () {
+    late _WorkspaceState app;
+    setUp(() {
+      language.value = AppLanguage.en;
+      app = _WorkspaceState()
+        ..admin = true
+        ..homeSettings = {
+          'sections': [
+            {'id': 'ask', 'visible': true},
+            {'id': 'events', 'visible': true, 'title': 'الفعاليات عندنا', 'title_en': 'What’s on'},
+            {'id': 'areas', 'visible': false},
+          ]
+        };
+    });
+    tearDown(() {
+      language.value = AppLanguage.ar;
+      copyOverrides = const {};
+    });
+
+    Future<void> show(WidgetTester tester, Widget home) async {
+      tester.view.physicalSize = const Size(390, 6000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MultiProvider(providers: [
+        Provider<Repository>.value(value: _WorkspaceRepo()),
+        ChangeNotifierProvider<AppState>.value(value: app),
+      ], child: MaterialApp(theme: buildTheme(), builder: (_, child) => TourStrip(child: child!), home: home)));
+      await tester.pumpAndSettle();
+    }
+
+    List<String> order() => [for (final r in app.homeSettings['sections'] as List) r['id'] as String];
+
+    testWidgets('Guests see no edit control on any page', (tester) async {
+      for (final page in [
+        const ExploreScreen(),
+        const PlaceScreen(placeId: '1'),
+        const Scaffold(body: RewardsScreen()),
+        const AskScreen()
+      ]) {
+        await show(tester, page);
+        expect(find.byType(EditPill), findsNothing);
+        expect(find.byType(EditPlaceButton), findsNothing);
+        expect(find.text('Edit mode'), findsNothing);
+      }
+    });
+
+    testWidgets('Rows move, hide and come back in place', (tester) async {
+      app.edit(true);
+      await show(tester, const ExploreScreen());
+      expect(find.text('Areas · hidden'), findsOneWidget);
+      await tester.tap(find.byTooltip('Move down: Ask Outly'));
+      await tester.pumpAndSettle();
+      expect(order().take(3), ['events', 'ask', 'areas']);
+      await tester.tap(find.byTooltip('Show: Areas'));
+      await tester.pumpAndSettle();
+      expect((app.homeSettings['sections'] as List)[2]['visible'], true);
+      await tester.tap(find.byTooltip('Hide: What’s on'));
+      await tester.pumpAndSettle();
+      expect(find.text('What’s on · hidden'), findsOneWidget);
+      // «As a guest» drops every control and the hidden row.
+      await tester.tap(find.text('As a guest'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditPill), findsNothing);
+      expect(find.textContaining('What’s on'), findsNothing);
+    });
+
+    testWidgets('A row’s titles and a new card are saved for both languages', (tester) async {
+      app.edit(true);
+      await show(tester, const ExploreScreen());
+      await tester.tap(find.byTooltip('Edit: What’s on'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(1), 'This week');
+      await tester.tap(find.text('Add a card'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(ListTile), matching: find.text('The Grill')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(2), 'ليلة العود'); // after the row’s own two fields
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      final row = (app.homeSettings['sections'] as List)[1] as Map;
+      expect(row['title'], 'الفعاليات عندنا');
+      expect(row['title_en'], 'This week');
+      expect(row['cards'], [
+        {'place_id': '1', 'title': 'ليلة العود'}
+      ]);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('Page texts change in one language and return when emptied', (tester) async {
+      app.edit(true);
+      await show(tester, const Scaffold(body: RewardsScreen()));
+      Future<void> title(String text) async {
+        await tester.tap(find.text('Edit this page’s texts'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).at(1), text);
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 6));
+      }
+
+      await title('Your Outly club');
+      expect(copy('rewards.title'), 'Your Outly club');
+      expect(app.homeSettings['texts'], {
+        'rewards.title': {'ar': null, 'en': 'Your Outly club'}
+      });
+      language.value = AppLanguage.ar;
+      expect(copy('rewards.title'), 'المكافآت والعضوية');
+      language.value = AppLanguage.en;
+      await title('');
+      expect(copy('rewards.title'), 'Rewards & Membership');
+      expect(app.homeSettings['texts'], isEmpty);
+    });
+
+    testWidgets('The place page offers every tool', (tester) async {
+      app.edit(true);
+      await show(tester, const PlaceScreen(placeId: '1'));
+      for (final t in ['Info and photos', 'Bookings, offers, menu', 'Feature it', 'Hide from the app']) {
+        expect(find.text(t), findsOneWidget);
+      }
     });
   });
 

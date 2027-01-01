@@ -17,6 +17,7 @@ import 'screens/auth/recovery.dart';
 import 'package:yalla_netla3/screens/auth/auth_screen.dart';
 import 'screens/admin/dashboard.dart';
 import 'screens/admin/admin_screen.dart';
+import 'package:yalla_netla3/screens/admin/edit_mode.dart';
 import 'package:yalla_netla3/screens/owner/owner_screen.dart';
 import 'package:yalla_netla3/screens/owner/redeem_screen.dart';
 import 'package:yalla_netla3/screens/owner/scan_screen.dart';
@@ -184,7 +185,14 @@ final _router = GoRouter(
             }), limit: 480))),
     GoRoute(
         path: '/owner',
-        pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ReadingPane(WorkspaceGate(child:OwnerScreen()), limit: 820))),
+        pageBuilder: (_, s) {
+          // With a venue: Outly's admin, from edit mode. Without: the signed-in owner or staff.
+          final venue = s.uri.queryParameters['venue'];
+          return AppPage(
+              key: s.pageKey,
+              child: ReadingPane(WorkspaceGate(admin: venue != null, child: OwnerScreen(venueId: venue)),
+                  limit: 820));
+        }),
     GoRoute(
       path: '/ask',
       pageBuilder: (_, s) =>
@@ -197,7 +205,7 @@ final _router = GoRouter(
     // The cashier's in-app scanner for guests' offer codes.
     GoRoute(
       path: '/scan',
-      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const WorkspaceGate(child:ScanCodeScreen())),
+      pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const WorkspaceGate(orAdmin: true, child:ScanCodeScreen())),
     ),
     // A guest's offer code, opened by scanning their QR (yallanetla3://app/redeem/CODE).
     GoRoute(
@@ -205,7 +213,7 @@ final _router = GoRouter(
       pageBuilder: (_, s) => AppPage(
         key: s.pageKey,
         fullscreenDialog: true,
-        child: WorkspaceGate(child:RedeemScreen(code: s.pathParameters['code']!, placeId: s.extra as String?)),
+        child: WorkspaceGate(orAdmin: true, child:RedeemScreen(code: s.pathParameters['code']!, placeId: s.extra as String?)),
       ),
     ),
   ],
@@ -346,7 +354,7 @@ class _YallaAppState extends State<YallaApp> with WidgetsBindingObserver {
             data: MediaQuery.of(context).copyWith(
                 disableAnimations:
                     MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context)),
-            child: child ?? const SizedBox()),
+            child: TourStrip(child: child ?? const SizedBox())),
       ),
       routerConfig: _router,
     );
@@ -372,7 +380,6 @@ class NavShell extends StatelessWidget {
     final items = [
       (0, AppIcons.home, AppIcons.home_fill, isEn ? 'Home' : 'الرئيسية'),
       (1, AppIcons.pin, AppIcons.pin_fill, isEn ? 'Map' : 'الخريطة'),
-      (-1, AppIcons.star_four_fill, AppIcons.star_four_fill, isEn ? 'Ask Outly' : 'اسأل Outly'),
       (2, AppIcons.rewards, AppIcons.rewards_fill, isEn ? 'Rewards' : 'المكافآت'),
       (3, AppIcons.user, AppIcons.user_fill, isEn ? 'Profile' : 'حسابي'),
     ];
@@ -384,14 +391,10 @@ class NavShell extends StatelessWidget {
     final tabHeight = short ? 44.0 : 53.0;
     final bottom = inset + (native ? 68 : tabHeight + 14);
     final active = items.indexWhere((item) => item.$1 == shell.currentIndex);
-    const symbols = ['house', 'mappin.circle', 'sparkles', 'bookmark', 'person'];
+    const symbols = ['house', 'mappin.circle', 'bookmark', 'person'];
     final margin = mq.size.width < 360 ? 8.0 : 16.0;
     void navigate(int index) {
       HapticFeedback.selectionClick();
-      if (index < 0) {
-        context.push('/ask');
-        return;
-      }
       shell.goBranch(index, initialLocation: shell.currentIndex == index);
     }
 
@@ -420,8 +423,7 @@ class NavShell extends StatelessWidget {
                                 CNTabBarItem(
                                     label: item.$4,
                                     icon: CNSymbol(symbols[i]),
-                                    activeIcon: i == 2 ? null : CNSymbol('${symbols[i]}.fill'),
-                                    onPressed: item.$1 < 0 ? () => navigate(-1) : null)
+                                    activeIcon: CNSymbol('${symbols[i]}.fill'))
                             ],
                             onTap: (i) => navigate(items[i].$1))))),
           if (!keyboard && (!native || active < 0))
@@ -440,13 +442,13 @@ class NavShell extends StatelessWidget {
                                   if (active >= 0)
                                     Positioned.fill(
                                         child: AnimatedAlign(
-                                            alignment: AlignmentDirectional(active * .5 - 1, 0),
+                                            alignment: AlignmentDirectional(active * 2 / (items.length - 1) - 1, 0),
                                             duration: mq.disableAnimations
                                                 ? Duration.zero
                                                 : const Duration(milliseconds: 290),
                                             curve: Curves.easeOutCubic,
                                             child: FractionallySizedBox(
-                                                widthFactor: .2,
+                                                widthFactor: 1 / items.length,
                                                 heightFactor: 1,
                                                 child: DecoratedBox(
                                                     decoration: BoxDecoration(

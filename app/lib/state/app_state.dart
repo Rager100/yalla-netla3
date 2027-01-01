@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:yalla_netla3/l10n/copy.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/models/models.dart';
 
@@ -21,6 +23,7 @@ class AppState extends ChangeNotifier {
         profile = null;
         profileError = null;
         memberships = [];
+        _tour = false;
         favorites = {};
         _favoriteWrites.clear();
         _changedDuringRead = null;
@@ -64,6 +67,48 @@ class AppState extends ChangeNotifier {
   }
 
   Map<String,dynamic> homeSettings = const {};
+  int _settingsRevision = 0;
+
+  void _useSettings(Map<String, dynamic> next) {
+    homeSettings = next;
+    final texts = next['texts'];
+    copyOverrides = texts is Map ? texts : const {};
+  }
+
+  /// The settings as the server has them now. Every edit form starts from these, so it
+  /// never saves over something it did not show.
+  Future<void> reloadSettings() async {
+    final next = await repo.homeSettings();
+    if (_disposed) return;
+    _settingsRevision++;
+    _useSettings(next);
+    notifyListeners();
+  }
+
+  /// Changes the saved settings (home sections, page texts). Starts from what is on
+  /// the server now, so a change made meanwhile in the web panel is not lost.
+  Future<void> saveSettings(void Function(Map<String, dynamic> settings) change) async {
+    final next = jsonDecode(jsonEncode(await repo.homeSettings())) as Map<String, dynamic>;
+    change(next);
+    await repo.saveSettings(next);
+    if (_disposed) return;
+    _settingsRevision++;
+    _useSettings(next);
+    notifyListeners();
+  }
+
+  // ── Edit mode: the app's owner walks through the app as a guest does, with
+  // edit buttons in place. Never on for anyone else; the database checks too.
+  bool _tour = false, _edit = true;
+  bool get touring => _tour && profile?.isAdmin == true;
+  bool get editing => touring && _edit;
+  void setTour({bool? on, bool? edit}) {
+    _tour = on ?? _tour;
+    _edit = edit ?? (on == true ? true : _edit);
+    if (on == true) reloadSettings().ignore();
+    notifyListeners();
+  }
+
   List<Place> places = [];
   bool placesLoading = true;
   String? placesError;
@@ -100,6 +145,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> _fetchPlaces() async {
     final session = _session;
+    final revision = _settingsRevision;
     final initial = places.isEmpty;
     if (initial) {
       placesLoading = true;
@@ -107,8 +153,12 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
     // Fetch independently, keeping the last usable feed during a refresh.
-    final settings = Future.sync(repo.homeSettings).timeout(const Duration(seconds: 5))
-        .catchError((Object _) => homeSettings);
+    // The layout applies itself when it arrives, so a slow one holds nothing else back.
+    final settings = Future.sync(repo.homeSettings).timeout(const Duration(seconds: 20)).then<void>((layout) {
+      if (!_current(session) || revision != _settingsRevision) return;
+      _useSettings(layout);
+      notifyListeners();
+    }, onError: (Object _) {});
     final deals = repo.offers().catchError((Object _) => offers);
     final calendar = repo.upcomingEvents().catchError((Object _) => events);
     try {
@@ -125,12 +175,11 @@ class AppState extends ChangeNotifier {
     if (initial) notifyListeners();
     final nextOffers = await deals;
     final nextEvents = await calendar;
-    final layout = await settings;
     if (!_current(session)) return;
-    homeSettings = layout;
     offers = nextOffers;
     events = nextEvents;
-    if (!_disposed) notifyListeners();
+    notifyListeners();
+    await settings;
   }
 
   List<Offer> offersFor(String placeId) => offers.where((o) => o.placeId == placeId).toList();

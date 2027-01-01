@@ -7,16 +7,21 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/copy.dart';
 import '../../l10n/tr.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
+import '../../theme/app_icons.dart';
 import '../../theme/yalla_theme.dart';
 import '../../utils/logic.dart';
 import '../../widgets/discovery.dart';
 import '../../widgets/outly.dart';
 import '../../widgets/yalla_sheets.dart';
 import '../../widgets/yalla_widgets.dart';
+import '../admin/edit_mode.dart';
+import '../venue/venue_photos.dart' show pickPicture;
 
+part 'home_edit.dart';
 part 'home_layout.dart';
 
 const _edge = EdgeInsets.symmetric(horizontal: 14);
@@ -31,6 +36,13 @@ const _shade = DecoratedBox(
 
 /// A stop worth planning an evening around, unlike a pharmacy or a salon.
 bool goingOut(Place p) => p.category != PlaceCategory.health_beauty;
+
+/// Ranking needs ratings. Until a few places have them, the row is only a suggestion.
+bool hasRatings(List<Place> places) =>
+    places.where((p) => p.reviewCount > 0).length >= places.length.clamp(1, 3);
+String topTitle(List<Place> places) => hasRatings(places)
+    ? (isEn ? 'Top rated' : 'الأعلى تقييماً')
+    : (isEn ? 'Places to try' : 'أماكن تستاهل الزيارة');
 
 int _byRating(Place a, Place b) {
   final r = b.rating.compareTo(a.rating);
@@ -142,7 +154,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
     final events = app.events.where((e) => app.placeById(e.placeId) != null).toList();
 
-    final layout = HomeLayout(app.homeSettings);
+    final editing = app.editing;
+    final layout = HomeLayout(app.homeSettings, all: editing);
     final areaTitle = _area ?? (isEn ? 'Baghdad' : 'بغداد');
     final nearTitle =
         me != null ? (isEn ? 'Near you' : 'قريب عليك') : (isEn ? 'In $areaTitle' : 'أماكن بـ$areaTitle');
@@ -202,17 +215,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                           layout.headline ??
                                               (isEn ? 'Where to tonight?' : 'وين نطلع الليلة؟'),
                                           style: Txt.largeTitle))
-                                ])
+                                ]),
+                                if (editing)
+                                  EditPill(isEn ? 'Title and search hint' : 'العنوان وعبارة البحث',
+                                      () => _editTop(context)),
                               ]))),
                       PinnedHeaderSliver(
                           child: Padding(
                               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
                               child: GlassSurface(
                                   dense: true,
-                                  child: InkWell(
+                                  child: Row(children: [
+                                    Expanded(
+                                        child: InkWell(
                                       onTap: () => context.push('/search'),
                                       child: Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                          padding: const EdgeInsetsDirectional.only(start: 16, top: 12, bottom: 12),
                                           child: Row(children: [
                                             const Icon(Icons.search_rounded),
                                             const SizedBox(width: 8),
@@ -225,9 +243,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                                     maxLines: 1,
                                                     overflow: TextOverflow.ellipsis,
                                                     style: Txt.secondary)),
-                                            const SizedBox(height: 19, child: VerticalDivider(width: 24)),
-                                            Icon(Icons.tune_rounded, color: AppColors.accentInk, size: 21)
-                                          ])))))),
+                                          ])))),
+                                    const AskButton(),
+                                  ])))),
                       SliverList.list(children: [
                         Padding(
                             padding: _edge,
@@ -261,8 +279,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         else if (app.placesError != null && ranked.isEmpty)
                           ErrorRetry(message: app.placesError!, onRetry: app.loadPlaces)
                         else ...[
-                          for (final row in layout.rows)
-                            if (row.cards.isNotEmpty)
+                          for (final (i, row) in layout.rows.indexed) ...[
+                            if (editing)
+                              _RowBar(
+                                  key: ValueKey('edit ${row.id}'),
+                                  row: row,
+                                  first: i == 0,
+                                  last: i == layout.rows.length - 1),
+                            if (!row.visible)
+                              const SizedBox.shrink()
+                            else if (row.cards.isNotEmpty)
                               HomeCards(key: ValueKey(row.id), row: row)
                             else
                               ...switch (row.id) {
@@ -312,9 +338,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                   ],
                                 'top' => <Widget>[
                                     if (ranked.isNotEmpty) ...[
-                                      _Heading(row.label(isEn ? 'Top rated' : 'الأعلى تقييماً'),
+                                      _Heading(row.label(topTitle(ranked)),
                                           action: () => context.push('/search')),
-                                      _Venues(places: ranked, ranked: true)
+                                      _Venues(places: ranked, ranked: hasRatings(ranked))
                                     ],
                                   ],
                                 'areas' => <Widget>[
@@ -343,6 +369,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                   ],
                                 _ => <Widget>[HomeCards(row: row)],
                               },
+                          ],
+                          if (editing) const _HomeTools(),
                           TextButton.icon(
                               onPressed: () => _scroll.animateTo(0,
                                   duration: const Duration(milliseconds: 420), curve: Curves.easeOut),
@@ -470,7 +498,7 @@ class _PlansState extends State<_Plans> {
                   stops.addAll(_planStops(plan, context.read<AppState>()));
                 }
                 final itinerary = _isItinerary(stops);
-                final title = _copy(plan?['title']) ??
+                final title = (plan == null ? null : _text(plan, 'title')) ??
                     (p.area.isEmpty || p.area == 'بغداد' || p.area == 'Baghdad'
                         ? (isEn ? 'Baghdad nights' : 'ليلة ببغداد')
                         : (isEn ? 'An evening in ${p.area}' : 'سهرة في ${p.area}'));
@@ -717,12 +745,12 @@ class _Moods extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final groups = [
-      (isEn ? 'Relax' : 'روقان', places.where((p) => p.category == PlaceCategory.cafe).toList()),
+      (copy('home.moods.cafe'), places.where((p) => p.category == PlaceCategory.cafe).toList()),
       (
-        isEn ? 'Friends' : 'ويّا الربع',
+        copy('home.moods.friends'),
         places.where((p) => p.moods.contains(Mood.youth) || p.category == PlaceCategory.restaurant).toList()
       ),
-      (isEn ? 'Play' : 'حماس', places.where((p) => p.category == PlaceCategory.entertainment).toList())
+      (copy('home.moods.play'), places.where((p) => p.category == PlaceCategory.entertainment).toList())
     ];
     return Padding(
         padding: _edge,
@@ -785,9 +813,7 @@ class _Banner extends StatelessWidget {
                             : (isEn ? 'Still deciding?' : 'بعدك محتار؟')),
                     style: Txt.title2.copyWith(color: ink)),
                 Text(
-                    deals
-                        ? (isEn ? 'Save on your next outing' : 'وفّر بطلعتك الجاية')
-                        : (isEn ? 'Let Outly choose' : 'خلّي Outly يختارلك'),
+                    copy(deals ? 'home.offers.text' : 'home.ask.text'),
                     style: Txt.subhead.copyWith(color: ink)),
                 FilledButton(
                     style: FilledButton.styleFrom(
@@ -807,9 +833,7 @@ class _Banner extends StatelessWidget {
                                       child: OfferCard(offer: o, width: double.infinity))
                               ]));
                     },
-                    child: Text(deals
-                        ? (isEn ? 'See offers →' : 'شوف العروض  ←')
-                        : (isEn ? 'Plan a trip ✦' : 'اقترحلي طلعة ✦')))
+                    child: Text(copy(deals ? 'home.offers.button' : 'home.ask.button')))
               ])),
           Expanded(
               child: FittedBox(

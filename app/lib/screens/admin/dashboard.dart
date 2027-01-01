@@ -7,19 +7,23 @@ import '../../state/app_state.dart';
 import '../../theme/yalla_theme.dart';
 import '../../widgets/yalla_widgets.dart';
 import '../venue/editor.dart';
+import 'edit_mode.dart';
 import 'management.dart';
 import 'provision.dart';
 
 /// Protect direct routes as well as the account menu. Dispose private screen
 /// state immediately when the account or the assigned roles change.
 class WorkspaceGate extends StatelessWidget {
-  const WorkspaceGate({super.key, required this.child, this.admin = false});
+  const WorkspaceGate({super.key, required this.child, this.admin = false, this.orAdmin = false});
   final Widget child;
-  final bool admin;
+
+  /// For admins only; [orAdmin] is for venue staff and admins.
+  final bool admin, orAdmin;
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final allowed = admin ? app.profile?.isAdmin == true : app.memberships.isNotEmpty;
+    final isAdmin = app.profile?.isAdmin == true;
+    final allowed = admin ? isAdmin : app.memberships.isNotEmpty || (orAdmin && isAdmin);
     if (app.signedIn && allowed) {
       final roles = admin ? 'admin' : app.memberships.map((m) => '${m.placeId}:${m.role}').join(',');
       return KeyedSubtree(key: ValueKey((app.viewerId, roles)), child: child);
@@ -101,6 +105,7 @@ class _AppDashboardState extends State<AppDashboard> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     children: [
+                      const TourCard(),
                       ManagementPanel(
                           data: data,
                           retry: reload,

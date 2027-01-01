@@ -17,7 +17,9 @@ import 'package:yalla_netla3/widgets/discovery.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/widgets/yalla_map.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/copy.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
+import 'package:yalla_netla3/screens/admin/edit_mode.dart';
 
 // Venue hours follow local time in Iraq even when the device is abroad.
 DateTime _baghdadNow() => DateTime.now().toUtc().add(const Duration(hours: 3));
@@ -360,7 +362,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               borderRadius: BorderRadius.circular(25),
               onTap: () => _pickArea(app),
               child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  padding: const EdgeInsetsDirectional.only(start: 12, end: 4, top: 12, bottom: 12),
                   child: Row(children: [
                     Icon(Icons.location_on, size: 18, color: AppColors.accentInk),
                     const SizedBox(width: 4),
@@ -373,6 +375,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                                 fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.accentInk))),
                     Icon(Icons.expand_more, size: 18, color: AppColors.accentInk),
                   ]))),
+          const AskButton(compact: true),
         ]));
     return _Frost(
         child: Padding(
@@ -383,11 +386,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const OutlyHeader(),
-                      OutlyTitle(
-                          isEn ? 'Map Discovery' : 'اكتشف الخريطة',
-                          isEn
-                              ? 'Restaurants, cafés, games and sports in Baghdad.'
-                              : 'مطاعم وكافيهات وألعاب ورياضة ببغداد.'),
+                      OutlyTitle(copy('map.title'), copy('map.subtitle')),
+                      const EditTexts('map.'),
                     ])),
               Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: bar),
               if (tiles) ...[
@@ -439,12 +439,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     final groups = <String, List<Place>>{};
     if (discover) {
       for (final p in places) {
-        final title = switch (p.category) {
-          PlaceCategory.restaurant => isEn ? 'Top restaurants' : 'مطاعم تستاهل التجربة',
-          PlaceCategory.cafe => isEn ? 'Coffee stops' : 'كافيهات نقترحها إلك',
-          PlaceCategory.entertainment => isEn ? 'Things to do' : 'طلعات ونشاطات',
-          PlaceCategory.health_beauty => isEn ? 'Health & beauty' : 'صحة وجمال',
-        };
+        final title = copy('map.${p.category.name}');
         (groups[title] ??= []).add(p);
       }
     }

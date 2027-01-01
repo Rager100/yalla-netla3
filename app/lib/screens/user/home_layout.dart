@@ -2,6 +2,13 @@ part of 'explore_screen.dart';
 
 /// Text saved in the dashboard, in English too when `en.dart` knows it.
 String? _copy(Object? value) => value is String && value.trim().isNotEmpty ? tr(value.trim()) : null;
+
+/// A text of a saved row or card. The dashboard writes Arabic in `key` and English in `key_en`.
+String? _text(Map m, String key) {
+  final own = m['${key}_en'];
+  return isEn && own is String && own.trim().isNotEmpty ? own.trim() : _copy(m[key]);
+}
+
 List<Map> _items(Object? value) => value is List ? value.whereType<Map>().toList() : [];
 
 class HomeLayout {
@@ -19,9 +26,11 @@ class HomeLayout {
     'recent',
     'ask'
   ];
-  HomeLayout(Map config)
-      : headline = _copy(config['headline']),
-        searchHint = _copy(config['searchHint']) {
+
+  /// [all] keeps the hidden rows too, for edit mode.
+  HomeLayout(Map config, {bool all = false})
+      : headline = _text(config, 'headline'),
+        searchHint = _text(config, 'searchHint') {
     final seen = <String>{};
     for (final r in [
       ..._items(config['sections']),
@@ -31,10 +40,10 @@ class HomeLayout {
       if (id == null ||
           (!defaults.contains(id) && !id.startsWith('custom-')) ||
           !seen.add(id) ||
-          r['visible'] == false) continue;
+          (r['visible'] == false && !all)) continue;
       final cards = _items(id == 'banners' ? config['banners'] : r['cards']);
       final columns = r['columns'];
-      rows.add(HomeRow(id, _copy(r['title']), columns is int ? columns.clamp(0, 4) : 0, cards));
+      rows.add(HomeRow(id, _text(r, 'title'), columns is int ? columns.clamp(0, 4) : 0, cards, r));
     }
   }
 }
@@ -44,7 +53,11 @@ class HomeRow {
   final String? title;
   final int columns;
   final List<Map> cards;
-  HomeRow(this.id, this.title, this.columns, this.cards);
+
+  /// As it is saved.
+  final Map raw;
+  bool get visible => raw['visible'] != false;
+  HomeRow(this.id, this.title, this.columns, this.cards, [this.raw = const {}]);
   String label(String fallback) => title ?? fallback;
 }
 
@@ -152,10 +165,10 @@ class HomeCards extends StatelessWidget {
           return _Plans(label: row.title, options: places, local: app.places, choice: null, manual: items);
         final ranked = row.id == 'top';
         final title = row
-            .label(ranked ? (isEn ? 'Top rated' : 'الأعلى تقييماً') : (isEn ? 'In Baghdad' : 'أماكن ببغداد'));
+            .label(ranked ? topTitle(places) : (isEn ? 'In Baghdad' : 'أماكن ببغداد'));
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _Heading(title, action: () => _showPlaces(context, title, places)),
-          _Venues(key: ValueKey(row.id), places: places, ranked: ranked, manual: true),
+          _Venues(key: ValueKey(row.id), places: places, ranked: ranked && hasRatings(places), manual: true),
         ]);
       }
     }
@@ -167,10 +180,10 @@ class HomeCards extends StatelessWidget {
       if (p == null && (id != null || row.id != 'banners')) continue;
       final stops = _planStops(c, app);
       final itinerary = _isItinerary(stops);
-      final title = _copy(c['title']) ?? p?.name ?? '';
+      final title = _text(c, 'title') ?? p?.name ?? '';
       final image = _copy(c['image']);
       final compact = row.columns >= 3;
-      final subtitle = _copy(c['subtitle']) ??
+      final subtitle = _text(c, 'subtitle') ??
           [
             if (p != null && title != p.name) p.name,
             if (stops.length > 1) stops[1].place.name,
@@ -212,7 +225,7 @@ class HomeCards extends StatelessWidget {
                           if (p != null)
                             Text(
                                 [
-                                  _copy(c['action']) ??
+                                  _text(c, 'action') ??
                                       (itinerary
                                           ? (isEn ? 'View plan' : 'شوف الخطة')
                                           : (isEn ? 'View venue' : 'شوف المكان')),

@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 
 import 'package:yalla_netla3/models/models.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
+import 'package:yalla_netla3/screens/admin/edit_mode.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
@@ -295,7 +296,9 @@ class PlaceImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // No photo yet: warm frosted paper with a breath of the venue's colour.
-    final base = Color.alphaBlend((fallback ?? AppColors.fill).withValues(alpha: 0.16), AppColors.fill);
+    final base = AppColors.isDark
+        ? Color.alphaBlend((fallback ?? AppColors.fill).withValues(alpha: 0.10), const Color(0xff14234f))
+        : Color.alphaBlend((fallback ?? AppColors.fill).withValues(alpha: 0.16), AppColors.fill);
     final placeholder = DecoratedBox(
         decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [
@@ -441,6 +444,7 @@ class HeartButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.select<AppState, bool>((a) => a.editing)) return EditPlaceButton(place);
     final fav = context.watch<AppState>().favorites.contains(place.id);
     final label = fav ? trf('شيل {0} من المحفوظات', [(place.name)]) : trf('احفظ {0}', [(place.name)]);
     Future<void> toggle() async {
@@ -690,6 +694,7 @@ class PlaceRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (context.select<AppState, bool>((a) => a.editing)) EditPlaceButton(place),
           ],
         ),
       ),
@@ -707,7 +712,8 @@ Color openStatusColor(OpenState s) => switch (s) {
 /// "مفتوح · يسد 12 بالليل" (green), "يسد بعد 40 دقيقة" (amber), "سادّ · يفتح…" (red).
 /// The words carry the meaning; colour only repeats it.
 class OpenStatusText extends StatelessWidget {
-  const OpenStatusText(this.place, {super.key, this.size = 13});
+  const OpenStatusText(this.place, {super.key, this.size = 13, this.color});
+  final Color? color;
   final Place place;
   final double size;
 
@@ -719,7 +725,7 @@ class OpenStatusText extends StatelessWidget {
       s.label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: openStatusColor(s.state)),
+      style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: color ?? openStatusColor(s.state)),
     );
   }
 }
@@ -1095,10 +1101,10 @@ class Avatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.accentTint),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xffe4f58a)),
       child: Text(
         name.isEmpty ? tr('؟') : name.characters.first,
-        style: TextStyle(fontSize: size * 0.42, fontWeight: FontWeight.w700, color: AppColors.accentInk),
+        style: TextStyle(fontSize: size * 0.42, fontWeight: FontWeight.w700, color: const Color(0xff001a78)),
       ),
     );
   }

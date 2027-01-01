@@ -312,7 +312,7 @@ class LevelsScreen extends StatelessWidget {
                 title: Row(
                   children: [
                     Flexible(child: Text(l.title, style: const TextStyle(fontWeight: FontWeight.w600))),
-                    if (app.signedIn && l == current) ...[
+                    if (app.signedIn && l.min == current.min) ...[
                       const SizedBox(width: 8),
                       _Pill(tr('مستواك')),
                     ],

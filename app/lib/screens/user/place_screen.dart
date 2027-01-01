@@ -12,6 +12,8 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/screens/admin/edit_mode.dart';
+import 'package:yalla_netla3/screens/owner/owner_screen.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/app_icons.dart';
@@ -114,6 +116,7 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final place = app.placeById(widget.placeId);
+    final editing = app.editing;
 
     if (place == null) {
       return Scaffold(
@@ -230,6 +233,7 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
                   delegate: SliverChildListDelegate([
                 if (_tab != 1) ...[
                   Text(place.name, style: Txt.largeTitle.copyWith(fontSize: 32)),
+                  PlaceTools(place),
                   const SizedBox(height: 4),
                   Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     Tappable(
@@ -361,11 +365,24 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
                         padding: const EdgeInsets.only(top: 12),
                         child: PlaceImage(url: url, fallback: place.color, height: 220, radius: 22))
                 ],
-                if (_tab == 3) _menuTab(place),
+                if (_tab == 3) _menuTab(place, editing),
                 if (_tab == 0) ...[
                   for (final o in offers) ...[
                     const SizedBox(height: 16),
                     _OfferStrip(offer: o),
+                    if (editing)
+                      Wrap(spacing: 8, children: [
+                        EditPill(isEn ? 'Edit offer' : 'عدّل العرض', () => editOffer(context, place, o)),
+                        EditPill(tr('وقّف العرض'), () => stopOffer(context, o),
+                            icon: AppIcons.trash, danger: true),
+                      ]),
+                  ],
+                  if (editing) ...[
+                    const SizedBox(height: 12),
+                    Wrap(spacing: 8, children: [
+                      EditPill(tr('عرض جديد'), () => editOffer(context, place), icon: AppIcons.plus),
+                      EditPill(tr('فعالية جديدة'), () => editEvent(context, place), icon: AppIcons.plus),
+                    ]),
                   ],
                   if (place.amenities.isNotEmpty) ...[
                     _Heading(isEn ? 'Amenities' : tr('الخدمات')),
@@ -429,8 +446,15 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
                   ],
                   if (events.isNotEmpty) ...[
                     _Heading(tr('فعاليات جاية')),
-                    for (final e in events)
+                    for (final e in events) ...[
                       Padding(padding: const EdgeInsets.only(bottom: 10), child: EventCard(event: e)),
+                      if (editing)
+                        Wrap(spacing: 8, children: [
+                          EditPill(isEn ? 'Edit event' : 'عدّل الفعالية', () => editEvent(context, place, e)),
+                          EditPill(tr('احذف الفعالية'), () => removeEvent(context, e),
+                              icon: AppIcons.trash, danger: true),
+                        ]),
+                    ],
                   ],
                   if (place.moods.isNotEmpty) ...[
                     _Heading(tr('عن المكان')),
@@ -500,24 +524,35 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
     }
   }
 
-  Widget _menuTab(Place place) => FutureBuilder<List<MenuItem>>(
+  void _reloadMenu() => setState(() => _menu = repoOf(context).menu(widget.placeId));
+
+  Widget _menuTab(Place place, bool editing) => FutureBuilder<List<MenuItem>>(
       future: _menu,
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
           return const Padding(padding: EdgeInsets.all(28), child: CupertinoActivityIndicator());
         }
         final items = (snap.data ?? const <MenuItem>[]).where((i) => i.available).toList();
+        final add = Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: EditPill(tr('أكلة جديدة'), () async {
+              if (await editMenuItem(context, place, items) && mounted) _reloadMenu();
+            }, icon: AppIcons.plus));
         if (items.isEmpty) {
           return Padding(
               padding: const EdgeInsets.only(top: 14),
-              child: EmptyNote(isEn ? 'This place hasn’t posted a menu yet.' : 'المكان ما نزّل المنيو بعد.',
-                  icon: Icons.restaurant_menu_rounded));
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                EmptyNote(isEn ? 'This place hasn’t posted a menu yet.' : 'المكان ما نزّل المنيو بعد.',
+                    icon: Icons.restaurant_menu_rounded),
+                if (editing) add,
+              ]));
         }
         final groups = <String, List<MenuItem>>{};
         for (final i in items) {
           (groups[i.section] ??= []).add(i);
         }
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (editing) ...[const SizedBox(height: 10), add],
           if (items.length > 8) ...[
             const SizedBox(height: 14),
             OutlinedButton.icon(
@@ -530,7 +565,21 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
             Container(
                 decoration: glassBox(),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                child: Column(children: [for (final i in g.value) MenuRow(item: i)])),
+                child: Column(children: [
+                  for (final i in g.value)
+                    MenuRow(
+                        item: i,
+                        onEdit: !editing
+                            ? null
+                            : () async {
+                                if (await editMenuItem(context, place, items, i) && mounted) _reloadMenu();
+                              },
+                        onDelete: !editing
+                            ? null
+                            : () async {
+                                if (await removeMenuItem(context, i) && mounted) _reloadMenu();
+                              })
+                ])),
           ],
           const SizedBox(height: 12),
           Text(
@@ -541,6 +590,22 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
               textAlign: TextAlign.center),
         ]);
       });
+
+  Future<void> _deleteReview(Review r) async {
+    if (!await confirmDestructive(context,
+        title: isEn ? 'Delete ${r.authorName}’s review?' : 'تمسح تقييم ${r.authorName}؟',
+        message: isEn ? 'It cannot be brought back.' : 'ما يرجع بعدين.',
+        action: isEn ? 'Delete' : 'امسحه')) return;
+    if (!mounted) return;
+    try {
+      await repoOf(context).adminDeleteReview(r.id);
+      if (!mounted) return;
+      reloadReviews();
+      await context.read<AppState>().refreshPlaces();
+    } catch (e) {
+      if (mounted) toastError(context, e);
+    }
+  }
 
   Future<void> _pickStars() async {
     final picked = await showAppSheet<int>(context,
@@ -670,7 +735,17 @@ class _PlaceScreenState extends State<PlaceScreen> with RefreshReviews<PlaceScre
           _Heading('${isEn ? "Reviews" : "التقييمات"} (${filtered.length})'),
           if (filtered.isEmpty)
             Text(isEn ? 'No reviews match this filter.' : 'ماكو تقييمات بهالتصفية.', style: Txt.secondary),
-          for (final r in shown) _ReviewTile(review: r),
+          for (final r in shown) ...[
+            _ReviewTile(review: r),
+            if (context.read<AppState>().editing)
+              Wrap(spacing: 8, children: [
+                EditPill(isEn ? 'Reply as the venue' : 'رد باسم المكان', () async {
+                  if (await replyTo(context, r) && mounted) reloadReviews();
+                }),
+                EditPill(isEn ? 'Delete review' : 'امسح التقييم', () => _deleteReview(r),
+                    icon: AppIcons.trash, danger: true),
+              ]),
+          ],
           if (filtered.length > 3)
             Align(
                 alignment: AlignmentDirectional.centerStart,
@@ -760,8 +835,14 @@ class _OpenPill extends StatelessWidget {
     return Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
         decoration: glassBox(
-            radius: 20, color: open ? AppColors.accentTint : AppColors.glassTile, lifted: false),
-        child: OpenStatusText(place));
+            radius: 20,
+            color: !open
+                ? AppColors.glassTile
+                : AppColors.isDark
+                    ? const Color(0xffe4f58a)
+                    : AppColors.accentTint,
+            lifted: false),
+        child: OpenStatusText(place, color: open && AppColors.isDark ? const Color(0xff111a10) : null));
   }
 }
 
@@ -1248,7 +1329,8 @@ class _BookBar extends StatelessWidget {
                     if (ok == true && context.mounted)
                       toast(context, tr('انرسل طلب الحجز. تابعه من حسابي ← حجوزاتي'));
                   },
-                  label: Text(tr('احجز طاولة · ببلاش'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: Text('${bookingTitle(place)} · ${isEn ? 'free' : 'ببلاش'}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
             ],

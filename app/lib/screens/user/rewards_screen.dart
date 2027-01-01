@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:yalla_netla3/l10n/copy.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
 import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/screens/admin/edit_mode.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/app_icons.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
@@ -34,12 +36,8 @@ class RewardsScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const OutlyHeader(),
-                OutlyTitle(
-                    isEn ? 'Rewards & Membership' : 'المكافآت والعضوية',
-                    isEn
-                        ? 'Earn points, unlock exclusive benefits, and get more from Outly.'
-                        : 'اجمع نقاط، افتح مزايا خاصة، واستفاد أكثر ويا Outly.',
-                    size: 28),
+                OutlyTitle(copy('rewards.title'), copy('rewards.subtitle'), size: 28),
+                const EditTexts('rewards.', more: 'level.'),
               ])),
           if (loading && app.profileError != null)
             ErrorRetry(message: app.profileError!, onRetry: app.refreshProfile)
@@ -47,13 +45,13 @@ class RewardsScreen extends StatelessWidget {
             const Padding(padding: EdgeInsets.all(48), child: CupertinoActivityIndicator())
           else
             PointsSummary(points, member: app.signedIn),
-          _Heading(isEn ? 'How to Earn Points' : 'شلون تجمع نقاط',
+          _Heading(copy('rewards.earn'),
               action: isEn ? 'View All Ways' : 'كل الطرق', onTap: () => _showWays(context)),
           _Tiles(count: 4, gap: 8, minWidth: 82, children: [for (final w in _ways.take(4)) _WayCard(w)]),
-          _Heading(isEn ? 'Redeem Your Points' : 'استفاد من نقاطك',
+          _Heading(copy('rewards.redeem'),
               action: isEn ? 'See All Rewards' : 'كل المكافآت', onTap: () => _showPerks(context, perks)),
           _Tiles(count: 3, gap: 7, minWidth: 108, children: [for (final p in perks.take(3)) _PerkCard(p)]),
-          _Heading(isEn ? 'Membership Tiers' : 'مستويات العضوية',
+          _Heading(copy('rewards.tiers'),
               action: isEn ? 'Compare Benefits' : 'قارن المزايا', onTap: () => context.push('/rewards/levels')),
           _Tiles(count: 4, gap: 8, minWidth: 84, children: [
             for (var i = 0; i < levels.length; i++)
@@ -403,14 +401,14 @@ List<_Perk> _perks(BuildContext context, AppState app) => [
             tint: null,
             open: () => context.push('/place/${o.placeId}')
           ),
-      for (final (level, icon, file, tint, title) in [
-        (1, AppIcons.ticket_line, 'cafe', 0xff231a14, isEn ? '10% Off at\nSelected Places' : 'خصم 10%\nبأماكن مختارة'),
-        (3, AppIcons.racquet, 'padel', 0xff0a2348, isEn ? 'Invites to\nNew Openings' : 'دعوات\nالافتتاحات'),
-        (2, AppIcons.calendar_check, 'table', 0xff24160d, isEn ? '15% Off & Early\nBooking Access' : 'خصم 15%\nوحجز أولوية'),
+      for (final (level, icon, file, tint) in const [
+        (1, AppIcons.ticket_line, 'cafe', 0xff231a14),
+        (3, AppIcons.racquet, 'padel', 0xff0a2348),
+        (2, AppIcons.calendar_check, 'table', 0xff24160d),
       ])
         (
           icon: icon,
-          title: title,
+          title: copy('rewards.perk$level'),
           points: levels[level].min,
           photo: Image.asset('assets/perks/$file.webp', fit: BoxFit.cover),
           tint: Color(tint),
@@ -523,19 +521,7 @@ class _TierCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (text, gives) = isEn
-        ? const [
-            ('Get started with Outly rewards.', 'Earn points'),
-            ('More rewards and partner perks.', 'All Member benefits\n+ extra rewards'),
-            ('Elevated perks and priority access.', 'All Explorer benefits\n+ early access'),
-            ('The full Outly experience with premium privileges.', 'All Pro benefits\n+ VIP experiences'),
-          ][index]
-        : const [
-            ('بداية المكافآت\nويا Outly.', 'تجمع نقاط'),
-            ('مكافآت أكثر\nوعروض الشركاء.', 'كل مزايا العضو\n+ مكافآت أكثر'),
-            ('مزايا أعلى\nوأولوية بالحجز.', 'كل مزايا المستكشف\n+ حجز أولوية'),
-            ('تجربة Outly الكاملة\nبمزايا خاصة.', 'كل مزايا الخبير\n+ دعوات خاصة'),
-          ][index];
+    final text = copy('level.$index.about'), gives = copy('level.$index.gives');
     final ink = AppColors.label;
     return Tappable(
         label: levels[index].title,

@@ -76,14 +76,27 @@ class _InviteFormState extends State<_InviteForm> {
           style: Txt.secondary),
       if (mine != null) ...[
         const SizedBox(height: 14),
-        Container(
+        Tappable(
+            label: isEn ? 'Copy my code $mine' : 'انسخ كودي $mine',
+            onTap: () async {
+              await Clipboard.setData(ClipboardData(text: mine));
+              HapticFeedback.lightImpact();
+              if (context.mounted) toast(context, isEn ? 'Code copied' : 'انتسخ الكود');
+            },
+            child: Container(
             padding: const EdgeInsets.symmetric(vertical: 14),
             decoration: glassBox(radius: 16, color: AppColors.glassTile, lifted: false),
-            child: Text(mine,
-                textAlign: TextAlign.center,
-                textDirection: TextDirection.ltr,
-                style: TextStyle(
-                    fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: 6, color: AppColors.label))),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(mine,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                      fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: 6, color: AppColors.label)),
+              const SizedBox(width: 12),
+              Icon(AppIcons.doc_on_doc, size: 20, color: AppColors.accentInk),
+              const SizedBox(width: 5),
+              Text(isEn ? 'Copy' : 'انسخ',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.accentInk)),
+            ]))),
         const SizedBox(height: 12),
         FilledButton.icon(
             onPressed: () => _share(mine),
@@ -129,10 +142,12 @@ class _InviteFormState extends State<_InviteForm> {
                     onSubmitted: (_) => _use(),
                     decoration: InputDecoration(
                         hintText: isEn ? 'Friend’s code' : 'كود صديقك', counterText: '', errorText: _error)),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                    onPressed: _busy || _code.text.trim().length != 6 ? null : _use,
-                    child: Text(isEn ? 'Save code' : 'احفظ الكود')),
+                // Only once the code is complete, so the sheet has one clear button before that.
+                if (_code.text.trim().length == 6) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                      onPressed: _busy ? null : _use, child: Text(isEn ? 'Save code' : 'احفظ الكود')),
+                ],
               ],
             ]);
           }),

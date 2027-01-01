@@ -10,6 +10,10 @@ import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
 
 class _Session extends ChangeNotifier implements AppState {
+  @override
+  bool get touring => false;
+  @override
+  bool get editing => false;
   bool admin = false;
   @override
   Future<void> refreshPlaces() async {}

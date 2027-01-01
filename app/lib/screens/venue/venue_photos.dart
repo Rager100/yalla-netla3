@@ -7,6 +7,38 @@ import '../../services/supabase_service.dart';
 import '../../theme/yalla_theme.dart';
 import '../../widgets/yalla_widgets.dart';
 
+/// A photo from the library as PNG, or null when nothing was chosen.
+Future<Uint8List?> pickPicture() async {
+  final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 85,
+      requestFullMetadata: false);
+  if (file == null) return null;
+  if (await file.length() > 10 * 1024 * 1024) throw const FormatException();
+  final bytes = await file.readAsBytes();
+  // Decode and re-encode so uploaded files contain pixels only, without EXIF location.
+  final codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromUint8List(bytes),
+      getTargetSize: (w, h) => w >= h
+          ? ui.TargetImageSize(width: w.clamp(1, 1600))
+          : ui.TargetImageSize(height: h.clamp(1, 1600)));
+  final ui.FrameInfo frame;
+  try {
+    frame = await codec.getNextFrame();
+  } finally {
+    codec.dispose();
+  }
+  final ByteData? png;
+  try {
+    png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+  } finally {
+    frame.image.dispose();
+  }
+  return png?.buffer.asUint8List();
+}
+
 class VenuePhotos extends StatefulWidget {
   const VenuePhotos(
       {super.key,
@@ -30,36 +62,10 @@ class _VenuePhotosState extends State<VenuePhotos> {
       error = null;
     });
     try {
-      final file = await ImagePicker().pickImage(
-          source: ImageSource.gallery,
-          maxWidth: 1600,
-          maxHeight: 1600,
-          imageQuality: 85,
-          requestFullMetadata: false);
-      if (file == null || !mounted) return;
-      if (await file.length() > 10 * 1024 * 1024) throw const FormatException();
-      final bytes = await file.readAsBytes();
-      // Decode and re-encode so uploaded files contain pixels only, without EXIF location.
-      final codec = await ui.instantiateImageCodecWithSize(
-          await ui.ImmutableBuffer.fromUint8List(bytes),
-          getTargetSize: (w, h) => w >= h
-              ? ui.TargetImageSize(width: w.clamp(1, 1600))
-              : ui.TargetImageSize(height: h.clamp(1, 1600)));
-      final ui.FrameInfo frame;
-      try {
-        frame = await codec.getNextFrame();
-      } finally {
-        codec.dispose();
-      }
-      final ByteData? png;
-      try {
-        png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
-      } finally {
-        frame.image.dispose();
-      }
+      final png = await pickPicture();
       if (!mounted || png == null) return;
       widget.onChanged(
-          [...widget.photos, VenuePhoto.added(png.buffer.asUint8List())]);
+          [...widget.photos, VenuePhoto.added(png)]);
     } catch (_) {
       if (mounted)
         setState(() => error = isEn

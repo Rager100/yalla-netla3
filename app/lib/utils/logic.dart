@@ -1,4 +1,5 @@
 import 'package:yalla_netla3/models/models.dart';
+import 'package:yalla_netla3/l10n/copy.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
 
 /// Points rules. They mirror the `reviews_after_insert` trigger in Supabase,
@@ -49,10 +50,8 @@ class Level {
 }
 
 List<Level> get levels => [
-  Level(0, tr('عضو'), tr('تجمع نقاط من كل تقييم وصورة وفيديو')),
-  Level(250, tr('مستكشف'), tr('خصم 10% بأماكن مختارة')),
-  Level(500, tr('خبير طلعات'), tr('خصم 15% وحجز أولوية')),
-  Level(1000, tr('سفير Outly'), tr('دعوات لافتتاحات الأماكن الجديدة')),
+  for (final (i, min) in const [0, 250, 500, 1000].indexed)
+    Level(min, copy('level.$i.title'), copy('level.$i.perk')),
 ];
 
 Level levelFor(int points) => levels.lastWhere((l) => points >= l.min);

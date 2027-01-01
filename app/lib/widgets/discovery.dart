@@ -7,6 +7,7 @@ import '../l10n/tr.dart';
 import '../models/models.dart';
 import '../theme/app_icons.dart';
 import '../theme/yalla_theme.dart';
+import '../screens/admin/edit_mode.dart';
 import '../state/app_state.dart';
 import 'yalla_widgets.dart';
 
@@ -116,6 +117,7 @@ class VenueSave extends StatelessWidget {
   final bool bookmark, overlay;
   @override
   Widget build(BuildContext context) {
+    if (context.select<AppState, bool>((app) => app.editing)) return EditPlaceButton(place);
     final fav = context.select<AppState, bool>((app) => app.favorites.contains(place.id));
     return IconButton(
         tooltip: isEn ? (fav ? 'Unsave' : 'Save') : (fav ? 'إزالة من المحفوظات' : 'حفظ'),

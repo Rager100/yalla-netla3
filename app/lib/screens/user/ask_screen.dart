@@ -16,7 +16,9 @@ import 'package:yalla_netla3/theme/yalla_theme.dart';
 import 'package:yalla_netla3/utils/logic.dart';
 import 'package:yalla_netla3/widgets/yalla_sheets.dart';
 import 'package:yalla_netla3/widgets/yalla_widgets.dart';
+import 'package:yalla_netla3/l10n/copy.dart';
 import 'package:yalla_netla3/l10n/tr.dart';
+import 'package:yalla_netla3/screens/admin/edit_mode.dart';
 
 class _Msg {
   _Msg.user(this.text)
@@ -38,10 +40,10 @@ class _Msg {
 }
 
 List<(IconData, String)> get _suggestions => [
-      (Icons.local_cafe_outlined, tr('اريد كافيه هادي بيه واي فاي ومفتوح هسة')),
-      (Icons.sports_soccer, tr('وين أشوف المباراة؟')),
-      (Icons.restaurant_outlined, tr('عشاء عائلي بالكرادة بيه باركينگ')),
-      (Icons.people_outline, tr('مكان رخيص للربع بيه أرگيلة')),
+      (Icons.local_cafe_outlined, copy('ask.s1')),
+      (Icons.sports_soccer, copy('ask.s2')),
+      (Icons.restaurant_outlined, copy('ask.s3')),
+      (Icons.people_outline, copy('ask.s4')),
     ];
 
 /// "اسأل Outly": plain-language search. Uses Claude through the `ask`
@@ -57,7 +59,7 @@ class _AskScreenState extends State<AskScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final List<_Msg> _msgs = [
-    _Msg.bot(tr('هلا! گلّي شنو تدوّر عليه: نوع المكان، المنطقة، وشنو يهمك (واي فاي، عوائل، مفتوح هسة…).')),
+    _Msg.bot(copy('ask.hello')),
   ];
   final _last = GlobalKey();
   bool _thinking = false;
@@ -272,11 +274,8 @@ class _AskScreenState extends State<AskScreen> {
                   keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                   children: [
-                    OutlyTitle(
-                        isEn ? 'Ask Outly' : 'اسأل Outly',
-                        isEn
-                            ? 'Personalized recommendations in Baghdad — cafés, restaurants, activities, and more.'
-                            : 'اقتراحات تناسبك ببغداد، من كافيهات ومطاعم إلى فعاليات وأكثر.'),
+                    OutlyTitle(copy('ask.title'), copy('ask.subtitle')),
+                    const EditTexts('ask.'),
                     SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(children: [

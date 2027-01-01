@@ -286,7 +286,7 @@ class _Challenge extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progress / monthlyGoal,
                 minHeight: 8,
-                backgroundColor: AppColors.fillStrong,
+                backgroundColor: AppColors.isDark ? const Color(0x33ffffff) : AppColors.fillStrong,
                 color: AppColors.accentInk,
               ),
             ),
