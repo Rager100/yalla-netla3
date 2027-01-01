@@ -46,7 +46,7 @@ class _VenueFormState extends State<_VenueForm> {
   late final _phone = TextEditingController(text: p.phone ?? '');
   late final _whatsapp = TextEditingController(text: p.whatsapp ?? '');
   late PlaceCategory _category = p.category;
-  late int _priceLevel = p.priceLevel.clamp(1, 3);
+  late int _priceLevel = p.priceLevel.clamp(0, 3);
   late final Set<Mood> _moods = {...p.moods};
   late final Set<Amenity> _amenities = {...p.amenities};
   late final Map<int, (String, String)> _hours = {...p.hours};
@@ -182,7 +182,7 @@ class _VenueFormState extends State<_VenueForm> {
         FieldLabel(tr('مستوى الأسعار')),
         Wrap(spacing: 8, children: [
           for (final level in [1, 2, 3])
-            PillChip(label: r'$' * level, active: _priceLevel == level, onTap: () => setState(() => _priceLevel = level)),
+            PillChip(label: r'$' * level, active: _priceLevel == level, onTap: () => setState(() => _priceLevel = _priceLevel == level ? 0 : level)),
         ]),
         _field(tr('معدل صرف الشخص بالدينار'), _price, hint: '12500', keyboard: TextInputType.number, ltr: true),
 

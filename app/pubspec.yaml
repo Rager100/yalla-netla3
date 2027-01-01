@@ -44,7 +44,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/home/
     - assets/perks/
     - tool/icons/launch.png
   fonts:

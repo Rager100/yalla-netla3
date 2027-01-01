@@ -14,6 +14,26 @@ Template:
 
 ---
 
+## 2027-01-01 · Claude · Full walk-through, only real content, Mulino added
+- Done (owner: "remove everything fake" and a full user test):
+  - Fixed: a link from one venue to another kept the first venue's reviews and menu; photos were a
+    grey box on Ask cards (infinite width); "99 Grill" read "Grill 99" in Arabic text.
+  - Removed: invented plan times (19:00/21:00), the stock river picture on venues without photos,
+    guessed `$` levels, the "win 15%" monthly prize, the home offers row while no offer is live
+    (edit mode still shows it, with the reason). App Store pictures are real screens now.
+  - `supabase/tests/journey.sql`: guest and owner from sign-up to account deletion.
+  - `20261221100000_admin_panel.sql` was live but missing from the repository; recovered.
+- Database changes: `20270101150000_real_content_only.sql`, applied live. Nullable
+  `places.price_level`, five sample venues deleted, wrong "Karrada" home card removed, Mulino
+  (Yarmouk) added, "verified visit" now needs a marked arrival. Backups: `private.backup_20270101_*`
+  and `private.backup_20261220_demo_*`.
+- Not done / next: `idara/` changes (price "not set", no stock picture) need publishing to
+  outly-idara. Live sign-in was not used for the test: rules were tested on a local database and
+  the signed-in screens with a stand-in session.
+- Watch out: `rooftop-zayouna` is the last sample venue, kept for App Review's owner account. It is
+  hidden, so that account's dashboard is empty until it is switched on for the review. The reward
+  perks (10%, 15%, invitations) still have no venue agreement behind them.
+
 ## 2027-01-01 · ChatGPT · Search-only map and center Ask tab
 - Done: Map search floats by itself. The draggable results panel owns Discover, Saved,
   venue categories, area and contextual filters. Ask is tab 3 of 5 with its own navigator.

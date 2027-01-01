@@ -162,6 +162,7 @@ class Place {
   final Map<String, int> likedCounts;
   final Map<String, int> dislikedCounts;
 
+  /// Empty while nobody has said how expensive the place is.
   String get price => r'$' * priceLevel;
 
   /// Photos to show, cover first.
@@ -173,13 +174,17 @@ class Place {
 
   bool get hasLocation => lat != null && lng != null;
 
+  /// "99 Grill" reads "Grill 99" in Arabic text unless it starts with a left-to-right mark.
+  static String _readable(String name) =>
+      RegExp(r'^\d[^\u0600-\u06FF]*[A-Za-z][^\u0600-\u06FF]*$').hasMatch(name) ? '\u200E$name' : name;
+
   factory Place.fromJson(Map<String, dynamic> j) => Place(
         id: j['id'] as String,
-        name: j['name'] as String,
+        name: _readable(j['name'] as String),
         area: j['area'] as String,
         category: PlaceCategory.parse(j['category'] as String),
         typeLabel: j['type_label'] as String,
-        priceLevel: (j['price_level'] as num?)?.toInt() ?? 2,
+        priceLevel: (j['price_level'] as num?)?.toInt() ?? 0,
         openUntil: j['open_until'] as String?,
         rating: (j['rating'] as num?)?.toDouble() ?? 0,
         reviewCount: (j['review_count'] as num?)?.toInt() ?? 0,

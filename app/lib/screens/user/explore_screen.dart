@@ -287,7 +287,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                   last: i == layout.rows.length - 1),
                             if (!row.visible)
                               const SizedBox.shrink()
-                            else if (row.cards.isNotEmpty)
+                            else if (row.cards.isNotEmpty &&
+                                (row.id != 'offers' || app.editing || _hasLiveOffer(row, app)))
                               HomeCards(key: ValueKey(row.id), row: row)
                             else
                               ...switch (row.id) {
@@ -491,8 +492,8 @@ class _PlansState extends State<_Plans> {
                 if (plan == null) {
                   final second =
                       others.where((v) => v.category == PlaceCategory.cafe).firstOrNull ?? others.firstOrNull;
-                  stops.add(_PlanStop(p, time: '19:00'));
-                  if (second != null) stops.add(_PlanStop(second, time: '21:00'));
+                  stops.add(_PlanStop(p));
+                  if (second != null) stops.add(_PlanStop(second));
                 } else {
                   stops.addAll(_planStops(plan, context.read<AppState>()));
                 }
@@ -511,10 +512,7 @@ class _PlansState extends State<_Plans> {
                             clipBehavior: Clip.antiAlias,
                             color: AppColors.accent,
                             child: Stack(fit: StackFit.expand, children: [
-                              if ((plan == null && i == 0 && widget.choice == null) || p.photos.isEmpty)
-                                Image.asset('assets/home/tigris.webp', fit: BoxFit.cover)
-                              else
-                                _Photo(p),
+                              _Photo(p),
                               _shade,
                               PositionedDirectional(
                                   top: 12,

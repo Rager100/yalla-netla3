@@ -378,7 +378,7 @@ export function homeEditor(names){
     if(preview&&(c.visible===false||c.active===false||(!p&&(r.id!=='banners'||c.place_id))))return null;
     const title=c.title?.trim()||(hero?(p?.area?'سهرة في '+p.area:'ليلة ببغداد'):p?.name)||'مكان غير متاح';
     const subtitle=c.subtitle?.trim()||[title!==p?.name&&p?.name,next?.name].filter(Boolean).join(' · ');
-    const image=c.image||(hero&&(!art(p)||(i===0&&auto(r)))?'/tigris.webp':art(p));
+    const image=c.image||art(p);
     const face=button([
       portrait(p,image),
       native&&r.id==='top'&&h('span',{class:'hc-rank'},String(i+1)),

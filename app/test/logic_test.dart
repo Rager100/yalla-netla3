@@ -139,6 +139,11 @@ void main() {
       });
       expect(p.category, PlaceCategory.restaurant);
       expect(p.price, r'$$');
+      Place named(String name) =>
+          Place.fromJson({'id': 'x', 'name': name, 'area': 'زيونة', 'category': 'restaurant', 'type_label': 'مطعم'});
+      expect(named('99 Grill').name, '\u200E99 Grill', reason: 'keeps its order in Arabic text');
+      expect(named('مطعم 99').name, 'مطعم 99');
+      expect(named('Nara').price, '', reason: 'an unknown price level shows nothing');
       expect(p.moods, [Mood.family]);
       expect(p.color, const Color(0xFFB5654A));
       expect(p.mapX, 31.0);

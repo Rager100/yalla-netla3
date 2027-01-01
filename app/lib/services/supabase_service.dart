@@ -347,7 +347,7 @@ class Repository {
     try {
       return await _db.rpc('admin_add_place', params: {
         'p_name': name, 'p_area': area, 'p_category': category.name,
-        'p_lat': lat, 'p_lng': lng, 'p_price': price, 'p_phone': phone,
+        'p_lat': lat, 'p_lng': lng, 'p_price': price <= 0 ? null : price, 'p_phone': phone,
       }) as String;
     } on PostgrestException catch (e) {
       if (e.code == '23505') throw StateError('duplicate venue');
@@ -458,11 +458,11 @@ class Repository {
         if (amenities != null) 'amenities': [for (final a in amenities) a.name],
         if (wifiMbps != null) 'wifi_mbps': wifiMbps <= 0 ? null : wifiMbps,
         if (pricePerPerson != null) 'price_per_person': pricePerPerson <= 0 ? null : pricePerPerson,
-        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        if (name != null && name.trim().isNotEmpty) 'name': name.replaceAll('\u200E', '').trim(),
         if (area != null && area.trim().isNotEmpty) 'area': area.trim(),
         if (category != null) 'category': category.name,
         if (typeLabel != null && typeLabel.trim().isNotEmpty) 'type_label': typeLabel.trim(),
-        if (priceLevel != null) 'price_level': priceLevel.clamp(1, 3),
+        if (priceLevel != null) 'price_level': priceLevel <= 0 ? null : priceLevel.clamp(1, 3),
         if (tags != null) 'tags': [for (final t in tags) if (t.trim().isNotEmpty) t.trim()],
         if (moods != null) 'moods': [for (final m in moods) m.name],
         if (lat != null) 'lat': lat,

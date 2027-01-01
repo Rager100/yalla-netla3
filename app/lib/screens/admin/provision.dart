@@ -92,7 +92,7 @@ class _NewVenueFormState extends State<NewVenueForm> {
   final form = GlobalKey<FormState>();
   String name = '', area = '', phone = '';
   PlaceCategory category = PlaceCategory.restaurant;
-  int price = 2;
+  int price = 0;
   LatLng? location;
   String? error;
   bool busy = false;
@@ -157,11 +157,13 @@ class _NewVenueFormState extends State<NewVenueForm> {
             initialValue: price,
             decoration: InputDecoration(labelText: isEn ? 'Price level' : 'مستوى الأسعار'),
             items: [
-              for (int i = 1; i <= 3; i++)
+              for (int i = 0; i <= 3; i++)
                 DropdownMenuItem(
                     value: i,
                     child: Text(
-                        (isEn ? ['Budget', 'Moderate', 'Premium'] : ['اقتصادي', 'متوسط', 'مرتفع'])[i - 1]))
+                        (isEn
+                        ? ['Not set', 'Budget', 'Moderate', 'Premium']
+                        : ['غير محدد', 'اقتصادي', 'متوسط', 'مرتفع'])[i]))
             ],
             onChanged: (v) => price = v!),
         const SizedBox(height: 12),

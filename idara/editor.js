@@ -22,7 +22,7 @@ async function mapStyle() {
 let rtl = false;
 
 export function placeEditor(place) {
-  const v = place ? structuredClone(place) : { name: '', area: '', category: 'restaurant', type_label: '', price_level: 2, tags: [], moods: [], amenities: [], hours: {}, gallery: [], featured: false, is_active: false, lat: null, lng: null };
+  const v = place ? structuredClone(place) : { name: '', area: '', category: 'restaurant', type_label: '', price_level: null, tags: [], moods: [], amenities: [], hours: {}, gallery: [], featured: false, is_active: false, lat: null, lng: null };
   if (!v.gallery.length && v.cover_url) v.gallery = [v.cover_url];
   const before = JSON.stringify(v);
   const text = (k, p) => h('input', { value: v[k] ?? '', ...p, oninput: e => v[k] = e.target.value });
@@ -130,7 +130,7 @@ export function placeEditor(place) {
     h('div', { class: 'card' }, h('h2', null, 'المعلومات'), field('الاسم', text('name', { maxLength: 100 })), field('المنطقة', text('area', { maxLength: 80 })),
       field('التصنيف', cat), field('النوع اللي يبين للناس', label),
       h('div', { class: 'two' }, field('الهاتف', text('phone', { type: 'tel', class: 'ltr' })), field('الواتساب', text('whatsapp', { type: 'tel', class: 'ltr' }))),
-      h('div', { class: 'two' }, field('مستوى الأسعار', h('select', { onchange: e => v.price_level = +e.target.value }, ['اقتصادي', 'متوسط', 'مرتفع'].map((t, i) => h('option', { value: i + 1, selected: v.price_level === i + 1 }, t)))), field('سعر الشخص (دينار)', num('price_per_person', { max: 1000000, step: 500 }))),
+      h('div', { class: 'two' }, field('مستوى الأسعار', h('select', { onchange: e => v.price_level = +e.target.value || null }, ['غير محدد', 'اقتصادي', 'متوسط', 'مرتفع'].map((t, i) => h('option', { value: i || '', selected: (v.price_level || 0) === i }, t)))), field('سعر الشخص (دينار)', num('price_per_person', { max: 1000000, step: 500 }))),
       field('كلمات تساعد بالبحث، بينها فارزة', h('input', { value: v.tags.join('، '), oninput: e => v.tags = e.target.value.split(/[،,]/).map(x => x.trim()).filter(Boolean) }))),
     h('div', { class: 'card' }, h('h2', null, 'الموقع'), field('الصق رابط Google Maps', link), h('div', { class: 'row' }, h('div', { class: 'grow' }, q), find), h('div', { style: 'height:8px' }), me, found, where, box, h('p', { class: 'hint' }, 'اسحب الدبوس أو اضغط على الخريطة حتى تعدّل.')),
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', { class: 'grow' }, 'أوقات الدوام'), h('button', { type: 'button', onclick: () => { const x = Object.values(v.hours)[0] || all; for (const [d] of DAYS) v.hours[d] = [...x]; drawHours(); } }, 'نفس الوقت لكل الأيام')), hours),

@@ -309,7 +309,8 @@ class PlaceImage extends StatelessWidget {
     final Widget child = u == null
         ? placeholder
         : LayoutBuilder(builder: (context, c) {
-            final w = width ?? (c.maxWidth.isFinite ? c.maxWidth : 400);
+            // A card may ask for an infinite width, meaning "all there is".
+            final w = [width, c.maxWidth, 400.0].firstWhere((v) => v != null && v.isFinite)!;
             return Image.network(
               sizedPhoto(u, w, MediaQuery.devicePixelRatioOf(context)),
               cacheWidth: (w * MediaQuery.devicePixelRatioOf(context) / 200).ceil().clamp(1, 8) * 200,

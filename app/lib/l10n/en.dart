@@ -396,7 +396,7 @@ const en = <String, String>{
   'ارفع صورة أو فيديو': 'Add a photo or video',
   'تحدي الشهر': 'Monthly challenge',
   '{0} من {1}': '{0} of {1}',
-  'قيّم {0} أماكن هالشهر واربح خصم 15% بأماكن مختارة.': 'Review {0} places this month and get 15% off at selected places.',
+  'قيّم {0} أماكن هالشهر وساعد غيرك يختار وين يطلع.': 'Review {0} places this month and help others choose where to go.',
   'التقدم {0} من {1}': 'Progress {0} of {1}',
   'أكثر المقيّمين ببغداد هالشهر': 'Baghdad’s top reviewers this month',
   'لسه ماكو نقاط هالشهر. اكتب تقييم وكون الأول!': 'No points this month yet. Write a review and be first!',

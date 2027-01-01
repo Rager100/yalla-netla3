@@ -13,7 +13,7 @@ import 'package:yalla_netla3/main.dart' as app;
 /// in-app code scanner. Same run command as account_tour_test.dart.
 const _email = String.fromEnvironment('TOUR_EMAIL');
 const _password = String.fromEnvironment('TOUR_PASSWORD');
-const _place = String.fromEnvironment('TOUR_PLACE', defaultValue: 'rooftop-zayouna');
+const _place = String.fromEnvironment('TOUR_PLACE', defaultValue: 'a8dd268f-dee5-4b49-a264-fbfe691499f7');
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();

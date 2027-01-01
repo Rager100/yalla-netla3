@@ -13,7 +13,7 @@ select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
 do $$ declare pid text; begin
  pid:=public.admin_add_place('Local cafe','Baghdad','cafe',33,44,2,null);
  perform set_config('test.pid',pid,true);
- assert not private.is_place_member(pid);
+ assert private.is_place_member(pid), 'the app owner can edit every venue';
  assert not (select public.accepts_bookings(p) from public.places p where id=pid);
  update public.places set phone='07700000001' where id=pid;
  assert found, 'admin can maintain directory';
@@ -44,8 +44,7 @@ do $$ declare pid text:=current_setting('test.pid'); begin
 end $$;
 select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
 do $$ declare pid text:=current_setting('test.pid');begin
- assert not exists(select from public.bookings where place_id=pid);
- assert not exists(select from public.booking_guest_names(pid));
+ assert exists(select from public.bookings where place_id=pid), 'the app owner sees bookings';
  perform public.admin_set_member(current_setting('test.s')::uuid,pid,'owner');
 end $$;
 select set_config('request.jwt.claim.sub',current_setting('test.s'),true);

@@ -153,7 +153,11 @@ final _router = GoRouter(
     GoRoute(
       path: '/place/:id',
       pageBuilder: (_, s) =>
-          AppPage(key: s.pageKey, child: ReadingPane(PlaceScreen(placeId: s.pathParameters['id']!))),
+          AppPage(
+              key: s.pageKey,
+              // A link to another venue must not keep the previous venue's reviews and menu.
+              child: ReadingPane(PlaceScreen(
+                  key: ValueKey(s.pathParameters['id']), placeId: s.pathParameters['id']!))),
     ),
     GoRoute(
       path: '/search',

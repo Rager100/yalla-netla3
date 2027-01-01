@@ -277,7 +277,7 @@ class _Challenge extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(trf('قيّم {0} أماكن هالشهر واربح خصم 15% بأماكن مختارة.', [monthlyGoal]), style: Txt.secondary),
+          Text(trf('قيّم {0} أماكن هالشهر وساعد غيرك يختار وين يطلع.', [monthlyGoal]), style: Txt.secondary),
           const SizedBox(height: 12),
           Semantics(
             label: trf('التقدم {0} من {1}', [progress, monthlyGoal]),

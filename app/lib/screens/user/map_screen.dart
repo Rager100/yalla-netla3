@@ -271,7 +271,13 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     final cuisine =
         _filter == VenueFilter.restaurant ? (isEn ? 'Cuisines' : 'نوع المطبخ') : (isEn ? 'Type' : 'النوع');
     final price = isEn ? 'Price' : 'السعر';
-    final prices = [for (int i = 1; i <= 4; i++) r'$' * i];
+    // Only levels that some venue really has, so the filter never leads to an empty list.
+    final levels = {
+      for (final p in app.places)
+        if (p.priceLevel > 0 && (_filter == VenueFilter.all || VenueFilter.of(p) == _filter)) p.priceLevel
+    }.toList()
+      ..sort();
+    final prices = [for (final i in levels) r'$' * i];
     return SingleChildScrollView(
         key: const ValueKey('mapFilters'),
         controller: _chips,
@@ -292,7 +298,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   selected: _type != null, menu: true),
             _chip(isEn ? '4+ stars' : '٤ نجوم وأكثر', () => _change(() => _rated = !_rated),
                 selected: _rated, icon: Icons.star_outline),
-            _chip(
+            if (prices.isNotEmpty || _price != null)
+              _chip(
                 _price == null ? price : r'$' * _price!,
                 () => _options(
                     price, prices, _price == null ? null : r'$' * _price!, (v) => _price = v?.length),

@@ -133,6 +133,6 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Publish venue'));
     await t.pumpAndSettle();
-    expect(api.published, 'Dijla/Karrada/restaurant/2');
+    expect(api.published, 'Dijla/Karrada/restaurant/0');
   });
 }

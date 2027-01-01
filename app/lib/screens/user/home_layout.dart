@@ -133,6 +133,9 @@ void _openItinerary(BuildContext context, String title, List<_PlanStop> stops) {
           ]));
 }
 
+bool _liveOffer(Map card, AppState app) => app.offers.any((o) => o.placeId == _copy(card['place_id']));
+bool _hasLiveOffer(HomeRow row, AppState app) => row.cards.any((c) => _liveOffer(c, app));
+
 class HomeCards extends StatelessWidget {
   final HomeRow row;
   const HomeCards({super.key, required this.row});
@@ -178,12 +181,17 @@ class HomeCards extends StatelessWidget {
       final id = _copy(c['place_id']);
       final p = id == null ? null : app.placeById(id);
       if (p == null && (id != null || row.id != 'banners')) continue;
+      // Guests only see a venue under "offers" while it has an offer.
+      final idle = row.id == 'offers' && !_liveOffer(c, app);
+      if (idle && !app.editing) continue;
       final stops = _planStops(c, app);
       final itinerary = _isItinerary(stops);
       final title = _text(c, 'title') ?? p?.name ?? '';
       final image = _copy(c['image']);
       final compact = row.columns >= 3;
-      final subtitle = _text(c, 'subtitle') ??
+      final subtitle = idle
+          ? (isEn ? 'No live offer, hidden from guests' : 'ماكو عرض فعّال، ما يبين للناس')
+          : _text(c, 'subtitle') ??
           [
             if (p != null && title != p.name) p.name,
             if (stops.length > 1) stops[1].place.name,

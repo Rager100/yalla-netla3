@@ -31,6 +31,7 @@ import 'package:yalla_netla3/screens/user/search_screen.dart';
 import 'package:yalla_netla3/services/supabase_service.dart';
 import 'package:yalla_netla3/state/app_state.dart';
 import 'package:yalla_netla3/theme/yalla_theme.dart';
+import 'package:yalla_netla3/widgets/yalla_widgets.dart' show PlaceImage;
 
 class _Repo extends Fake implements Repository {
   @override
@@ -319,7 +320,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Upcoming count follows booking changes without reopening account', (tester) async {
+    testWidgets('A photo that fills its card renders', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Center(
+            child: SizedBox(
+                width: 300,
+                child: PlaceImage(url: 'https://example.com/a.jpg', width: double.infinity, height: 150)))));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('Upcoming count follows booking changes without reopening account', (tester) async {
       await show(tester, const AccountScreen());
       final count = find.descendant(
           of: find.ancestor(of: find.text('Upcoming'), matching: find.byType(InkWell)).first,
@@ -1033,11 +1044,9 @@ void main() {
       expect(find.text(isEn ? 'Back to top' : 'ارجع لفوك'), findsOneWidget);
       await tester.tap(find.text(isEn ? 'Back to top' : 'ارجع لفوك'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(isEn ? 'View plan →' : 'شوف الخطة  ←'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
-      Navigator.pop(tester.element(find.byType(BottomSheet)));
-      await tester.pumpAndSettle();
+      // One venue is not a plan: no invented times, and the button opens the venue itself.
+      expect(find.text(isEn ? 'View venue →' : 'شوف المكان ←'), findsOneWidget);
+      expect(find.textContaining('19:00'), findsNothing);
       await show(const SearchScreen(initialQuery: 'ليلة عود'));
       expect(find.text('ليلة عود'), findsWidgets);
       expect(find.byType(EventCard), findsOneWidget);

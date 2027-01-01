@@ -12,7 +12,7 @@ insert into auth.users(id,raw_user_meta_data) values
 update public.profiles set is_admin=true where id=current_setting('test.other')::uuid;
 set local role authenticated;
 select set_config('request.jwt.claim.sub',current_setting('test.guest'),true);
-insert into public.reviews(place_id,rating,body) values('grill-karrada',5,'Excellent visit');
+insert into public.reviews(place_id,rating,body) values('vibes-zayouna',5,'Excellent visit');
 select set_config('test.review',id::text,true) from public.reviews where user_id=auth.uid();
 do $$ begin
  begin update public.reviews set body='two https://a https://b' where user_id=auth.uid();assert false;
@@ -44,7 +44,7 @@ select set_config('request.jwt.claim.sub',current_setting('test.other'),true);
 do $$ begin
  assert not exists(select from public.content_reports);
  assert exists(select from public.reviews where id=current_setting('test.review')::uuid);
- assert not private.is_place_member('nara-zayouna'), 'administrator has no implicit membership';
+ assert private.is_place_member('nara-zayouna'), 'the app owner can edit every venue';
  assert (public.management_summary()->>'reports')::int=1;
  perform public.admin_handle_report((select id from public.admin_reports()),'suspend');
  assert not exists(select from public.reviews where id=current_setting('test.review')::uuid);
@@ -53,7 +53,7 @@ select set_config('request.jwt.claim.sub',current_setting('test.member'),true);
 do $$ begin assert exists(select from public.content_reports where status='actioned' and handled_at is not null);end $$;
 select set_config('request.jwt.claim.sub',current_setting('test.guest'),true);
 do $$ begin
- begin insert into public.reviews(place_id,rating,body) values('grill-karrada',5,'Excellent visit');assert false;
+ begin insert into public.reviews(place_id,rating,body) values('vibes-zayouna',5,'Excellent visit');assert false;
  exception when insufficient_privilege then assert sqlerrm='posting_disabled';end;
 end $$;
 rollback;
