@@ -24,6 +24,11 @@ Template:
   Change `runs-on` in `testflight.yml` before then.
 - Watch out: do not bring back `CODE_SIGN_STYLE=Automatic` in the archive step.
 
+## 2027-01-01 · ChatGPT · Google Maps short links
+- Deployed idara/api/resolve.js to outly-idara. Requests require a signed-in app admin. Only Google Maps short codes are expanded, using the first redirect.
+- No database or mobile changes. Tested mocked responses and live unauthenticated rejection. A signed-in test with a real link remains.
+- Build 31 already dispatched from 6709f65, no additional dispatch.
+
 ## 2027-01-01 · Claude · Edit mode for the app's owner, four tabs, Ask in the search bars
 - Done (owner: "لوحة الادارة اريد كلشي يتعدل بيها ... كانما زبون لكن اقدر اعدل كلشي"):
   - Edit mode (`app/lib/screens/admin/edit_mode.dart`, `AppState.touring/editing`): the admin
