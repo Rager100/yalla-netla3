@@ -14,6 +14,13 @@ Template:
 
 ---
 
+## 2027-01-01 · Claude · Imported places taken out of the app
+- Done (owner: "the places I didn't add"): the 29 Zayouna places imported from OpenStreetMap are
+  hidden. Seven venues are visible. App Store pictures 1 and 4 retaken.
+- Database changes: `20270101180000_hide_imported_places.sql`, applied live.
+- Not done / next: casper-gambinis has a registered owner, who has no dashboard while it is hidden.
+- Watch out: do not import places in bulk again. Add a venue only when the owner asks for it.
+
 ## 2027-01-01 · Claude · Last sample venue removed, TestFlight #33 uploaded
 - Done: `rooftop-zayouna` deleted at the owner's request; no `is_demo` venue is left. #33
   (`c183c73`) uploaded without errors.
