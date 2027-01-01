@@ -35,9 +35,8 @@ Everything browsable (home, search, map, place pages, menus, reviews) works with
 Booking, reviewing, saving places, claiming offers and points require an account. Two ready demo accounts are provided:
 - Customer: [login in Sign-in Information]. It has 300 points (table booking needs 250).
   Table booking switches on per venue once that venue's owner has joined the app; until then the place page shows
-  "Call venue" (or Directions) instead of "Book a table". The sample venue used by the owner account is a demo listing,
-  so it does not take bookings.
-- Venue owner: [email and password in private Notes]. It is linked to the demo venue "Rooftop Zayouna" and opens the venue dashboard
+  "Call venue" (or Directions) instead of "Book a table".
+- Venue owner: [email and password in private Notes]. It is linked to [BEFORE SENDING: link this account to a real venue and write its name here] and opens the venue dashboard
   (Account > Venue dashboard): confirm bookings, create offers, reply to reviews, scan a customer's offer code.
 Offer codes: as the customer, open an offer on the home screen or a place page and tap "Get the code" to see a QR and
 a 6-character code; as the venue owner, tap "Scan code" on the dashboard and scan the QR (or type the code).

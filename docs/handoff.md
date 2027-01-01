@@ -14,6 +14,14 @@ Template:
 
 ---
 
+## 2027-01-01 · Claude · Last sample venue removed, TestFlight #33 uploaded
+- Done: `rooftop-zayouna` deleted at the owner's request; no `is_demo` venue is left. #33
+  (`c183c73`) uploaded without errors.
+- Database changes: `20270101170000_remove_last_sample_place.sql`, applied live.
+- Not done / next: App Review's owner account has no venue now. Link it to a real venue, with that
+  venue's agreement, before replying to Apple, and fill in its name in `review-reply.md`.
+- Watch out: older migrations still seed the sample venues on a new database; the later ones remove them.
+
 ## 2027-01-01 · Claude · Full walk-through, only real content, Mulino added
 - Done (owner: "remove everything fake" and a full user test):
   - Fixed: a link from one venue to another kept the first venue's reviews and menu; photos were a
@@ -30,8 +38,7 @@ Template:
 - Not done / next: `idara/` changes (price "not set", no stock picture) need publishing to
   outly-idara. Live sign-in was not used for the test: rules were tested on a local database and
   the signed-in screens with a stand-in session.
-- Watch out: `rooftop-zayouna` is the last sample venue, kept for App Review's owner account. It is
-  hidden, so that account's dashboard is empty until it is switched on for the review. The reward
+- Watch out: The reward
   perks (10%, 15%, invitations) still have no venue agreement behind them.
 
 ## 2027-01-01 · ChatGPT · Search-only map and center Ask tab
