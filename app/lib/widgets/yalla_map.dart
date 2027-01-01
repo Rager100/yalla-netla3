@@ -66,6 +66,9 @@ class _BaseMapState extends State<BaseMap> {
   final _google = GoogleTiles.instance;
   bool _opening = false, _unreachable = false;
   Timer? _credit;
+  TileLayer? _tiles;
+  String? _sessionUrl;
+  bool? _showingGoogle;
 
   @override
   void initState() {
@@ -96,9 +99,13 @@ class _BaseMapState extends State<BaseMap> {
     _changed();
   }
 
-  void _report(bool google) => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _google.showing.value = google;
-      });
+  void _report(bool google) {
+    if (_showingGoogle == google) return;
+    _showingGoogle = google;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _google.showing.value = google;
+    });
+  }
 
   void _updateCredit(MapCamera camera) {
     _credit?.cancel();
@@ -118,17 +125,23 @@ class _BaseMapState extends State<BaseMap> {
   @override
   Widget build(BuildContext context) {
     if (!_google.available || _unreachable) {
+      _credit?.cancel();
+      _tiles = null;
       _report(false);
       return _openStreetMap(warm: widget.warm);
     }
     final url = _google.urlFor(dark: AppColors.isDark, english: isEn);
     if (url == null) {
+      _tiles = null;
       _open();
       return const SizedBox.shrink();
     }
     _report(true);
     _updateCredit(MapCamera.of(context));
-    return TileLayer(
+    // A camera change must not allocate another HTTP client or reset tile loading.
+    if (_sessionUrl == url && _tiles != null) return _tiles!;
+    _sessionUrl = url;
+    return _tiles = TileLayer(
       key: ValueKey(url),
       urlTemplate: url,
       maxNativeZoom: 20,

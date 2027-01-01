@@ -819,6 +819,7 @@ void main() {
             for (final (path, page) in <(String, Widget)>[
               ('/', const ExploreScreen()),
               ('/map', const MapScreen()),
+              ('/ask', const AskScreen()),
               ('/rewards', const RewardsScreen()),
               ('/account', const AccountScreen())
             ])
@@ -847,6 +848,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(FlutterMap), findsOneWidget);
     expect(tester.getSize(find.byType(FlutterMap)).height, greaterThan(180));
+    final filters = find.byKey(const ValueKey('mapFilters'));
+    expect(find.text('اكتشف الخريطة'), findsNothing);
+    expect(find.descendant(of: filters, matching: find.text('مطاعم')), findsOneWidget);
+    expect(find.descendant(of: filters, matching: find.text('المنطقة')), findsOneWidget);
+    // A pan at the same zoom should move the pins without regrouping them.
+    final layer = find.byType(MarkerLayer).first;
+    final pins = tester.widget<MarkerLayer>(layer);
+    final controller = MapController.of(tester.element(layer));
+    final camera = controller.camera;
+    expect(controller.move(camera.center, camera.zoom, offset: const Offset(12, 0)), isTrue);
+    await tester.pumpAndSettle();
+    expect(tester.widget<MarkerLayer>(layer), same(pins));
+    controller.move(camera.center, camera.zoom);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('اسأل')).dx, closeTo(160, 2));
+    await tester.tap(find.text('اسأل'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AskScreen), findsOneWidget);
+    await tester.tap(find.text('الخريطة'));
+    await tester.pumpAndSettle();
     final handle = find.byKey(const ValueKey('venueHandle'));
     final initial = tester.getCenter(handle);
     final drag = await tester.startGesture(initial);

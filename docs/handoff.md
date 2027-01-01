@@ -14,6 +14,16 @@ Template:
 
 ---
 
+## 2027-01-01 · ChatGPT · Search-only map and center Ask tab
+- Done: Map search floats by itself. The draggable results panel owns Discover, Saved,
+  venue categories, area and contextual filters. Ask is tab 3 of 5 with its own navigator.
+  Reduced blur and transition work, reused Google tile layers and cached marker groups across pans.
+  Added compact RTL coverage for the tab, filter placement and marker layer reuse.
+- Database changes: none.
+- Not done / next: TestFlight only. Profile transitions, panning and zoom on a physical iPhone.
+- Watch out: Keep the native iOS tab symbols and fallback tabs in branch order. The map
+  groups pins at quarter zoom intervals and preserves the selected place as group anchor.
+
 ## 2027-01-01 · Claude · TestFlight #31 uploaded, builds no longer use up certificates
 - Done: #30 failed because automatic signing made a new development certificate on every run
   and the Apple account reached its limit. `testflight.yml` now archives without Apple signing,

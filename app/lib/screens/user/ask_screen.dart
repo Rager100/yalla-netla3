@@ -115,14 +115,6 @@ class _AskScreenState extends State<AskScreen> {
     super.dispose();
   }
 
-  void _close() {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/');
-    }
-  }
-
   void _toEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
@@ -266,8 +258,7 @@ class _AskScreenState extends State<AskScreen> {
           child: Column(
             children: [
               if (!compact)
-                Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14), child: OutlyHeader(back: _close)),
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: OutlyHeader()),
               Expanded(
                 child: ListView(
                   controller: _scroll,

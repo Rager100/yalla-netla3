@@ -102,6 +102,14 @@ final _router = GoRouter(
           CNTabBarRouteObserver()
         ], routes: [
           GoRoute(
+              path: '/ask',
+              pageBuilder: (_, s) =>
+                  AppPage(key: s.pageKey, child: const ReadingPane(AskScreen(), limit: 680)))
+        ]),
+        StatefulShellBranch(observers: [
+          CNTabBarRouteObserver()
+        ], routes: [
+          GoRoute(
               path: '/rewards',
               pageBuilder: (_, s) =>
                   AppPage(key: s.pageKey, child: const ReadingPane(RewardsScreen(), limit: 740)),
@@ -193,11 +201,6 @@ final _router = GoRouter(
               child: ReadingPane(WorkspaceGate(admin: venue != null, child: OwnerScreen(venueId: venue)),
                   limit: 820));
         }),
-    GoRoute(
-      path: '/ask',
-      pageBuilder: (_, s) =>
-          AppPage(key: s.pageKey, fullscreenDialog: true, child: const ReadingPane(AskScreen(), limit: 680)),
-    ),
     GoRoute(
       path: '/videos',
       pageBuilder: (_, s) => AppPage(key: s.pageKey, fullscreenDialog: true, child: const VideosScreen()),
@@ -380,8 +383,9 @@ class NavShell extends StatelessWidget {
     final items = [
       (0, AppIcons.home, AppIcons.home_fill, isEn ? 'Home' : 'الرئيسية'),
       (1, AppIcons.pin, AppIcons.pin_fill, isEn ? 'Map' : 'الخريطة'),
-      (2, AppIcons.rewards, AppIcons.rewards_fill, isEn ? 'Rewards' : 'المكافآت'),
-      (3, AppIcons.user, AppIcons.user_fill, isEn ? 'Profile' : 'حسابي'),
+      (2, AppIcons.sparkles, AppIcons.sparkles, isEn ? 'Ask' : 'اسأل'),
+      (3, AppIcons.rewards, AppIcons.rewards_fill, isEn ? 'Rewards' : 'المكافآت'),
+      (4, AppIcons.user, AppIcons.user_fill, isEn ? 'Profile' : 'حسابي'),
     ];
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom > 0;
@@ -391,7 +395,7 @@ class NavShell extends StatelessWidget {
     final tabHeight = short ? 44.0 : 53.0;
     final bottom = inset + (native ? 68 : tabHeight + 14);
     final active = items.indexWhere((item) => item.$1 == shell.currentIndex);
-    const symbols = ['house', 'mappin.circle', 'bookmark', 'person'];
+    const symbols = ['house', 'mappin.circle', 'sparkles', 'bookmark', 'person'];
     final margin = mq.size.width < 360 ? 8.0 : 16.0;
     void navigate(int index) {
       HapticFeedback.selectionClick();
@@ -423,7 +427,7 @@ class NavShell extends StatelessWidget {
                                 CNTabBarItem(
                                     label: item.$4,
                                     icon: CNSymbol(symbols[i]),
-                                    activeIcon: CNSymbol('${symbols[i]}.fill'))
+                                    activeIcon: CNSymbol(i == 2 ? symbols[i] : '${symbols[i]}.fill'))
                             ],
                             onTap: (i) => navigate(items[i].$1))))),
           if (!keyboard && (!native || active < 0))
@@ -491,7 +495,12 @@ class NavShell extends StatelessWidget {
                       duration: MediaQuery.disableAnimationsOf(context)
                           ? Duration.zero
                           : const Duration(milliseconds: 170),
-                      child: Icon(icon, size: 23, color: ink)),
+                      child: index == 2
+                          ? DecoratedBox(
+                              decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(18)),
+                              child: const Padding(padding: EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                                  child: Icon(AppIcons.sparkles, size: 18, color: Color(0xffedfc72))))
+                          : Icon(icon, size: 23, color: ink)),
                   const SizedBox(height: 3),
                   Flexible(
                       child: FittedBox(

@@ -27,9 +27,9 @@ class _AppRoute<T> extends PageRoute<T> with CupertinoRouteTransitionMixin<T> {
 
   @override
   Duration get transitionDuration =>
-      reduced ? Duration.zero : Duration(milliseconds: fullscreenDialog ? 400 : 380);
+      reduced ? Duration.zero : Duration(milliseconds: fullscreenDialog ? 340 : 320);
   @override
-  Duration get reverseTransitionDuration => reduced ? Duration.zero : const Duration(milliseconds: 320);
+  Duration get reverseTransitionDuration => reduced ? Duration.zero : const Duration(milliseconds: 280);
 }
 
 AnimationStyle sheetMotion(BuildContext context) => MediaQuery.disableAnimationsOf(context)
@@ -52,8 +52,8 @@ class AppTabs extends StatefulWidget {
 }
 
 class _AppTabsState extends State<AppTabs> with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 260));
-  late final _progress = _controller.drive(CurveTween(curve: Curves.easeInOutCubic));
+  late final _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 200));
+  late final _progress = _controller.drive(CurveTween(curve: Curves.easeOutCubic));
   late int _base = widget.index;
   late int _top = widget.index;
   bool _reduced = false;
@@ -122,7 +122,7 @@ class _AppTabsState extends State<AppTabs> with SingleTickerProviderStateMixin {
                   textDirection: Directionality.of(context),
                   position: entering
                       ? _progress
-                          .drive(Tween(begin: Offset(_top > _base ? .035 : -.035, 0), end: Offset.zero))
+                          .drive(Tween(begin: Offset(_top > _base ? .018 : -.018, 0), end: Offset.zero))
                       : const AlwaysStoppedAnimation(Offset.zero),
                   child: TickerMode(enabled: active, child: RepaintBoundary(child: widget.children[i])),
                 ),

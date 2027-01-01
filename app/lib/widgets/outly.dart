@@ -105,39 +105,6 @@ class OutlyTitle extends StatelessWidget {
       ]);
 }
 
-/// Opens the assistant. It sits at the end of the search bars, where people already ask.
-class AskButton extends StatelessWidget {
-  const AskButton({super.key, this.compact = false});
-
-  /// Only the star, for a bar that is already full.
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) => Tappable(
-      label: isEn ? 'Ask Outly' : 'اسأل Outly',
-      onTap: () => context.push('/ask'),
-      child: Container(
-          height: 48,
-          constraints: const BoxConstraints(minWidth: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          alignment: Alignment.center,
-          child: Container(
-              height: 36,
-              width: compact ? 36 : null,
-              alignment: compact ? Alignment.center : null,
-              padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 13),
-              decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(18)),
-              child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Spark(size: 15, color: lime),
-                if (!compact) ...[
-                  const SizedBox(width: 6),
-                  Text(isEn ? 'Ask' : 'اسأل',
-                      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
-                ]
-              ]))));
-}
-
 /// Outly's sharp four-point star.
 class Spark extends StatelessWidget {
   const Spark({super.key, required this.size, required this.color});

@@ -244,7 +244,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                                     overflow: TextOverflow.ellipsis,
                                                     style: Txt.secondary)),
                                           ])))),
-                                    const AskButton(),
                                   ])))),
                       SliverList.list(children: [
                         Padding(
@@ -821,7 +820,7 @@ class _Banner extends StatelessWidget {
                         foregroundColor: deals ? Colors.black : Colors.white),
                     onPressed: () {
                       if (!deals) {
-                        context.push('/ask');
+                        context.go('/ask');
                         return;
                       }
                       showAppSheet<void>(context,
