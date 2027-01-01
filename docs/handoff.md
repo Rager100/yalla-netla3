@@ -14,6 +14,16 @@ Template:
 
 ---
 
+## 2027-01-01 · Claude · Home page grouped by kind
+- Done (arrangement A, approved by the owner): Prime Padel on top, then «أكل وقهوة», «رياضة ولعب»
+  and «صحة وعناية». Each venue shows once. The order itself is settings only.
+- Fixed in the app: with fixed cards in "nearby", the choice buttons (coffee, dinner, play) and the
+  area did nothing. They now take over that row (`explore_screen.dart`, test added). 97 tests pass.
+- Not done / next: that fix is not on TestFlight; #33 has the new order without working buttons.
+- Database changes: `20270101190000_home_by_kind.sql`, applied live. The old layout is in
+  `private.backup_20270101_home_layout`.
+- Watch out: these rows hold chosen cards, so a new venue must be added to its row in edit mode.
+
 ## 2027-01-01 · Claude · Imported places taken out of the app
 - Done (owner: "the places I didn't add"): the 29 Zayouna places imported from OpenStreetMap are
   hidden. Seven venues are visible. App Store pictures 1 and 4 retaken.

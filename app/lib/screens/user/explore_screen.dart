@@ -156,6 +156,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     final editing = app.editing;
     final layout = HomeLayout(app.homeSettings, all: editing);
+    // A choice, a neighbourhood or a location takes over from the cards fixed in "nearby".
+    final filtered = !editing && (_choice != null || _area != null || me != null);
     final areaTitle = _area ?? (isEn ? 'Baghdad' : 'بغداد');
     final nearTitle =
         me != null ? (isEn ? 'Near you' : 'قريب عليك') : (isEn ? 'In $areaTitle' : 'أماكن بـ$areaTitle');
@@ -288,6 +290,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             if (!row.visible)
                               const SizedBox.shrink()
                             else if (row.cards.isNotEmpty &&
+                                !(filtered && row.id == 'nearby') &&
                                 (row.id != 'offers' || app.editing || _hasLiveOffer(row, app)))
                               HomeCards(key: ValueKey(row.id), row: row)
                             else
@@ -304,10 +307,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                               choice: _choice)),
                                   ],
                                 'nearby' => <Widget>[
-                                    _Heading(row.label(nearTitle),
+                                    _Heading(row.cards.isNotEmpty ? nearTitle : row.label(nearTitle),
                                         action: nearby.isEmpty
                                             ? null
-                                            : () => _showPlaces(context, row.label(nearTitle), nearby),
+                                            : () => _showPlaces(context,
+                                                row.cards.isNotEmpty ? nearTitle : row.label(nearTitle), nearby),
                                         leading: IconButton(
                                             tooltip: isEn ? 'Find nearby' : 'حدد موقعي',
                                             onPressed: _locating ? null : _locate,

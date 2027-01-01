@@ -622,6 +622,34 @@ void main() {
 
     List<String> order() => [for (final r in app.homeSettings['sections'] as List) r['id'] as String];
 
+    testWidgets('A choice takes over from the cards fixed in the nearby row', (tester) async {
+      app.editing = false;
+      app.homeSettings = {
+        'sections': [
+          {
+            'id': 'nearby',
+            'title': 'Sports',
+            'cards': [
+              {'place_id': '1'}
+            ]
+          },
+          for (final id in HomeLayout.defaults)
+            if (id != 'nearby') {'id': id, 'visible': false}
+        ]
+      };
+      await show(tester, const ExploreScreen());
+      expect(find.text('Sports'), findsOneWidget);
+      expect(find.text('In Baghdad'), findsNothing);
+      await tester.tap(find.text('Coffee'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sports'), findsNothing);
+      expect(find.text('In Baghdad'), findsOneWidget);
+      await tester.tap(find.text('Tonight'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sports'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Guests see no edit control on any page', (tester) async {
       for (final page in [
         const ExploreScreen(),
